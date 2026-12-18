@@ -1,8 +1,9 @@
 name: Release
 
-# Push a tag to publish a release automatically:
-#   foundry-v1.8.9   -> builds the Foundry module zip (Foundry's Update button picks it up)
-#   v0.3.34          -> builds the desktop update zip (Install-Update.bat package)
+# Make a release (or push a tag) and GitHub builds everything by itself:
+#   foundry-v1.8.9  -> Foundry module zip. Foundry's "Check for Updates" picks it up.
+#   v0.3.35         -> Windows installer + update files. Installed apps update themselves.
+#                      Also builds the old-style Install-Update.bat zip.
 
 on:
   push:
@@ -43,16 +44,16 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           name: Foundry Link ${{ github.ref_name }}
+          make_latest: "false"   # "latest" is kept for the desktop app's updater
           files: |
             pocket-gamemaster.zip
             module.json
 
-  desktop:
+  check:
     if: ${{ !startsWith(github.ref_name, 'foundry-v') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - name: Check the tag matches package.json
         run: |
           TAG_VERSION="${GITHUB_REF_NAME#v}"
@@ -61,20 +62,50 @@ jobs:
             echo "Tag says $TAG_VERSION but app/package.json says $FILE_VERSION. Fix one of them."
             exit 1
           fi
-
       - name: Syntax-check the app
         run: |
           find app -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
+          find app -name '*.mjs' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
           find app -name '*.json' -not -path '*/node_modules/*' -print0 | xargs -0 -I{} node -e "JSON.parse(require('fs').readFileSync('{}','utf8'))"
 
-      - name: Build the desktop update zip
+  installer:
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the app's packages
+        working-directory: app
+        run: npm install --no-audit --no-fund
+      - name: Build the Windows installer
+        working-directory: app
+        run: npx --yes electron-builder@26 --win --publish never
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Pocket Gamemaster ${{ github.ref_name }}
+          make_latest: "true"
+          files: |
+            dist/*.exe
+            dist/*.blockmap
+            dist/latest.yml
+
+  patch-zip:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Install-Update.bat zip (only the files the updater replaces)
         run: |
           NAME="Pocket-Gamemaster-${GITHUB_REF_NAME#v}-Update"
           mkdir -p "build/$NAME/payload"
-          cp -r app/. "build/$NAME/payload/"
+          grep -oE 'set "REL[0-9]+=[^"]+"' patch/Install-Update.bat | sed -E 's/set "REL[0-9]+=([^"]+)"/\1/' | tr '\\' '/' | while read -r f; do
+            mkdir -p "build/$NAME/payload/$(dirname "$f")"
+            cp "app/$f" "build/$NAME/payload/$f"
+          done
           cp patch/* "build/$NAME/"
           cd build && zip -r "../$NAME.zip" "$NAME"
-
       - uses: softprops/action-gh-release@v2
         with:
           name: Pocket Gamemaster ${{ github.ref_name }}

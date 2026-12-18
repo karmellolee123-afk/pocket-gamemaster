@@ -1,0 +1,25 @@
+# Builds the Windows installer that auto-updates from this repo's GitHub Releases.
+# main/updates.js already checks for updates; it only switches on when an installer
+# built from this file is installed (that is what writes resources/app-update.yml).
+appId: com.pocketgamemaster.app
+productName: Pocket Gamemaster
+electronVersion: 45.5.0   # same Electron as the version installed on the PC
+asar: false               # keep the same resources/app layout as before
+npmRebuild: false
+directories:
+  output: ../dist
+files:
+  - "**/*"
+  - "!electron-builder.yml"
+win:
+  target: nsis
+  icon: renderer/img/app-icon.png
+nsis:
+  oneClick: true
+  perMachine: false
+  artifactName: Pocket-Gamemaster-Setup-${version}.${ext}
+publish:
+  - provider: github
+    owner: karmellolee123-afk
+    repo: pocket-gamemaster
+    releaseType: release
