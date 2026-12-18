@@ -1,0 +1,17 @@
+{
+  "name": "pocket-gamemaster",
+  "productName": "Pocket Gamemaster",
+  "version": "0.3.34",
+  "description": "A video-game style D&D character HUD with its own local AI gamemaster.",
+  "main": "main/main.js",
+  "author": {
+    "name": "Pocket Gamemaster"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "node-llama-cpp": "^3.22.4"
+  },
+  "homepage": "https://github.com/YOUR-GITHUB-NAME/pocket-gamemaster"
+}

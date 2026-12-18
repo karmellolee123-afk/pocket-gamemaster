@@ -1,0 +1,45 @@
+POCKET GAMEMASTER 0.3.34  |  VALIDATION
+
+Tests use the application renderer and bundled data, with simulated interfaces.
+The installer tests run a command-subset simulator on the packaged bytes.
+This is not a live Windows, Electron or multiplayer Foundry certification.
+
+Content and gameplay
+* Unique power and feat IDs. Matching JSON and JavaScript copies.
+* Class resource calculations across levels 1-20 for Psion, Psychic Warrior,
+  Wilder, Ardent, Divine Mind and Lurk. Mantle lists and Shaper filters.
+* Gestalt HP, Psionic Body, Improved Toughness, Practiced feats, repeatable
+  Psionic Talent, Wild Talent, spell slots, used copies and eight-hour rest.
+* Spell Focus, spell resistance, caster levels, metamagic, healing, offline
+  rolls, rejected targets, spell conversion and mock effect requests.
+* Construct tiers 1-9, menu choices, cancellation, PP limits, invalid
+  augmentation, expiration, repair targeting, crystal bonuses and focus.
+* Druid and Bard shared uses, natural bond selection, progression, pause and
+  restart, retained adjustments, partial daily healing and linked bonuses.
+* Seven generated 0.3.32 saves reloaded in 0.3.34, including a previously
+  converted companion and a character with a spent slot.
+* GM navigation online and offline, player restrictions, Calendar and Requests.
+
+Stability
+* Simulated save and trash failures retain the character in the roster.
+* Delete inactive and active sheets, restore original ID, refuse duplicates.
+* Verified that condition request, combat, targeting and log controls are
+  present in the current visible renderers.
+* Simulated exact-name actor pairing, explicit pairing, blocked wrong sheet
+  messages, stale connection messages and reconnect session handling.
+* Actual connector broadcast guard tested against simulated authenticated
+  sessions and mismatched actor IDs. The module still announces actor identity
+  at connection only; refresh the Foundry tab after actor reassignment.
+
+Packaging
+* Integrity, packaged file digests and unchanged Link 1.8.8 module.
+* Simulated updates, repeat runs and restoration from 13 known layouts.
+* Simulated cancellation, damaged files, missing files, unknown builds,
+  locked or unwritable locations, modified backups and partial replacement
+  failures with rollback checks. Release hashes detect unexpected changes.
+
+Still verify on your system
+* Windows installation, local antivirus assessment, Electron rendering,
+  custom character builds and real two-client Foundry requests.
+* The package is unsigned. Leave protection enabled. Stop if any file is
+  flagged and check the detection before continuing.

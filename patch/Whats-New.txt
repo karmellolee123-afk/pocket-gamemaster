@@ -1,0 +1,176 @@
+POCKET GAMEMASTER 0.3.34
+Magic, feats, class automation and restored controls
+
+The GM and players install the same desktop update. Foundry Link 1.8.8 is
+unchanged. This update keeps the Calendar and Requests sidebar fix.
+
+NEW IN 0.3.34
+
+* Character selector: delete a character with confirmation. The current sheet
+  and its backup move to Documents > Pocket Gamemaster > Characters > Trash.
+  Other characters and linked companion records are retained. A failed save
+  or trash operation leaves the character in the roster. Use Restore deleted
+  character in the selector and choose a JSON file in Trash; the old ID is
+  retained and duplicate IDs are refused. The source file stays in Trash.
+* Path > Sheet and the Field show Remove / Ask DM buttons for active system
+  conditions. The existing condition popover now uses the same clear path,
+  respecting progressive exhaustion and tracking condition removal for Foundry.
+  Fatal exhaustion and death still require separate GM resurrection.
+* The Field now has Combat & rules tools, Select targets, Reset combat, and
+  Combat log. Clear the log from its window. Reset combat clears the local
+  tracker and actions while retaining HP, conditions and ongoing effects;
+  it does not stop the shared Foundry encounter or refill resources.
+* The Field and Path > Sheet display the Foundry character link. A unique
+  exact matching character name pairs automatically with the actor announced
+  at connection. Otherwise choose Link this sheet and confirm the actor.
+  Pairing is retained per Foundry site/world/user/actor. Pause sync or switch
+  sheets to keep other sheet changes local. The desktop connector verifies
+  the actor and connection session on outgoing messages. Shared GM tools
+  and scene targeting remain separate. Full companion sheets remain local.
+* Foundry Link 1.8.8 remains unchanged. Its assigned actor is announced when
+  the browser connects; changes to the Foundry user's assigned actor during
+  a connection are not announced immediately. Refresh Foundry before making
+  changes in Pocket after an assignment change. This is a character switch
+  safeguard, not a live actor-assignment monitor. If an update is rejected
+  or a GM delivery arrives while the wrong sheet is open, check the link
+  and ask the GM to resend if needed.
+
+0.3.33 FEATURES INCLUDED BELOW
+
+START WITH A COPY OF THE SHAPER
+
+1. Open Arts > Spells. Under Psionics, choose Shaper for a Psion. The shared
+   Psion/Wilder list and the Shaper discipline list appear together. Choose
+   Add known power and search for "shaper" to see discipline entries.
+2. A level 4 Psion has a nine-power class allowance through power level 2.
+   In this build the Shaper's combined list has 101 entries at those levels.
+   The three discipline entries are Astral Construct, Minor Creation, Psionic
+   and Psionic Repair Damage. The character still needs the required ability
+   score and a legal selection. Browse all powers shows later and other lists.
+3. Give a test character Boost Construct and Astral Construct. Manifest with
+   2 extra PP. A level 2 construct costs 3 PP total. Choose one Menu A option
+   and a distinct extra Menu A option. Confirm the preview. Canceling before
+   confirmation leaves your points and action alone.
+4. Open Chronicle > Companions. Check the construct's attacks, defenses,
+   abilities and timer. At ML 4 the normal duration is four rounds. You can
+   dismiss it early. In combat, advance rounds on the owner's sheet.
+   Place the map token manually. This local card does not create a Foundry
+   actor. End the current power before manifesting it again.
+5. To try a psicrystal, add Psicrystal Affinity. Use Create psicrystal under
+   Companions and choose a personality. Improved Psicrystal adds a choice
+   and advances special abilities. Set distance on the card for owner bonuses.
+   To use its stored focus, take Psicrystal Containment and use the focus
+   controls in Arts > Spells. Verify the crystal is within five feet to spend.
+
+PSIONICS
+
+* 424 unique power entries. Added Eyes of the Basilisk, nine powers from
+  Magic of Eberron and four from Dragon Magic. The catalogue spans material
+  from the Expanded Psionics Handbook and Complete Psionic, with shared
+  entries counted once. Where editions differ, the Complete Psionic version
+  generally takes priority. Your GM can adjudicate other versions.
+* Reviewed costs and casting times for the 122 supplemental records previously
+  marked for manual entry. Powers with conflicting, inherited or special
+  costs, extended actions or XP components may ask for source confirmation.
+  Manual effect spends the entered PP and chosen action. Resolve additional
+  costs, targeting and results with the GM. A reference is not a rules engine.
+* Known powers show the cost or review requirement. Browse all powers shows
+  sources and list access. Expanded Knowledge has its own bonus picks capped
+  one level below your highest power level. Older DM-approved other-list
+  picks retain their original designation. Review existing choices before
+  using a bonus pick. Keep access and prerequisites current after retraining.
+* Added support for Energy Arc, Amethyst Burst, Psionic Repair Damage,
+  Adrenaline Boost, Urban Strider, Thicken Skin and offensive and defensive
+  precognition and offensive prescience. The automated bonus uses the normal
+  duration and bonus augmentation. Use manual resolution for alternate
+  actions, conditional defenses and unusual effects. Energy Missile now
+  gains one DC for every two additional damage dice.
+* Focus choices handle Penetration, Endowment, metapsionic feats and selected
+  specialization options. Power Penetration spends focus for +4. Greater
+  replaces this with +8. Both spends personal and stored focus together for
+  qualifying combinations. Check range, eligibility and stacking at the table.
+* Practiced Manifester raises ML by up to four within the HD limit. It grants
+  no extra class PP or powers. Wild Talent, repeated Psionic Talent, Earth
+  Power, Privileged Energy and Focused Skill User have sheet or power support.
+* Astral Construct supports levels 1-9, menu trades and Boost Construct.
+  One active construct is tracked using the Complete Psionic rule. HP, armor,
+  Strength, basic attack progression and movement choices affect the card.
+  Check special attacks, healing, energy effects, immunities and reduction
+  manually. Ectopic forms and exceptions allowing multiple constructs need
+  separate GM handling. The timer counts Pocket rounds, not wall-clock time.
+
+CLASS PROGRESSION
+
+* Added PP and powers-known progression to standard Ardent, Divine Mind and
+  Lurk sheets. Use Choose mantles on applicable classes. Includes 30 mantle
+  lists with 229 power associations. Check prerequisites, primary mantle
+  balance, deity restrictions and granted abilities with the GM. A changed
+  list keeps old learned powers for review. Check previous manual PP pools
+  or homebrew bonuses for duplicates. Custom classes are not converted.
+* Divine Mind follows the Complete Psionic class text through level 4.
+  Wild Talent supplies 2 PP until class manifesting begins at level 5.
+  Thereafter ML equals class level minus four, before applicable adjustments.
+  The basic auras modify the owner. Apply ally bonuses separately.
+* Lurk tracks initiative, focused sneak attack and daily augment uses.
+  Use one at a time. Track combined augments, special effects and extra PP
+  manually. Standard class progression was checked through level 20.
+* Paladin Lay on Hands and Monk Wholeness of Body now spend a chosen number
+  of healing points. The paladin can send a request for one selected ally
+  or record spending only. Extra Smiting supports paladin Smite Evil.
+* Inspire Courage spends Bardic Music. Extra Music, Extra Rage, improved
+  turning and quickened turning have support. Selected classes display
+  bonus feat counts. Choose the legal feats yourself when leveling up.
+
+DRUID AND COMPANIONS
+
+* Corrected the daily Wild Shape use progression. Elemental uses are tracked
+  separately. Extra Wild Shape and Fast Wild Shape modify uses and actions.
+  Cheetah's Speed, Eagle's Wings and Elephant's Hide are timed effects that
+  spend Wild Shape. Check prerequisites and conditional movement manually.
+* Natural Bond raises one animal's effective level by up to three within
+  the owner's HD limit. Choose the beneficiary under Chronicle > Companions
+  if there is more than one. Review the level adjustment for advanced animals.
+* New full animal, familiar and mount sheets follow future owner progression
+  locally. This includes changes to generated stats and basic attack values.
+  Pausing freezes the current numbers. Existing 0.3.32 full sheets stay manual
+  until you choose Track from current level on the owner's Companions page.
+  Adjust past bonuses first. Tracking applies future differences only.
+  Keep both sheets together in backups. Review manually edited attack formulas,
+  custom templates, skill choices, feat choices and nonstandard creatures.
+  The original owner and sheet must both exist in your local character list.
+
+SPELLS AND FEATS
+
+* Arts > Feats & abilities now includes choice buttons and Linked bonuses.
+  Choose a passive feature or toggle, a stat, a bonus type and a fixed bonus.
+  Optional scaling adds an amount every N class levels or Hit Dice. Check the
+  total before adding a rule to avoid doubling existing manual adjustments.
+* 1,245 feat entries including 49 additions. Source and automation notes
+  distinguish sheet modifiers, conditional effects and manual references.
+  Search by multiple words. Revisit choice buttons after level-up for feats
+  that need a class, school, energy, skill, domain or other selection.
+* Arts > Spells includes eligible Spell Compendium references. The existing
+  983 supplemental records have class or domain lists. Access depends on the
+  class. Confirm references with the GM and resolve their effects manually.
+* Cast details include school DC, Heighten, caster level and SR check bonuses.
+  Added Practiced Spellcaster, Domain Focus on domain entries, Rapid Metamagic,
+  selected reserve feat caster bonuses and Augment Healing on supported cures.
+  Prepared conversions consume a slot and prepared copy. Full rest refreshes
+  eligible prepared copies, slots, PP and healing uses.
+* Supported normal PC effect rolls include Fireball, Burning Hands, Lightning
+  Bolt, Cone of Cold, Magic Missile and single-target Cure Light, Moderate,
+  Serious and Critical Wounds. Empower and Maximize adjust these PC rolls.
+  Offline rolls are local. When connected with compatible targeting, select
+  targets before casting. Invalid selection leaves the slot unspent. Use the
+  existing Shift-click override only for intentional manual resolution.
+  Review saves, hit checks, resistance, exact targets and final amounts.
+  Complex metamagic, other spells, monster exceptions, conditions and
+  sourcebook-only effects still require table rulings.
+
+TEST BEFORE A SESSION
+
+Start with a host and one player on copies of their sheets. Try the Shaper
+steps above, check a favorite feat and cast once on a selected token. Confirm
+the GM sees one request and approves one effect. Reopen the characters and
+check the current resources. Verify an eight-hour full rest. Keep separate
+data backups until those checks pass. See README.txt for install and restore.
