@@ -1,0 +1,7 @@
+{
+  "name": "pocket-gamemaster-tests",
+  "private": true,
+  "description": "Rules tests: loads the real app in a simulated browser and checks the 3.5 math.",
+  "scripts": { "test": "node --test" },
+  "devDependencies": { "jsdom": "^26.1.0" }
+}

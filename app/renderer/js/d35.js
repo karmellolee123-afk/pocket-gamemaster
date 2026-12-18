@@ -358,6 +358,7 @@ D.sync = (ch) => {
   // AC parts that come from gear and load
   const lo = loadGuess;
   const caps = [armor && armor.armor.maxDex !== '' && armor.armor.maxDex != null && /\d/.test(armor.armor.maxDex) ? firstInt(armor.armor.maxDex) : null, shield && /\d/.test(shield.armor.maxDex || '') ? firstInt(shield.armor.maxDex) : null, lo.maxDex].filter((x) => x != null);
+  S({ id: 'uncanny', name: 'Uncanny dodge', base: d.flags && d.flags.uncannyDodge ? 1 : 0, section: 'Hidden', desc: '1 when you keep your Dex bonus while flat-footed.' });
   S({ id: 'maxdex', name: 'Max Dex bonus', base: caps.length ? Math.min(...caps) : 99, section: 'Hidden', desc: 'From armor, shield and load.' });
   const acpArmor = (armor ? num(armor.armor.acp) : 0) + (shield ? num(shield.armor.acp) : 0);
   S({ id: 'acp', name: 'Armor check penalty', base: Math.min(acpArmor, lo.acp), section: 'Hidden', desc: 'The worse of your armor and shield penalty or your load penalty.' });
@@ -401,7 +402,7 @@ D.sync = (ch) => {
   for (const [k, name] of [['swim', 'Swim Speed'], ['climb', 'Climb Speed'], ['fly', 'Fly Speed'], ['burrow', 'Burrow Speed']]) S({ id: k, name, abbr: name.split(' ')[0], section: 'Movement', display: 'ft', tags: ['speed-' + k], terms: [T('Base', { path: 'speed.' + k, edit: true })] });
   // hit points
   const hpDice = cc.hpDice + num(race.hd) * (num(race.hdSize) || 8);
-  S({ id: 'hp_max', name: 'Max HP', abbr: 'HP', section: 'Hidden', terms: [T('Hit dice (max every level)', { v: hpDice, hint: cc.gestalt ? 'Gestalt: the bigger die each level' : cc.list.map((x) => (x.c.name || 'Class') + ' ' + x.L + ' × d' + x.hd).join(' · ') }), T('Con', { f: '@con.mod * @hd' }), T('Misc', { path: 'hp.misc', edit: true }), adjT('hp')] });
+  S({ id: 'hp_max', name: 'Max HP', abbr: 'HP', section: 'Hidden', terms: [T('Hit dice (max every level)', { v: hpDice, hint: cc.gestalt ? 'Gestalt: the bigger die each level' : cc.list.map((x) => (x.c.name || 'Class') + ' ' + x.L + ' × d' + x.hd).join(' · ') }), T('Con', { f: '@con.mod * @hd' }), T('Misc', { path: 'hp.misc', edit: true }), T('Negative levels', { f: '-5 * @neglevels', hint: 'SRD: −5 hit points per negative level' }), adjT('hp')] });
   // skills
   const defs = D.skillDefs(d);
   const ranksOf = (key) => num((d.skills[key] || {}).ranks);
@@ -413,7 +414,7 @@ D.sync = (ch) => {
     const ab = v.abil || sk.abil;
     const synFrom = syn[sk.key] || [];
     S({ id, name: sk.label, display: 'signed', tags: ['skill', 'skill-' + ab], section: 'Skills', desc: sk.trained ? 'Trained only.' : '',
-      terms: [T('Ranks', { path: 'skills.' + sk.key + '.ranks', edit: true }), ab !== 'none' ? T(D.ABIL_ABBR[ab] || ab, { f: '@' + ab + '.mod' }) : null, sk.key === 'hide' && sz.hide ? T('Size', { v: sz.hide }) : null,
+      terms: [T('Ranks', { path: 'skills.' + sk.key + '.ranks', edit: true }), ranksOf(sk.key) % 1 ? T('Half rank (no bonus until it makes a full rank)', { v: -(ranksOf(sk.key) % 1) }) : null, ab !== 'none' ? T(D.ABIL_ABBR[ab] || ab, { f: '@' + ab + '.mod' }) : null, sk.key === 'hide' && sz.hide ? T('Size', { v: sz.hide }) : null,
         sk.acp ? T(sk.acp === 2 ? 'Armor check ×2' : 'Armor check', { f: (sk.acp === 2 ? '2*' : '') + '@acp' }) : null, synFrom.length ? T('Synergy', { v: 2 * synFrom.length, hint: synFrom.map((f) => '5+ ranks in ' + f.replace(/_/g, ' ')).join(', ') }) : null,
         T('Misc', { path: 'skills.' + sk.key + '.misc', edit: true }), T('Temp', { path: 'skills.' + sk.key + '.temp', temp: true, edit: true }), adjT(id), T('Negative levels', { f: '-@neglevels' })].filter(Boolean) });
   }

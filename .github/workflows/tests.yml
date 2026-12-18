@@ -1,0 +1,26 @@
+name: Tests
+
+# Runs the 3.5 rules tests on every change, so a broken number never reaches a release.
+on:
+  push:
+  pull_request:
+  workflow_call:
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax-check every app script
+        run: |
+          find app foundry-module -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
+          find app foundry-module -name '*.mjs' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
+      - name: Install the test tools
+        working-directory: tests
+        run: npm ci --no-audit --no-fund
+      - name: Run the rules tests
+        working-directory: tests
+        run: npm test

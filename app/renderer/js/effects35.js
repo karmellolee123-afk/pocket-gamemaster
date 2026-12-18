@@ -176,11 +176,22 @@ Object.assign(BUFF, {
 FX.BUFFS = BUFF;
 
 /* ---------- conditions (SRD) ---------- */
+// Losing your Dex bonus to AC: only the bonus you actually had (after max Dex). Uncanny dodge only protects against
+// being flat-footed (SRD), not blinded, stunned, pinned or cowering. `other` are the condition's other AC changes.
+// Flat-Footed AC already leaves Dex out, so it gets its own entry with just the other changes: naming it directly
+// stops the engine from also passing it this condition's AC changes (which would take the Dex bonus away twice).
+const loseDex = (uncannyKeeps, other = []) => {
+  const f = 'max(0, min(@dex.mod, @maxdex))' + (uncannyKeeps ? ' * (1 - @uncanny)' : '');
+  const ff = other.map((x) => Object.assign({}, x, { t: 'ff' }));
+  // with uncanny dodge, Flat-Footed AC does include Dex, so a condition that strips Dex anyway takes it from there too
+  ff.push(uncannyKeeps ? m('ff', 0, 'untyped', { note: 'Flat-Footed AC already leaves Dex out' }) : m('ff', '-' + f + ' * @uncanny', 'untyped', { note: 'Dex bonus lost even with uncanny dodge' }));
+  return [m('ac', '-' + f, 'untyped', { note: 'Dex bonus to AC lost' }), ...other, ...ff];
+};
 const C = (id, name, icon, desc, mods, o) => Object.assign({ id, name, icon, desc, mods: mods || [] }, o || {});
 FX.CONDITIONS = [
-  C('blinded', 'Blinded', 'blindfold', '−2 AC, lose Dex bonus to AC, −4 on most Str- and Dex-based skills and opposed Spot checks; everything has total concealment (50% miss chance). Moves at half speed.', [m('ac', -2), m('ac', '-max(0, @dex.mod)'), m('#skill-str', -4), m('#skill-dex', -4)]),
+  C('blinded', 'Blinded', 'blindfold', '−2 AC, lose Dex bonus to AC, −4 on most Str- and Dex-based skills and opposed Spot checks; everything has total concealment (50% miss chance). Moves at half speed.', [...loseDex(false, [m('ac', -2)]), m('#skill-str', -4), m('#skill-dex', -4)]),
   C('confused', 'Confused', 'surprised', 'Acts randomly (d%: 01–10 attack the caster, 11–20 act normally, 21–50 babble, 51–70 flee, 71–100 attack the nearest creature).'),
-  C('cowering', 'Cowering', 'terror', 'Frozen in fear and can take no actions. −2 AC and loses Dex bonus to AC.', [m('ac', -2), m('ac', '-max(0, @dex.mod)')]),
+  C('cowering', 'Cowering', 'terror', 'Frozen in fear and can take no actions. −2 AC and loses Dex bonus to AC.', loseDex(false, [m('ac', -2)])),
   C('dazed', 'Dazed', 'sleepy', 'Can take no actions, but has no penalty to AC.', [], { dur: { v: '1', u: 'rounds' } }),
   C('dazzled', 'Dazzled', 'sunbeams', '−1 on attack rolls, Search checks and Spot checks.', [...atk(-1), m(sk('Search'), -1), m(sk('Spot'), -1)]),
   C('deafened', 'Deafened', 'hearing-disabled', '−4 on initiative, automatically fails Listen checks, 20% chance of spell failure with verbal components.', [m('init', -4)]),
@@ -191,10 +202,10 @@ FX.CONDITIONS = [
   C('exhausted', 'Exhausted', 'falling', '−6 Str and Dex, half speed. An hour of rest makes you Fatigued.', [m('str', -6), m('dex', -6), m('speed', '0.5', 'untyped', { op: 'mul' })]),
   C('fatigued', 'Fatigued', 'snail', '−2 Str and Dex; can’t run or charge. Becoming fatigued again makes you Exhausted.', [m('str', -2), m('dex', -2)], { ladder: 'exhausted' }),
   C('fascinated', 'Fascinated', 'sunbeams', 'Stands or sits quietly, taking no actions. −4 on skill checks made as reactions (like Spot and Listen).', [sit('#skill', -4, 'untyped', 'reactions')]),
-  C('flat-footed', 'Flat-footed', 'surprised', 'Loses Dex bonus to AC and can’t make attacks of opportunity.', [m('ac', '-max(0, @dex.mod)', 'untyped', { note: 'unless uncanny dodge' })]),
+  C('flat-footed', 'Flat-footed', 'surprised', 'Loses Dex bonus to AC and can’t make attacks of opportunity.', loseDex(true)),
   C('frightened', 'Frightened', 'terror', 'Flees from the source. −2 on attacks, saves, skill checks and ability checks. More fear makes you Panicked.', [...atk(-2), m('#save', -2), m('#skill', -2)], { ladder: 'panicked' }),
   C('grappling', 'Grappling', 'crossed-chains', 'No threatened squares; lose Dex bonus to AC against anyone you aren’t grappling. Only light weapons, unarmed strikes and natural attacks; no two-handed weapons.'),
-  C('pinned', 'Pinned', 'crossed-chains', 'Held immobile (but not helpless) for 1 round; lose Dex bonus to AC and opponents other than the pinner get +4 to hit you.', [m('ac', '-max(0, @dex.mod)'), m('ac', -4, 'untyped', { sit: true, note: 'vs. anyone but the pinner' })]),
+  C('pinned', 'Pinned', 'crossed-chains', 'Held immobile (but not helpless) for 1 round; lose Dex bonus to AC and opponents other than the pinner get +4 to hit you.', loseDex(false, [m('ac', -4, 'untyped', { sit: true, note: 'vs. anyone but the pinner' })])),
   C('helpless', 'Helpless', 'chained-heart', 'Dex counts as 0 (−5 AC). Melee attacks against you get +4; you can be hit by a coup de grace.', [m('dex', '0', 'untyped', { op: 'set' })]),
   C('invisible', 'Invisible', 'invisible', '+2 on attacks against foes who can’t see you; they lose their Dex bonus to AC against you.', [m('hit:*', 2)]),
   C('nauseated', 'Nauseated', 'vomiting', 'Can only take a single move action each turn; can’t attack, cast spells or concentrate.'),
@@ -205,7 +216,7 @@ FX.CONDITIONS = [
   C('shaken', 'Shaken', 'terror', '−2 on attacks, saves, skill checks and ability checks. More fear makes you Frightened.', [...atk(-2), m('#save', -2), m('#skill', -2)], { ladder: 'frightened' }),
   C('sickened', 'Sickened', 'vomiting', '−2 on attacks, weapon damage, saves, skill checks and ability checks.', [...atk(-2), m('dmg:*', -2), m('#save', -2), m('#skill', -2)]),
   C('staggered', 'Staggered', 'dodging', 'A single move or standard action each round (no full-round actions).'),
-  C('stunned', 'Stunned', 'knockout', 'Drops what it holds, can’t act, −2 AC and loses Dex bonus to AC.', [m('ac', -2), m('ac', '-max(0, @dex.mod)')], { dur: { v: '1', u: 'rounds' } }),
+  C('stunned', 'Stunned', 'knockout', 'Drops what it holds, can’t act, −2 AC and loses Dex bonus to AC.', loseDex(false, [m('ac', -2)]), { dur: { v: '1', u: 'rounds' } }),
   C('turned', 'Turned', 'holy-symbol', 'Flees from the turner for 10 rounds (undead).'),
   C('unconscious', 'Unconscious', 'sleepy', 'Knocked out and helpless.', [m('dex', '0', 'untyped', { op: 'set' })]),
   C('incorporeal', 'Incorporeal', 'ghost', 'Only harmed by magic weapons, spells and similar; 50% chance to ignore damage from corporeal sources.'),

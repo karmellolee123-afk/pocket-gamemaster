@@ -53,17 +53,22 @@ function createWindow() {
     store.setSettings({ window: { x: r.x, y: r.y, width: r.width, height: r.height, maximized: max } });
   };
   // before the window closes (including a restart to install an update), let the page finish saving characters
-  let saved = false;
+  let saved = false, askedAt = 0;
   win.on('close', (e) => {
     remember();
     if (saved) return;
     e.preventDefault();
     const w = win;
-    const done = () => { saved = true; if (w && !w.isDestroyed()) w.close(); };
-    Promise.race([
-      w.webContents.executeJavaScript('(window.App && window.App.flushAll) ? window.App.flushAll().then(() => true) : true'),
-      new Promise((r) => setTimeout(r, 5000)),
-    ]).catch(() => {}).then(done);
+    const done = () => { saved = true; askedAt = 0; if (w && !w.isDestroyed()) w.close(); };
+    if (w.webContents.isCrashed()) return done();
+    // already asking: a second click on X after 10 seconds closes even if the page is frozen
+    if (askedAt) { if (Date.now() - askedAt > 10000) done(); return; }
+    askedAt = Date.now();
+    // the page answers true (all saved, or the player chose to close anyway) or false (stay open).
+    // If the page itself is broken or crashed, close rather than trap the player.
+    w.webContents.executeJavaScript('(window.App && window.App.confirmClose) ? window.App.confirmClose() : true')
+      .then((ok) => { if (ok !== false) done(); else askedAt = 0; })
+      .catch(done);
   });
   win.on('closed', () => { win = null; });
   ai.attach(win);

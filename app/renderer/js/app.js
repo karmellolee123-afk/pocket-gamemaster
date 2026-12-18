@@ -138,6 +138,28 @@ App.flushAll = async () => {
   }
   return !pending.size && !failedSaves.size;
 };
+/* Called by the desktop app before the window closes or restarts for an update.
+   true = safe to close. If a save failed, ask: retry, export a recovery file, or close anyway. */
+App.confirmClose = async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(() => r(false), ms));
+  let ok = await Promise.race([App.flushAll().catch(() => false), wait(8000)]);
+  while (!ok) {
+    const names = [...failedSaves.values(), ...pending.values()].map((c) => c && c.name).filter(Boolean);
+    const choice = await new Promise((res) => {
+      UI.modal({ title: 'Some changes aren’t saved', icon: 'save', cls: 'narrow',
+        body: '<p style="margin:0;color:var(--ink2)">' + esc(names.length ? names.join(', ') : 'A character') + ' couldn’t be saved. If you close now, the latest changes will be lost.</p>',
+        footer: '<button type="button" class="btn ghost" id="ccClose">Close anyway</button><span class="grow"></span><button type="button" class="btn" id="ccExport">Export recovery file</button><button type="button" class="btn primary" id="ccRetry">Retry save</button>',
+        onClose: () => res('stay'),
+        onMount: (m) => { const pick = (v) => () => { UI._onClose = null; UI.closeModal(); res(v); };
+          m.querySelector('#ccRetry').onclick = pick('retry'); m.querySelector('#ccExport').onclick = pick('export'); m.querySelector('#ccClose').onclick = pick('close'); } });
+    });
+    if (choice === 'close') return true;
+    if (choice === 'stay') return false;
+    if (choice === 'export') { try { await window.Recovery.export(); } catch (e) { /* its own toast explains */ } continue; }
+    App.retrySaves(); ok = await Promise.race([App.flushAll().catch(() => false), wait(8000)]);
+  }
+  return true;
+};
 function setDot(state) { const d = $('#saveDot'); if (!d) return; d.className = 'save-dot' + (state === 'error' ? ' save-error' : state === 'dirty' ? ' dirty' : PG.desktop ? '' : ' local'); d.title = state === 'error' ? 'Save failed — use Retry save in the notification' : state === 'dirty' ? 'Saving…' : PG.desktop ? 'Saved on this computer' : 'Saved in this browser'; }
 App.saveSettings = () => { PG.settings.set({ motion: App.settings.motion !== false, sound: Sfx.on, vol: Sfx.vol, gmName: App.settings.gmName || '', diceSize: App.settings.diceSize || 'both', dm: !!App.settings.dm, otherSystems: !!App.settings.otherSystems, bodyChain: App.settings.bodyChain !== false, pinDelay: App.settings.pinDelay === undefined ? 1000 : Number(App.settings.pinDelay), atkClick: App.settings.atkClick || 'roll', rulings: App.settings.rulings || {}, expect: App.settings.expect || {}, knownTargets: App.settings.knownTargets || {}, campaignDay: Number(App.settings.campaignDay) || 0, fractional: !!App.settings.fractional, laBuyoff: !!App.settings.laBuyoff, uaFeats: !!App.settings.uaFeats, hbTemplates: App.settings.hbTemplates || [], uiMode: App.settings.uiMode === 'adventure' ? 'adventure' : 'classic' }); };
 

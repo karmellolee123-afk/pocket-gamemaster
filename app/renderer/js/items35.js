@@ -6,6 +6,9 @@
 (function () {
 'use strict';
 const IT = (window.Items35 = {});
+// Extradimensional containers (SRD): bag of holding I–IV 250/500/1,000/1,500 lb; handy haversack 20 + 20 + 80 = 120 lb;
+// portable hole effectively unlimited.
+IT.holdingCap = (name) => { const n = String(name || ''); return /portable hole/i.test(n) ? 9999 : /haversack/i.test(n) ? 120 : /type iv/i.test(n) ? 1500 : /type iii/i.test(n) ? 1000 : /type ii/i.test(n) ? 500 : 250; };
 const lc = (s) => String(s || '').toLowerCase().replace(/[’‘`]/g, "'");
 
 // [category, sub-category, test on the name (and SRD kind)]

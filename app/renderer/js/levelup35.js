@@ -98,7 +98,8 @@ LU.open = async () => {
     }
     if (k === 'story-yes' && st.pending) { st.story[st.pending.id] = true; st.feats.push(st.pending.id); st.pending = null; }
     if (k === 'story-no') st.pending = null;
-    if (k === 'rk') { const cur = st.ranks[v] || 0; st.ranks[v] = Math.max(0, cur + Number(b.dataset.d)); if (!st.ranks[v]) delete st.ranks[v]; }
+    // SRD: 1 skill point buys 1 rank in a class skill, or 1/2 rank in a cross-class skill
+    if (k === 'rk') { const A = clsOf('A'), Bc = p.gestalt ? clsOf('B') : null, sd = D.skillDefs(d).find((x) => x.key === v) || { key: v, name: v, label: v }, step = advClassSkill(sd, A, Bc) ? 1 : 0.5; const cur = st.ranks[v] || 0; st.ranks[v] = Math.max(0, cur + step * Number(b.dataset.d)); if (!st.ranks[v]) delete st.ranks[v]; }
     draw();
   });
   body.addEventListener('change', async (e) => {
@@ -153,8 +154,8 @@ function skillList(ch, V, st, A, Bc) {
   const rows = D.skillDefs(d).filter((s) => s.key !== 'knowledge').map((s) => {
     const adv = advClassSkill(s, A, Bc), cs = D.isClassSkill(d, s) || adv;
     const r = num((d.skills[s.key] || {}).ranks), add = st.ranks[s.key] || 0, over = r + add > (cs ? maxC : maxX);
-    return '<div class="lu-sk' + (cs ? ' cs' : '') + (over ? ' over' : '') + '"><span>' + esc(s.label) + (adv ? '' : ' <small>' + (cs ? '2 points/rank this level' : 'cross-class') + '</small>') + '</span><b>' + (r + add) + '</b><button type="button" class="mini-btn" data-lu="rk" data-v="' + esc(s.key) + '" data-d="-1">−</button><button type="button" class="mini-btn" data-lu="rk" data-v="' + esc(s.key) + '" data-d="1">+</button></div>';
+    return '<div class="lu-sk' + (cs ? ' cs' : '') + (over ? ' over' : '') + '"><span>' + esc(s.label) + (adv ? '' : ' <small>' + (cs ? '½ rank per point this level' : 'cross-class, ½ rank per point') + '</small>') + '</span><b>' + (r + add) + '</b><button type="button" class="mini-btn" data-lu="rk" data-v="' + esc(s.key) + '" data-d="-1">−</button><button type="button" class="mini-btn" data-lu="rk" data-v="' + esc(s.key) + '" data-d="1">+</button></div>';
   });
-  return '<p class="hint">Max ranks at level ' + lv + ': ' + maxC + ' (class skills) or ' + maxX + ' (cross-class, 2 points per rank). Going over is fine if your DM allows it.</p><div class="lu-skills">' + rows.join('') + '</div>';
+  return '<p class="hint">Max ranks at level ' + lv + ': ' + maxC + ' (class skills) or ' + maxX + ' (cross-class: each point buys ½ rank). Going over is fine if your DM allows it.</p><div class="lu-skills">' + rows.join('') + '</div>';
 }
 })();

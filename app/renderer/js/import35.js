@@ -285,7 +285,7 @@ IM.buildSSA = async (F, pages, onProg) => {
     const nm = N(g('ce_item_' + k)); if (!nm) continue;
     const hit = S.find('magicItems', nm) || S.find('goods', nm);
     const it = addItem({ name: nm, qty: numv(g('ce_quant_' + k)) || 1, weight: numv(g('ce_weight_' + k)) || 0, loc: N(g('ce_loc_' + k)), srdId: hit && hit.entry ? hit.entry.id : '' });
-    if (/bag of holding|portable hole|handy haversack|heward/i.test(nm)) it.container = { cap: /portable hole/i.test(nm) ? 9999 : /type iv/i.test(nm) ? 500 : /type iii/i.test(nm) ? 1000 : /type ii/i.test(nm) ? 250 : 250, extradim: true };
+    if (/bag of holding|portable hole|handy haversack|heward/i.test(nm)) it.container = { cap: window.Items35.holdingCap(nm), extradim: true };
     else if (/backpack|sack|pouch|chest|bag\b/i.test(nm)) it.container = { cap: /backpack/i.test(nm) ? 60 : /chest/i.test(nm) ? 100 : 30 };
   }
   for (const it of d.gear.items) if (it.loc) { const box = d.gear.items.find((x) => x.container && x !== it && x.name.toLowerCase().includes(it.loc.toLowerCase())); if (box) it.in = box.id; }

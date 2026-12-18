@@ -84,8 +84,12 @@ jobs:
           find app -name '*.mjs' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
           find app -name '*.json' -not -path '*/node_modules/*' -print0 | xargs -0 -I{} node -e "JSON.parse(require('fs').readFileSync('{}','utf8'))"
 
+  tests:
+    if: ${{ !startsWith(inputs.tag || github.ref_name, 'foundry-v') }}
+    uses: ./.github/workflows/tests.yml
+
   installer:
-    needs: check
+    needs: [check, tests]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
