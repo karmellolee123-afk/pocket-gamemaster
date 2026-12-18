@@ -23,6 +23,12 @@ contextBridge.exposeInMainWorld('pg', {
     onStatus: (fn) => { bridgeStatus.add(fn); return () => bridgeStatus.delete(fn); },
   },
   info: () => ipcRenderer.invoke('app:info'),
+  lan: {
+    start: () => ipcRenderer.invoke('lan:start'),
+    stop: () => ipcRenderer.invoke('lan:stop'),
+    push: (state) => ipcRenderer.invoke('lan:push', state),
+    info: () => ipcRenderer.invoke('lan:info'),
+  },
   zoom: { set: (f) => webFrame.setZoomFactor(Math.min(2, Math.max(0.5, Number(f) || 1))), get: () => webFrame.getZoomFactor() },
   updates: {
     onEvent: (fn) => { updateListeners.add(fn); return () => updateListeners.delete(fn); },

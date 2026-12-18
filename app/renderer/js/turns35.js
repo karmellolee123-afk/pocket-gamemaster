@@ -50,7 +50,8 @@ T.turnBox = (ch) => {
   const roundLabel = s.started || (!s.local && c.inCombat) ? (s.round === 0 && s.local ? 'Surprise round' : 'Round ' + Math.max(1, s.round)) : 'Not started';
   let h = '<section class="s35-card gl-box gl-turns' + (s.mine ? ' mine' : '') + '"><h3>Turn order</h3>';
   h += '<div class="tn-head"><b>' + roundLabel + '</b><small>' + (s.local ? 'Kept here' : 'Live from Foundry: everyone sees this') + '</small>' +
-    (s.list.length ? '<button type="button" class="btn sm ghost" data-tn="table" title="A big view for a TV or second screen">' + icon('tv') + ' Show the table</button>' : '') + '</div>';
+    (s.list.length ? '<button type="button" class="btn sm ghost" data-tn="table" title="A big view for a TV or second screen">' + icon('tv') + ' Show the table</button>' : '') +
+    (s.list.length && window.PG && window.PG.lan ? '<button type="button" class="btn sm ghost' + (T.sharing ? ' on' : '') + '" data-tn="share" title="Players follow the turn order on their own phones">' + (T.sharing ? '📶 Sharing' : '📶 Share on Wi-Fi') + '</button>' : '') + '</div>';
   if (s.mine) h += '<div class="tn-you">' + icon('crossed-swords') + ' Your turn!</div>';
   else if (cur) h += '<div class="tn-now">Now: <b>' + esc(cur.name) + '</b>' + (next ? ' · next: ' + esc(next.name) : '') + '</div>';
   if (s.list.length) h += '<ol class="tn-list">' + s.list.map((o) => {
@@ -172,6 +173,36 @@ E.endEncounter = (ch, events) => {
   return endEnc(ch, events);
 };
 
+/* ---------- share on Wi-Fi (main/lanshare.js) ---------- */
+T.sharing = false;
+let shareTimer = null, lastShared = '';
+T.publicState = () => {
+  const ch = App().ch; if (!ch) return null;
+  const s = T.state(ch), cur = s.list.find((o) => o.now);
+  return { title: (ch.name ? ch.name + '’s table' : 'Turn order'), round: s.started || (!s.local && s.list.length) ? (s.local && s.round === 0 ? 'Surprise round' : 'Round ' + Math.max(1, s.round)) : 'Not started',
+    now: cur ? cur.name : '', list: s.list.map((o) => ({ name: o.name, init: o.init, now: o.now, down: o.down, held: o.held })) };
+};
+const pushShare = () => { if (!T.sharing) return; const st = T.publicState(), j = JSON.stringify(st); if (j !== lastShared) { lastShared = j; window.PG.lan.push(st); } };
+async function shareDialog() {
+  let info;
+  try { info = T.sharing ? Object.assign(await window.PG.lan.info(), { qr: T.qrSvg }) : await window.PG.lan.start(); }
+  catch (e) { UI.toast({ text: 'Couldn’t start sharing', sub: String(e && e.message || e), kind: 'bad' }); return; }
+  if (!info || !info.on) return;
+  T.sharing = true; T.qrSvg = info.qr; lastShared = ''; pushShare(); clearInterval(shareTimer); shareTimer = setInterval(pushShare, 1000);
+  App().render();
+  UI.modal({ title: 'Share the turn order on Wi-Fi', icon: 'crossed-swords', cls: 'narrow',
+    body: '<p class="hint" style="margin-top:0">Players on the <b>same Wi-Fi</b> scan this, or type the link. They see the round, whose turn it is and the order. Nothing else, and they can’t change anything. Each picks their character to get a buzz on their turn.</p>' +
+      '<div class="tn-qr">' + (info.qr || '') + '</div><p class="tn-url"><code>' + esc(info.url) + '</code></p>' +
+      '<p class="hint">If Windows asks about the firewall, allow <b>private networks</b>. The link stops working when you stop sharing or close the app.</p>',
+    footer: '<button type="button" class="btn ghost" id="tnCopy">Copy link</button><span class="grow"></span><button type="button" class="btn" id="tnStop">Stop sharing</button><button type="button" class="btn primary" id="tnDone">Done</button>',
+    onMount: (el) => {
+      el.querySelector('#tnDone').onclick = () => UI.closeModal();
+      el.querySelector('#tnCopy').onclick = () => { try { navigator.clipboard.writeText(info.url); UI.toast({ text: 'Link copied', kind: 'info' }); } catch (e) { /* no clipboard */ } };
+      el.querySelector('#tnStop').onclick = async () => { await T.stopShare(); UI.closeModal(); };
+    } });
+}
+T.stopShare = async () => { clearInterval(shareTimer); shareTimer = null; T.sharing = false; T.qrSvg = ''; try { await window.PG.lan.stop(); } catch (e) { /* already stopped */ } App().render(); };
+
 /* ---------- the big table view ---------- */
 let tableTimer = null;
 T.showTable = () => {
@@ -230,6 +261,7 @@ document.addEventListener('click', (e) => {
     else if (a === 'add') addMany();
     else if (a === 'next') T.next();
     else if (a === 'table') T.showTable();
+    else if (a === 'share') shareDialog();
     else if (a === 'undo') App().undo();
     else if (a === 'init') editInit(t.dataset.id);
     else if (a === 'hold') T.hold(t.dataset.id);

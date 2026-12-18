@@ -181,3 +181,18 @@ test('Foundry: joining a fight in round 5 stays round 5, and your effects tick o
   assert.equal(A.ch.combat.inCombat, false);
   Object.assign(F, { connected: keep.connected, combat: keep.combat, canSync34: keep.can, status: keep.status }); A.render();
 });
+
+test('Share on Wi-Fi: shows the QR and link, pushes only the turn order, Stop ends it', async () => {
+  const PG = app.w.PG, pushed = []; let stopped = false;
+  PG.lan = { start: async () => ({ on: true, url: 'http://192.168.1.5:47350/?t=abc', qr: '<svg id="q"></svg>' }), info: async () => ({ on: true, url: 'http://192.168.1.5:47350/?t=abc' }), push: async (s) => { pushed.push(s); return 1; }, stop: async () => { stopped = true; return { on: false }; } };
+  app.w.App.render(); await wait(60);
+  $('[data-tn="share"]').click(); await wait(150);
+  assert.ok($('#modalRoot svg#q'), 'QR shown');
+  assert.match($('#modalRoot .tn-url').textContent, /192\.168\.1\.5/);
+  assert.ok(pushed.length >= 1);
+  assert.deepEqual(Object.keys(pushed[0]).sort(), ['list', 'now', 'round', 'title']);
+  $('#tnStop').click(); await wait(100);
+  assert.equal(stopped, true);
+  assert.equal(app.w.Turns35.sharing, false);
+  delete PG.lan;
+});

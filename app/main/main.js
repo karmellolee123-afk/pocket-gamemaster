@@ -84,6 +84,7 @@ app.whenReady().then(() => {
   createWindow();
   updates.setup(app, ipcMain, () => win);
   try { require('./bridge').setup(app, ipcMain, () => win, store); } catch (e) { console.error('Foundry link failed to start', e); }
+  try { require('./lanshare').setup(app, ipcMain, () => win); } catch (e) { console.error('Wi-Fi share failed to start', e); }
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on('window-all-closed', () => { ai.shutdown(); app.quit(); });

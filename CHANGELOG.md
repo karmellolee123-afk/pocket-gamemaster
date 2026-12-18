@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.41
+
+- **Share on Wi-Fi** (Turn order box → 📶): players on the same Wi-Fi scan a QR code and follow the turn order live on their phones, with nothing to install. Each picks their character: "You're up next", then a gold "It's your turn!" and a buzz. Read-only, off until you turn it on, a new secret link each time, and it only sends names, initiative and whose turn it is. Stops when you click Stop or close the app. If Windows asks about the firewall, allow private networks.
+
 ## 0.3.40
 
 Turn-order timing and 3.5 rules, from the fifth review round (ChatGPT ran the code and reproduced most of these).
