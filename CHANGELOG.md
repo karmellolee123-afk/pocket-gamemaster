@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.40
+
+Turn-order timing and 3.5 rules, from the fifth review round (ChatGPT ran the code and reproduced most of these).
+
+- **Your round turns over on your turn.** Effects tick and your actions come back when your turn comes up, not when the list wraps, so a buff you cast on your turn lasts until your turn N rounds later.
+- **Flat-footed until your first turn**, put on when turns start and taken off when you act (uncanny dodge still keeps your Dex bonus).
+- **Delay and Ready:** ⏸ on your turn steps out; **Jump in** puts you just before whoever is up, and that becomes your place from then on.
+- **Surprise round:** tick "Surprise round" before starting and mark the unaware (●/◌); they're skipped until round 1.
+- **Ties** go to the higher initiative bonus (yours is filled in when you roll; type "Goblin 14 +2" for others). Click any initiative number to change it.
+- **N, the dock button (now "Next Turn") and "end turn"** move one turn while turns are running, instead of a whole round.
+- **↶ Undo** button in the turn order.
+- Fixed: ending the fight left a turn "active"; removing whoever was up restarted from the top; with everyone down, Next kept spinning rounds; Tumble showed with half a rank; "Nothing active" showed while conditions were on.
+- **Foundry:** joining a fight in round 5 stays round 5; your effects tick once per turn of yours, even if several rounds pass between messages; the app can't advance a fight Foundry is running. Module **1.8.11** also sends updates when combatants are added, removed, re-rolled or defeated.
+
 ## 0.3.39
 
 The Combat screen, round 2: the rest of the council's ideas, plus an initiative tracker.

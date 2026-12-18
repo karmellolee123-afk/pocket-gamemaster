@@ -2,7 +2,7 @@
   "id": "pocket-gamemaster",
   "title": "Pocket Gamemaster Link",
   "description": "Links the Pocket Gamemaster desktop app to Foundry: your rolls go to chat, HP and conditions sync to your character, Foundry's combat tracker drives the app's rounds, party frames show everyone's HP, and the DM can hand out loot, XP, levels, unlocks, house rules, homebrew and secret checks. Adds a GM-only live scene roster preview. GM initiative and targeted NPC action preview. GM scene token portraits, locate and rename controls. Public campaign permissions and Foundry GM-authorized public rewards preview. Adds GM-only token library upload, placement and selected-token resizing preview. Custom calendar delivery and condition-removal requests. Remote program publishing disabled.",
-  "version": "1.8.10",
+  "version": "1.8.11",
   "compatibility": {
     "minimum": "11",
     "verified": "13"
@@ -24,5 +24,5 @@
   },
   "url": "https://github.com/karmellolee123-afk/pocket-gamemaster",
   "manifest": "https://raw.githubusercontent.com/karmellolee123-afk/pocket-gamemaster/main/foundry-module/pocket-gamemaster/module.json",
-  "download": "https://github.com/karmellolee123-afk/pocket-gamemaster/releases/download/foundry-v1.8.10/pocket-gamemaster.zip"
+  "download": "https://github.com/karmellolee123-afk/pocket-gamemaster/releases/download/foundry-v1.8.11/pocket-gamemaster.zip"
 }

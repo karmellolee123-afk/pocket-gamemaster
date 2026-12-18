@@ -299,7 +299,7 @@ function renderDock(ch, V) {
   // round block
   const inC = ch.combat.inCombat;
   h += '<div class="rblock"><div class="round-medal">' + (inC ? 'ROUND <b>' + ch.combat.round + '</b>' : 'OUT OF COMBAT') + '</div>' +
-    '<button type="button" class="next" data-a="next" title="Next round (N)">' + icon('hourglass') + (inC ? 'Next Round' : 'Start Encounter') + '</button>' +
+    (() => { const tn = window.Turns35 && App.ch && window.Turns35.state(App.ch), turns = tn && tn.local && tn.started; return '<button type="button" class="next" data-a="next" title="' + (turns ? 'Next turn in the turn order (N)' : 'Next round (N)') + '">' + icon('hourglass') + (turns ? 'Next Turn' : inC ? 'Next Round' : 'Start Encounter') + '</button>'; })() +
     '<div class="rbtns"><button type="button" data-a="end-enc"' + (inC ? '' : ' disabled') + '>End fight</button><button type="button" data-a="pass"' + (inC ? ' disabled' : '') + '>Time</button><button type="button" data-a="rest">Rest</button></div></div>';
   dock.innerHTML = h;
   requestAnimationFrame(() => {

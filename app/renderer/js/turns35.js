@@ -12,9 +12,10 @@ const T = (window.Turns35 = {});
 const uid = () => 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 /* ---------- turn order ---------- */
-// one shape for both sources: { source, round, started, list: [{ id, name, init, me, down, now }], mine, local }
+// one shape for both sources: { source, round, started, list: [{ id, name, init, me, down, held, now }], mine, local }
+const foundryFight = () => { const F = window.Foundry; return F && F.connected && F.combat && F.combat.active ? F.combat : null; };
 T.state = (ch) => {
-  const F = window.Foundry, fc = F && F.connected && F.combat && F.combat.active ? F.combat : null;
+  const fc = foundryFight();
   if (fc) {
     const order = Array.isArray(fc.order) ? fc.order : [];
     let cur = order.findIndex((o) => o.now);
@@ -23,71 +24,152 @@ T.state = (ch) => {
       list: order.map((o, i) => ({ id: 'f' + i, name: o.name, init: o.init, me: !!o.mine, down: !!o.defeated, now: fc.started && i === cur })) };
   }
   const c = ch.combat || {}, list = Array.isArray(c.order) ? c.order : [];
-  // the dock's own "Next round" starts the order again from the top
-  const turnId = c.turnRound === c.round ? c.turnId : (list[0] && c.turnId ? list[0].id : null);
+  // a turn only counts while the fight is on: ending the encounter ends the turns too
+  const turnId = c.inCombat && list.some((o) => o.id === c.turnId) ? c.turnId : null;
   const now = list.find((o) => o.id === turnId);
-  return { source: 'table', local: true, round: num(c.round), started: !!now, mine: !!(now && now.me),
+  return { source: 'table', local: true, round: num(c.tRound), surprise: !!c.surprise, started: !!now, mine: !!(now && now.me),
     list: list.map((o) => Object.assign({}, o, { now: o.id === turnId })) };
 };
-const sortOrder = (list) => list.map((o, i) => [o, i]).sort((a, b) => num(b[0].init) - num(a[0].init) || a[1] - b[1]).map(([o]) => o);
+// Higher initiative first; a tie goes to the higher initiative bonus (SRD), then whoever was listed first
+const sortOrder = (list) => list.map((o, i) => [o, i]).sort((a, b) => num(b[0].init) - num(a[0].init) || num(b[0].tb) - num(a[0].tb) || a[1] - b[1]).map(([o]) => o);
+// who can take the next turn: not down, not holding, and in a surprise round only those who noticed
+const canAct = (o, surpriseRound) => !o.down && !o.held && !(surpriseRound && o.unaware);
+const nextFrom = (list, from, tRound, surprise) => {
+  for (let k = 1; k <= list.length; k++) {
+    const i = (from + k) % list.length, wraps = from >= 0 && i <= from, round = wraps ? tRound + 1 : tRound;
+    if (canAct(list[i], surprise && round === 0)) return { o: list[i], wraps };
+  }
+  return null;
+};
 
 T.turnBox = (ch) => {
   const s = T.state(ch), c = ch.combat || {};
   if (!s.local && !s.list.length) return '';
-  const cur = s.list.find((o) => o.now), next = cur ? s.list[(s.list.indexOf(cur) + 1) % s.list.length] : null;
+  const cur = s.list.find((o) => o.now), ci = cur ? s.list.indexOf(cur) : -1;
+  const nx = cur ? nextFrom(s.list, ci, s.round, s.surprise) : null, next = nx && nx.o.id !== cur.id ? nx.o : null;
+  const roundLabel = s.started || (!s.local && c.inCombat) ? (s.round === 0 && s.local ? 'Surprise round' : 'Round ' + Math.max(1, s.round)) : 'Not started';
   let h = '<section class="s35-card gl-box gl-turns' + (s.mine ? ' mine' : '') + '"><h3>Turn order</h3>';
-  h += '<div class="tn-head"><b>' + (s.started || c.inCombat ? 'Round ' + Math.max(1, s.round) : 'Not started') + '</b><small>' + (s.local ? 'Kept here' : 'Live from Foundry: everyone sees this') + '</small>' +
-    (s.list.length ? '<button type="button" class="btn sm ghost" data-tn="table" title="A big view for a TV or second screen">' + icon('eye') + ' Show the table</button>' : '') + '</div>';
+  h += '<div class="tn-head"><b>' + roundLabel + '</b><small>' + (s.local ? 'Kept here' : 'Live from Foundry: everyone sees this') + '</small>' +
+    (s.list.length ? '<button type="button" class="btn sm ghost" data-tn="table" title="A big view for a TV or second screen">' + icon('tv') + ' Show the table</button>' : '') + '</div>';
   if (s.mine) h += '<div class="tn-you">' + icon('crossed-swords') + ' Your turn!</div>';
-  else if (cur) h += '<div class="tn-now">Now: <b>' + esc(cur.name) + '</b>' + (next && next !== cur ? ' · next: ' + esc(next.name) : '') + '</div>';
-  if (s.list.length) h += '<ol class="tn-list">' + s.list.map((o) => '<li class="' + [o.now ? 'now' : '', o.me ? 'me' : '', o.down ? 'down' : ''].join(' ') + '"' + (o.now ? ' aria-current="true"' : '') + '><span class="tn-mark" aria-hidden="true">' + (o.now ? '▶' : '') + '</span><span class="tn-n">' + esc(o.name) + '</span><span class="tn-i">' + (o.init == null || o.init === '' ? '—' : esc(o.init)) + '</span>' +
-    (s.local ? '<button type="button" class="tn-x" data-tn="down" data-id="' + esc(o.id) + '" title="' + (o.down ? 'Back in the fight' : 'Mark as down (skipped)') + '">' + (o.down ? '↺' : '✝') + '</button><button type="button" class="tn-x" data-tn="rm" data-id="' + esc(o.id) + '" title="Remove">×</button>' : '') + '</li>').join('') + '</ol>';
+  else if (cur) h += '<div class="tn-now">Now: <b>' + esc(cur.name) + '</b>' + (next ? ' · next: ' + esc(next.name) : '') + '</div>';
+  if (s.list.length) h += '<ol class="tn-list">' + s.list.map((o) => {
+    const tools = !s.local ? '' :
+      (o.held ? '<button type="button" class="btn sm tn-jump" data-tn="jump" data-id="' + esc(o.id) + '" title="Delayed or readied: act now, just before whoever is up">Jump in</button>'
+        : (o.now ? '<button type="button" class="tn-x" data-tn="hold" data-id="' + esc(o.id) + '" title="Delay or ready: wait and jump in later">⏸</button>' : '')) +
+      (!s.started ? '<button type="button" class="tn-x' + (o.unaware ? ' on' : '') + '" data-tn="aware" data-id="' + esc(o.id) + '" title="' + (o.unaware ? 'Unaware: skips the surprise round' : 'Mark unaware for a surprise round') + '">' + (o.unaware ? '◌' : '●') + '</button>' : '') +
+      '<button type="button" class="tn-x" data-tn="down" data-id="' + esc(o.id) + '" title="' + (o.down ? 'Back in the fight' : 'Mark as down (skipped)') + '">' + (o.down ? '↺' : '✝') + '</button><button type="button" class="tn-x" data-tn="rm" data-id="' + esc(o.id) + '" title="Remove">×</button>';
+    return '<li class="' + [o.now ? 'now' : '', o.me ? 'me' : '', o.down ? 'down' : '', o.held ? 'held' : ''].join(' ') + '"' + (o.now ? ' aria-current="true"' : '') + '><span class="tn-mark" aria-hidden="true">' + (o.now ? '▶' : o.held ? '⏸' : '') + '</span><span class="tn-n">' + esc(o.name) + (o.held ? ' <small>holding</small>' : '') + '</span>' +
+      (s.local ? '<button type="button" class="tn-i tn-edit" data-tn="init" data-id="' + esc(o.id) + '" title="Change initiative">' + (o.init == null || o.init === '' ? '—' : esc(o.init)) + '</button>' : '<span class="tn-i">' + (o.init == null || o.init === '' ? '—' : esc(o.init)) + '</span>') + '<span class="tn-tools">' + tools + '</span></li>';
+  }).join('') + '</ol>';
   else h += '<p class="gl-none">Roll your initiative, then add everyone else (or link Foundry and it fills in by itself).</p>';
   if (s.local) h += '<div class="chips tn-ctl"><button type="button" class="btn sm" data-tn="roll">' + icon('rolling-dices') + ' Roll my initiative</button><button type="button" class="btn sm" data-tn="add">+ Add</button>' +
-    (s.list.length ? '<button type="button" class="btn sm' + (s.started ? '' : ' primary') + '" data-tn="next">' + (s.started ? 'Next turn' : 'Start turns') + '</button><button type="button" class="btn sm ghost" data-tn="clear">Clear</button>' : '') + '</div>';
+    (s.list.length ? '<button type="button" class="btn sm' + (s.started ? '' : ' primary') + '" data-tn="next">' + (s.started ? 'Next turn' : (s.surprise ? 'Start surprise round' : 'Start turns')) + '</button>' +
+      (!s.started ? '<label class="tn-sur"><input type="checkbox" data-tn="surprise"' + (s.surprise ? ' checked' : '') + '> Surprise round</label>' : '<button type="button" class="btn sm ghost" data-tn="undo" title="Undo the last change (Ctrl+Z)">↶ Undo</button>') +
+      '<button type="button" class="btn sm ghost" data-tn="clear">Clear</button>' : '') + '</div>';
   return h + '</section>';
 };
 
 const edit = (fn) => App().edit((c) => { c.combat.order = Array.isArray(c.combat.order) ? c.combat.order : []; fn(c.combat, c); c.combat.order = sortOrder(c.combat.order); });
 
+// "Goblin 14", "Goblin 14 +2" (initiative bonus breaks ties) or just "Goblin"
+const parseRow = (l) => { const m = /^(.*?)[\s,:]+(-?\d+)(?:\s+([+-]\d+))?\s*$/.exec(l); return m ? { name: m[1].trim(), init: Number(m[2]), tb: m[3] ? Number(m[3]) : 0 } : { name: l, init: null, tb: 0 }; };
 async function addMany() {
-  const m = UI.modal({ title: 'Add to the turn order', icon: 'crossed-swords', cls: 'narrow',
-    body: '<p class="hint" style="margin-top:0">One per line: a name and their initiative. Leave the number off to fill it in later.</p><textarea id="tnAdd" rows="6" style="width:100%" placeholder="Goblin 14&#10;Mira 18&#10;Ogre 6"></textarea>',
+  return UI.modal({ title: 'Add to the turn order', icon: 'crossed-swords', cls: 'narrow',
+    body: '<p class="hint" style="margin-top:0">One per line: a name and their initiative, and their initiative bonus if you know it (it breaks ties). Leave the number off to fill it in later.</p><textarea id="tnAdd" rows="6" style="width:100%" placeholder="Goblin 14 +1&#10;Mira 18&#10;Ogre"></textarea>',
     footer: '<button type="button" class="btn ghost" id="tnCancel">Cancel</button><span class="grow"></span><button type="button" class="btn primary" id="tnOk">Add</button>',
     onMount: (el) => {
       el.querySelector('#tnAdd').focus();
       el.querySelector('#tnCancel').onclick = () => UI.closeModal();
       el.querySelector('#tnOk').onclick = () => {
-        const rows = el.querySelector('#tnAdd').value.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const mm = /^(.*?)[\s,:]+(-?\d+)\s*$/.exec(l); return mm ? { name: mm[1].trim(), init: Number(mm[2]) } : { name: l, init: null }; }).filter((r) => r.name);
+        const rows = el.querySelector('#tnAdd').value.split('\n').map((l) => l.trim()).filter(Boolean).map(parseRow).filter((r) => r.name);
         UI.closeModal();
-        if (rows.length) edit((cb) => { for (const r of rows) cb.order.push({ id: uid(), name: r.name.slice(0, 60), init: r.init }); });
+        // joining mid-fight is fine: whoever is up keeps the turn, newcomers act when the order reaches them
+        if (rows.length) edit((cb) => { for (const r of rows) cb.order.push({ id: uid(), name: r.name.slice(0, 60), init: r.init, tb: r.tb }); });
       };
     } });
-  return m;
+}
+async function editInit(id) {
+  const ch = App().ch, o = ((ch.combat || {}).order || []).find((x) => x.id === id); if (!o) return;
+  UI.modal({ title: 'Initiative for ' + o.name, icon: 'crossed-swords', cls: 'narrow',
+    body: '<label class="hint">Initiative <input id="tnInit" type="number" value="' + esc(o.init == null ? '' : o.init) + '" style="width:90px"></label> <label class="hint">Bonus (breaks ties) <input id="tnTb" type="number" value="' + esc(num(o.tb)) + '" style="width:70px"></label>',
+    footer: '<button type="button" class="btn ghost" id="tnCancel">Cancel</button><span class="grow"></span><button type="button" class="btn primary" id="tnOk">Save</button>',
+    onMount: (el) => { el.querySelector('#tnInit').focus(); el.querySelector('#tnCancel').onclick = () => UI.closeModal();
+      el.querySelector('#tnOk').onclick = () => { const v = el.querySelector('#tnInit').value, tb = el.querySelector('#tnTb').value; UI.closeModal();
+        edit((cb) => { const x = cb.order.find((y) => y.id === id); if (x) { x.init = v === '' ? null : Number(v); x.tb = Number(tb) || 0; } }); }; } });
 }
 
 T.rollMine = () => {
   const A = App(), ch = A.ch, V = A.V; if (!ch) return;
   const mod = V.stats.init ? V.stats.init.value : 0;
   const res = window.Dice ? window.Dice.check('Initiative', mod) : { total: 10 + mod };
-  edit((cb, c) => { const me = cb.order.find((o) => o.me); if (me) { me.init = res.total; me.name = c.name; } else cb.order.push({ id: uid(), name: c.name, init: res.total, me: true }); });
+  edit((cb, c) => { const me = cb.order.find((o) => o.me); if (me) { me.init = res.total; me.tb = mod; me.name = c.name; } else cb.order.push({ id: uid(), name: c.name, init: res.total, tb: mod, me: true }); });
 };
+
+// A turn landing on you is the start of your round: effects tick and your actions come back then (not when the
+// list wraps), and you stop being flat-footed the first time you act.
+const FF = 'sys_cond_flat-footed';
+function landOn(c, o, ev) {
+  c.combat.turnId = o.id;
+  const hasMe = c.combat.order.some((x) => x.me);
+  if (o.me) {
+    if (c.combat.ffAuto) { const f = c.features.find((x) => x.id === FF); if (f && f.on) E.deactivate(c, FF, ev, 'acted'); c.combat.ffAuto = false; }
+    if (c.combat.meRound == null) c.combat.meRound = num(c.combat.tRound);
+    else if (num(c.combat.meRound) < num(c.combat.tRound)) { c.combat.round = Math.max(0, num(c.combat.tRound) - 1); E.nextRound(c, ev); c.combat.meRound = num(c.combat.tRound); }
+    ev.push({ type: 'toast', text: 'Your turn!', kind: 'gold', icon: 'crossed-swords' });
+  } else if (!hasMe && c.combat.meRound != null && num(c.combat.meRound) < num(c.combat.tRound)) { E.nextRound(c, ev); c.combat.meRound = num(c.combat.tRound); }
+}
 
 T.next = () => {
   const A = App(), ch = A.ch; if (!ch) return;
+  if (foundryFight()) { UI.toast({ text: 'Foundry is running this fight', sub: 'Turns and rounds follow the GM’s combat tracker.', kind: 'warn' }); return; }
   const s = T.state(ch); if (!s.list.length) return;
-  const curIdx = s.list.findIndex((o) => o.now);
-  // the next one still in the fight; past the end of the list is a new round
-  let i = curIdx, wrapped = curIdx < 0;
-  for (let k = 0; k < s.list.length; k++) { i = (i + 1) % s.list.length; if (i === 0 && curIdx >= 0) wrapped = true; if (!s.list[i].down) break; }
-  if (curIdx < 0) i = s.list.findIndex((o) => !o.down); if (i < 0) i = 0;
-  const target = s.list[i];
-  A.act(curIdx < 0 ? 'Turns start' : wrapped ? 'Round ' + (num(ch.combat.round) + 1) : target.name + '’s turn', (ev, c) => {
-    if (!c.combat.inCombat) E.startEncounter(c, ev);
-    else if (wrapped && curIdx >= 0) E.nextRound(c, ev);
-    c.combat.turnId = target.id; c.combat.turnRound = c.combat.round;
-    if (target.me) ev.push({ type: 'toast', text: 'Your turn!', kind: 'gold', icon: 'crossed-swords' });
+  const list = ch.combat.order, curIdx = list.findIndex((o) => o.id === (s.started ? ch.combat.turnId : null));
+  if (curIdx < 0) {
+    const surprise = !!ch.combat.surprise, first = list.find((o) => canAct(o, surprise));
+    if (!first) { UI.toast({ text: 'Nobody can act', sub: 'Everyone is down, holding' + (surprise ? ' or unaware' : '') + '.', kind: 'warn' }); return; }
+    A.act(surprise ? 'Surprise round' : 'Turns start', (ev, c) => {
+      E.startEncounter(c, ev);
+      c.combat.tRound = surprise ? 0 : 1; c.combat.meRound = null; c.combat.ffAuto = false;
+      // everyone is flat-footed until their first turn (uncanny dodge keeps the Dex bonus; the AC maths knows)
+      const me = c.combat.order.find((o) => o.me), ff = c.features.find((x) => x.id === FF);
+      if (me && ff && !ff.on && first.id !== me.id) { E.activate(c, FF, ev, { force: true, free: true }); c.combat.ffAuto = true; }
+      landOn(c, c.combat.order.find((o) => o.id === first.id), ev);
+    });
+    return;
+  }
+  const nx = nextFrom(list, curIdx, num(ch.combat.tRound), !!ch.combat.surprise);
+  if (!nx) { UI.toast({ text: 'Nobody else can act', sub: 'Everyone is down or holding. Jump someone in, or end the fight.', kind: 'warn' }); return; }
+  A.act(nx.wraps ? 'Round ' + (num(ch.combat.tRound) + 1) : nx.o.name + '’s turn', (ev, c) => {
+    if (nx.wraps) { c.combat.tRound = num(c.combat.tRound) + 1; ev.push({ type: 'toast', text: 'Round ' + c.combat.tRound, kind: 'info' }); }
+    landOn(c, c.combat.order.find((o) => o.id === nx.o.id), ev);
   });
+};
+// Delay or ready: step out of the order now and jump back in later, just before whoever is up. Your initiative
+// becomes that count from then on (SRD), which the tie bonus keeps in the right place.
+T.hold = (id) => { const ch = App().ch; if (!ch || ch.combat.turnId !== id) return; App().edit((c) => { const o = c.combat.order.find((x) => x.id === id); if (o) o.held = true; }); T.next(); };
+T.jump = (id) => {
+  const ch = App().ch; if (!ch) return; const list = ch.combat.order || [], cur = list.find((o) => o.id === ch.combat.turnId), o = list.find((x) => x.id === id); if (!o || !o.held) return;
+  App().act(o.name + ' jumps in', (ev, c) => {
+    const x = c.combat.order.find((y) => y.id === id), cu = c.combat.order.find((y) => y.id === (cur && cur.id));
+    x.held = false; if (cu) { x.init = cu.init; x.tb = num(cu.tb) + 0.5; }
+    c.combat.order = sortOrder(c.combat.order);
+    landOn(c, x, ev);
+  });
+};
+// what the dock's Next Round, the N key and "end turn" do: one turn when turns are running, one round otherwise
+T.advance = (label) => {
+  const A = App(), ch = A.ch; if (!ch) return;
+  if (foundryFight()) { UI.toast({ text: 'Foundry is running this fight', sub: 'Turns and rounds follow the GM’s combat tracker.', kind: 'warn' }); return; }
+  if (T.state(ch).started) return T.next();
+  A.act(label || 'Next round', (ev, c) => E.nextRound(c, ev));
+};
+// ending the fight ends the turns, and takes off the flat-footed the tracker put on
+const endEnc = E.endEncounter;
+E.endEncounter = (ch, events) => {
+  if (ch.combat && ch.combat.ffAuto) { const f = ch.features.find((x) => x.id === FF); if (f && f.on) E.deactivate(ch, FF, events, 'fight over'); ch.combat.ffAuto = false; }
+  if (ch.combat) { ch.combat.turnId = null; ch.combat.meRound = null; ch.combat.tRound = 0; if (Array.isArray(ch.combat.order)) for (const o of ch.combat.order) o.held = false; }
+  return endEnc(ch, events);
 };
 
 /* ---------- the big table view ---------- */
@@ -105,8 +187,8 @@ T.hideTable = () => { clearInterval(tableTimer); tableTimer = null; const o = do
 T.drawTable = () => {
   const o = document.getElementById('tnTable'), ch = App().ch; if (!o || !ch) return;
   const s = T.state(ch), cur = s.list.find((x) => x.now), idx = cur ? s.list.indexOf(cur) : -1;
-  const upNext = idx >= 0 ? [1, 2, 3].map((k) => s.list[(idx + k) % s.list.length]).filter((x, k, a) => x && x !== cur && a.indexOf(x) === k && !x.down) : [];
-  const html = '<div class="tnt-top"><span>Round ' + Math.max(1, s.round) + '</span>' + (s.local ? '<button type="button" class="btn" data-tnt="next">Next turn</button>' : '') + '<button type="button" class="btn ghost" data-tnt="close">Close (Esc)</button></div>' +
+  const upNext = idx >= 0 ? s.list.slice(idx + 1).concat(s.list.slice(0, idx)).filter((x) => !x.down && !x.held).slice(0, 3) : [];
+  const html = '<div class="tnt-top"><span>' + (s.local && s.started && s.round === 0 ? 'Surprise round' : 'Round ' + Math.max(1, s.round)) + '</span>' + (s.local ? '<button type="button" class="btn" data-tnt="next">Next turn</button>' : '') + '<button type="button" class="btn ghost" data-tnt="close">Close (Esc)</button></div>' +
     '<div class="tnt-now"><small>Now</small><b>' + esc(cur ? cur.name : 'Waiting to start') + '</b></div>' +
     (upNext.length ? '<div class="tnt-next"><small>Up next</small>' + upNext.map((x) => '<span>' + esc(x.name) + '</span>').join('') + '</div>' : '') +
     '<ol class="tnt-list">' + s.list.map((x) => '<li class="' + [x.now ? 'now' : '', x.down ? 'down' : ''].join(' ') + '"><span>' + esc(x.name) + '</span><b>' + (x.init == null || x.init === '' ? '—' : esc(x.init)) + '</b></li>').join('') + '</ol>';
@@ -133,7 +215,7 @@ T.checksBox = (ch, V) => {
   const defs = window.D35.skillDefs(d), out = [];
   for (const key of CHECKS) {
     const s = defs.find((x) => x.key === key), st = V.stats['sk_' + key]; if (!s || !st) continue;
-    if (s.trained && !(num((d.skills[key] || {}).ranks) > 0)) continue; // Tumble and the like need ranks
+    if (s.trained && !(num((d.skills[key] || {}).ranks) >= 1)) continue; // Tumble and the like need a full rank
     out.push('<button type="button" class="ck-b" data-ck="sk_' + key + '" title="Roll ' + esc(s.label) + '"><span>' + esc(s.label) + '</span><b>' + sgn(st.value) + '</b></button>');
   }
   if (!out.length) return '';
@@ -148,9 +230,19 @@ document.addEventListener('click', (e) => {
     else if (a === 'add') addMany();
     else if (a === 'next') T.next();
     else if (a === 'table') T.showTable();
-    else if (a === 'rm') edit((cb) => { cb.order = cb.order.filter((o) => o.id !== t.dataset.id); if (cb.turnId === t.dataset.id) cb.turnId = null; });
+    else if (a === 'undo') App().undo();
+    else if (a === 'init') editInit(t.dataset.id);
+    else if (a === 'hold') T.hold(t.dataset.id);
+    else if (a === 'jump') T.jump(t.dataset.id);
+    else if (a === 'surprise') edit((cb) => { cb.surprise = !cb.surprise; });
+    else if (a === 'aware') edit((cb) => { const o = cb.order.find((x) => x.id === t.dataset.id); if (o) o.unaware = !o.unaware; });
+    else if (a === 'rm') {
+      // removing whoever is up passes the turn on first, so the order carries on instead of starting over
+      if (App().ch.combat.turnId === t.dataset.id && T.state(App().ch).started) T.next();
+      edit((cb) => { cb.order = cb.order.filter((o) => o.id !== t.dataset.id); if (cb.turnId === t.dataset.id) cb.turnId = null; });
+    }
     else if (a === 'down') edit((cb) => { const o = cb.order.find((x) => x.id === t.dataset.id); if (o) o.down = !o.down; });
-    else if (a === 'clear') UI.confirm('Clear the turn order?', 'Everyone comes off the list. HP, effects and the round count stay as they are.', 'Clear').then((ok) => { if (ok) edit((cb) => { cb.order = []; cb.turnId = null; }); });
+    else if (a === 'clear') UI.confirm('Clear the turn order?', 'Everyone comes off the list. HP, effects and the round count stay as they are.', 'Clear').then((ok) => { if (ok) edit((cb) => { cb.order = []; cb.turnId = null; cb.meRound = null; }); });
     return;
   }
   const u = e.target.closest && e.target.closest('[data-us]');

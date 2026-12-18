@@ -30,6 +30,8 @@ Hooks.once('ready', () => {
   Hooks.on('combatStart', (c) => sendCombat(c));
   Hooks.on('combatRound', (c) => sendCombat(c));
   Hooks.on('combatTurn', (c) => sendCombat(c));
+  // reinforcements, removals, initiative edits and defeated marks reach the app straight away
+  for (const h of ['createCombatant', 'deleteCombatant', 'updateCombatant']) Hooks.on(h, (cb) => { const c = cb?.parent || game.combat; if (c && c.active) sendCombat(c); });
   Hooks.on('updateCombat', (c, ch) => { if ('round' in ch || 'turn' in ch || 'started' in ch) sendCombat(c); });
   Hooks.on('deleteCombat', () => toApp({ type: 'combat', active: false, ended: true }));
   Hooks.on('updateActor', (actor, change, options) => {

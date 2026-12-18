@@ -167,6 +167,9 @@ App.saveSettings = () => { PG.settings.set({ motion: App.settings.motion !== fal
 function pushUndo() { if (!App.ch) return; const c = E.clone(App.ch); delete c.log; undoStack.push(JSON.stringify(c)); if (undoStack.length > 80) undoStack.shift(); }
 App.canUndo = () => undoStack.length > 0;
 App.clearUndo=()=>{undoStack=[];};
+// Next Round / N / "end turn": one turn while the turn order is running, a whole round otherwise, and nothing
+// while Foundry runs the fight (turns35.js)
+App.nextRound = () => (window.Turns35 ? window.Turns35.advance() : App.act('Next round', (ev) => E.nextRound(App.ch, ev)));
 App.undo = () => {
   if (!undoStack.length || !App.ch) return;
   const prev = JSON.parse(undoStack.pop());
@@ -380,7 +383,7 @@ App.aiCommand = async (text) => {
     else if (a === 'end') { const f = findFeature(tgt, (x) => x.on); if (f) App.act('End ' + f.name, (ev) => E.deactivate(ch, f.id, ev, 'ended')); else throw new Error('nothing called ' + tgt + ' is on'); }
     else if (a === 'change_pool') { const p = findPool(tgt) || E.healthPool(ch); if (p && n) App.act(p.name, (ev) => E.adjustPool(ch, p.id, Math.round(n), ev)); }
     else if (a === 'temp_hp') { const p = E.healthPool(ch); if (p && n) App.act('Temp HP', (ev) => E.setTemp(ch, p.id, n, ev)); }
-    else if (a === 'next_round') App.act('Next round', (ev) => E.nextRound(ch, ev));
+    else if (a === 'next_round') App.nextRound();
     else if (a === 'end_fight') App.act('End fight', (ev) => E.endEncounter(ch, ev));
     else if (a === 'rest') { const rr = findRefresh(tgt); if (rr) App.act(rr.name, (ev) => E.refresh(ch, rr.id, ev)); }
     else if (a === 'find') UI.openFind(tgt);
@@ -441,7 +444,7 @@ App.runCommand = async (raw) => {
     const from = byName(m[1]); const to = m[2].split(/ and | \+ |,/).map(byName).filter(Boolean);
     if (from && to.length) return App.act('Split', (ev) => E.split(ch, from.id, to.map((x) => x.id), ev));
   }
-  if (/^(next|next round|nr|end turn|end my turn|new round)$/.test(t)) return App.act('Next round', (ev) => E.nextRound(ch, ev));
+  if (/^(next|next round|nr|end turn|end my turn|new round|next turn)$/.test(t)) return App.nextRound();
   if (/^(start|start (the )?(fight|encounter|combat)|roll initiative|initiative|fight)$/.test(t)) return App.act('Start fight', (ev) => E.startEncounter(ch, ev));
   if (/^(end|stop|finish) (the )?(fight|encounter|combat|battle)$/.test(t)) return App.act('End fight', (ev) => E.endEncounter(ch, ev));
   if (t === 'undo') return App.undo();
@@ -558,7 +561,7 @@ function onKey(e) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); App.undo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === '/') { e.preventDefault(); $('#cmd').focus(); return; }
-  if (e.key === 'n' || e.key === 'N') { e.preventDefault(); Sfx.unlock(); App.act('Next round', (ev) => E.nextRound(App.ch, ev)); return; }
+  if (e.key === 'n' || e.key === 'N') { e.preventDefault(); Sfx.unlock(); App.nextRound(); return; }
   if (e.key === '[' || e.key === ']') { e.preventDefault(); App.edit(() => HB.setPage(App.ch, (Number(App.ch.ui.hbPage) || 0) + (e.key === ']' ? 1 : -1)), { undo: false }); return; }
   const codes = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'];
   const col = codes.indexOf(e.code);
@@ -595,7 +598,7 @@ async function onClick(e) {
     case 'slot-add': { e.stopPropagation(); window.HotPick.open(el.dataset.bar || 'main', +el.dataset.i); break; }
     case 'eff': { const f = ch.features.find((x) => x.id === id); if (!f) break; UI.menuPop(f.name, [{ label: 'End it now', icon: 'cancel', go: () => App.act('End ' + f.name, (ev) => E.deactivate(ch, f.id, ev, 'ended early')) }, { label: 'Edit', icon: 'scroll-unfurled', go: () => UI.editFeature(f.id) }], el); break; }
     case 'end': App.act('End', (ev) => E.deactivate(ch, id, ev, 'ended early')); break;
-    case 'next': App.act('Next round', (ev) => E.nextRound(ch, ev)); break;
+    case 'next': App.nextRound(); break;
     case 'end-enc': App.act('End fight', (ev) => E.endEncounter(ch, ev)); break;
     case 'pass': UI.passMenu(el); break;
     case 'rest': UI.restMenu(el); break;

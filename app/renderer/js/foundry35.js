@@ -125,9 +125,20 @@ const handleMsg = (m) => {
   if (m.type === 'combat') {
     F.combat = m;
     if (m.ended || !m.active) { if (ch.combat && ch.combat.inCombat) App.act('End fight', (ev) => E.endEncounter(ch, ev)); lastRound = 0; return; }
-    if (m.started && !(ch.combat && ch.combat.inCombat)) { App.act('Start fight', (ev) => E.startEncounter(ch, ev)); lastRound = m.round || 1; }
-    else if (m.started && m.round > lastRound && lastRound) { App.act('Round ' + m.round, (ev) => E.nextRound(ch, ev)); lastRound = m.round; }
-    else if (!lastRound) lastRound = m.round || 1;
+    // Foundry's round is the table's round. Your own round turns over when YOUR turn comes up (effects tick, actions
+    // come back), the same as the local turn order. Joining a fight late keeps Foundry's round number; if you aren't
+    // in the fight's order, time passes once per Foundry round, even when several rounds go by between messages.
+    const rnd = Math.max(1, Number(m.round) || 1), inOrder = Array.isArray(m.order) && m.order.some((o) => o.mine);
+    if (m.started && !(ch.combat && ch.combat.inCombat)) {
+      App.act('Start fight', (ev) => { E.startEncounter(ch, ev); ch.combat.round = rnd; ch.combat.meRound = m.mine ? rnd : null; ch.combat.fRound = rnd; });
+    } else if (m.started && inOrder) {
+      if (m.mine && ch.combat.meRound !== rnd) { const first = ch.combat.meRound == null;
+        App.act(first ? 'Your turn' : 'Round ' + rnd, (ev) => { if (!first && rnd > ch.combat.meRound) { ch.combat.round = rnd - 1; E.nextRound(ch, ev); } ch.combat.meRound = rnd; ch.combat.fRound = rnd; }); }
+    } else if (m.started && rnd > (Number(ch.combat.fRound) || rnd)) {
+      const steps = Math.min(10, rnd - Number(ch.combat.fRound));
+      App.act('Round ' + rnd, (ev) => { for (let k = 0; k < steps; k++) E.nextRound(ch, ev); ch.combat.fRound = rnd; });
+    }
+    lastRound = rnd;
     if (m.mine) gmReact('turn');
     // the Combat screen shows the turn order, so redraw it (the Field's tab is 'glance' since the menu redesign)
     if (['battle', 'glance'].includes(UI.state.tab)) App.render();

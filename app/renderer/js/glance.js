@@ -57,7 +57,7 @@
     // conditions with a quick button below show there (lit up), so they aren't listed twice
     const cond = ch.features.filter((f) => f.on && f.kind === 'condition' && !(d && QUICK.includes(String(f.id).replace(/^sys_cond_/, ''))));
     const now = '<section class="s35-card gl-box gl-col"><h3>Right now</h3>' +
-      (fx.length ? fx.map((f) => '<div class="gl-fx"><span class="gl-ic">' + UI.icon(f.icon || 'magic-swirl') + '</span><b>' + esc(f.name) + '</b>' + (typeof f.left === 'number' ? '<small>' + esc(E.fmtRounds ? E.fmtRounds(f.left) : f.left + ' rd') + '</small>' : '') + '</div>').join('') : '<p class="gl-none">Nothing active.</p>') +
+      (fx.length ? fx.map((f) => '<div class="gl-fx"><span class="gl-ic">' + UI.icon(f.icon || 'magic-swirl') + '</span><b>' + esc(f.name) + '</b>' + (typeof f.left === 'number' ? '<small>' + esc(E.fmtRounds ? E.fmtRounds(f.left) : f.left + ' rd') + '</small>' : '') + '</div>').join('') : (cond.length || ch.features.some((f) => f.on && f.kind === 'condition') ? '' : '<p class="gl-none">Nothing active.</p>')) +
       (cond.length ? '<div class="gl-conds">' + cond.map((f) => '<span>' + esc(f.name) + '</span>').join('') + '</div>' : '') +
       // the conditions that come up most in a fight, one click on or off (the full list is on the Sheet)
       (d ? '<div class="gl-qcond" aria-label="Quick conditions">' + QUICK.map((id) => { const f = ch.features.find((x) => x.id === 'sys_cond_' + id); return f ? '<button type="button" class="gl-qc' + (f.on ? ' on' : '') + '" data-gl-cond="' + id + '" aria-pressed="' + !!f.on + '" title="' + esc(f.desc || f.name) + '">' + esc(f.name) + '</button>' : ''; }).join('') + '</div>' : '') + '</section>';
