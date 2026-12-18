@@ -176,17 +176,10 @@ Object.assign(BUFF, {
 FX.BUFFS = BUFF;
 
 /* ---------- conditions (SRD) ---------- */
-// Losing your Dex bonus to AC: only the bonus you actually had (after max Dex). Uncanny dodge only protects against
-// being flat-footed (SRD), not blinded, stunned, pinned or cowering. `other` are the condition's other AC changes.
-// Flat-Footed AC already leaves Dex out, so it gets its own entry with just the other changes: naming it directly
-// stops the engine from also passing it this condition's AC changes (which would take the Dex bonus away twice).
-const loseDex = (uncannyKeeps, other = []) => {
-  const f = 'max(0, min(@dex.mod, @maxdex))' + (uncannyKeeps ? ' * (1 - @uncanny)' : '');
-  const ff = other.map((x) => Object.assign({}, x, { t: 'ff' }));
-  // with uncanny dodge, Flat-Footed AC does include Dex, so a condition that strips Dex anyway takes it from there too
-  ff.push(uncannyKeeps ? m('ff', 0, 'untyped', { note: 'Flat-Footed AC already leaves Dex out' }) : m('ff', '-' + f + ' * @uncanny', 'untyped', { note: 'Dex bonus lost even with uncanny dodge' }));
-  return [m('ac', '-' + f, 'untyped', { note: 'Dex bonus to AC lost' }), ...other, ...ff];
-};
+// Losing your Dex bonus to AC: each condition only raises a flag, and the AC maths (d35.js) takes the bonus away once,
+// whatever number of conditions are on. Uncanny dodge only protects against being flat-footed (SRD), not blinded,
+// stunned, pinned or cowering. `other` are the condition's other AC changes; Touch and Flat-Footed AC pick them up.
+const loseDex = (uncannyKeeps, other = []) => [m(uncannyKeeps ? 'nodexff' : 'nodex', 1, 'untyped', { note: 'Dex bonus to AC lost' }), ...other];
 const C = (id, name, icon, desc, mods, o) => Object.assign({ id, name, icon, desc, mods: mods || [] }, o || {});
 FX.CONDITIONS = [
   C('blinded', 'Blinded', 'blindfold', '−2 AC, lose Dex bonus to AC, −4 on most Str- and Dex-based skills and opposed Spot checks; everything has total concealment (50% miss chance). Moves at half speed.', [...loseDex(false, [m('ac', -2)]), m('#skill-str', -4), m('#skill-dex', -4)]),

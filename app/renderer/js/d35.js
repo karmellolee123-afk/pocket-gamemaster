@@ -376,9 +376,17 @@ D.sync = (ch) => {
   };
   const natT = () => (num(race.nat) ? [T('Natural armor (' + (race.name || 'race') + ')', { v: num(race.nat), hint: 'Racial natural armor; stacks with things that improve natural armor' })] : []);
   S({ id: 'bab', name: 'Base Attack Bonus', abbr: 'BAB', display: 'signed', section: 'Combat', terms: [rTerm('bab'), T('Classes', { v: cc.bab, hint: cc.list.map((x) => (x.c.name || 'Class') + ' ' + x.L + ': ' + sgn(x.bab)).join(' · ') }), cc.epicAtk ? T('Epic attack bonus', { v: cc.epicAtk }) : null, T('Misc', { path: 'bab.misc', edit: true }), adjT('bab')].filter(Boolean) });
-  const acTerms = (ff) => [T('Base', { v: 10 }), T('Dex', { f: ff && !d.flags.uncannyDodge ? 'min(0, @dex.mod)' : 'min(@dex.mod, @maxdex)' }), sz.ac ? T('Size (' + sz.name + ')', { v: sz.ac }) : null, T('Misc', { path: 'ac.misc', edit: true }), T('Temp', { path: 'ac.temp', temp: true, edit: true })].filter(Boolean);
-  S({ id: 'ac', name: 'Armor Class', abbr: 'AC', tags: ['defense'], section: 'Defense', pin: true, terms: acTerms(false).concat(natT(), [adjT('ac')]) });
-  S({ id: 'touch', name: 'Touch AC', abbr: 'Touch', tags: ['defense'], section: 'Defense', pin: true, alsoKeys: ['ac'], excludeBt: ['armor', 'shield', 'natural'], terms: acTerms(false).concat([adjT('touch')]) });
+  // Losing the Dex bonus is worked out once here, however many conditions cause it (SRD: you just don't get the bonus;
+  // it isn't taken away again per condition). Dodge bonuses go with it. Penalties from low Dex always stay.
+  const DEN = 'min(1, @nodex + @nodexff * (1 - @uncanny))', DENFF = 'min(1, @nodex)';
+  const dexF = (den) => 'min(@dex.mod, @maxdex) - max(0, min(@dex.mod, @maxdex)) * ' + den;
+  const acTerms = (ff) => [T('Base', { v: 10 }), T('Dex', { f: ff ? (d.flags.uncannyDodge ? dexF(DENFF) : 'min(0, @dex.mod)') : dexF(DEN) }), sz.ac ? T('Size (' + sz.name + ')', { v: sz.ac }) : null, T('Misc', { path: 'ac.misc', edit: true }), T('Temp', { path: 'ac.temp', temp: true, edit: true })].filter(Boolean);
+  S({ id: 'nodex', name: 'Dex bonus denied', base: 0, section: 'Hidden', desc: 'Above 0 when a condition takes away your Dex bonus to AC (blinded, stunned, pinned, cowering).' });
+  S({ id: 'nodexff', name: 'Flat-footed', base: 0, section: 'Hidden', desc: 'Above 0 when flat-footed; uncanny dodge keeps the Dex bonus.' });
+  S({ id: 'acdodge', name: 'Dodge bonuses to AC', section: 'Hidden', alsoKeys: ['ac'], onlyBt: ['dodge'], terms: [], desc: 'Lost together with the Dex bonus.' });
+  const dodgeT = (den) => T('Dodge lost with Dex', { f: '-@acdodge * ' + den });
+  S({ id: 'ac', name: 'Armor Class', abbr: 'AC', tags: ['defense'], section: 'Defense', pin: true, terms: acTerms(false).concat(natT(), [dodgeT(DEN), adjT('ac')]) });
+  S({ id: 'touch', name: 'Touch AC', abbr: 'Touch', tags: ['defense'], section: 'Defense', pin: true, alsoKeys: ['ac'], excludeBt: ['armor', 'shield', 'natural'], terms: acTerms(false).concat([dodgeT(DEN), adjT('touch')]) });
   S({ id: 'ff', name: 'Flat-Footed AC', abbr: 'Flat', tags: ['defense'], section: 'Defense', pin: true, alsoKeys: ['ac'], excludeBt: ['dodge'], terms: acTerms(true).concat(natT(), [adjT('ff')]) });
   for (const [k, name, abbr] of [['fort', 'Fortitude', 'Fort'], ['ref', 'Reflex', 'Ref'], ['will', 'Will', 'Will']]) {
     const ab = d.saves[k].abil || { fort: 'con', ref: 'dex', will: 'wis' }[k];

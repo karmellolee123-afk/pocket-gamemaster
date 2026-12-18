@@ -64,11 +64,12 @@ function createWindow() {
     // already asking: a second click on X after 10 seconds closes even if the page is frozen
     if (askedAt) { if (Date.now() - askedAt > 10000) done(); return; }
     askedAt = Date.now();
-    // the page answers true (all saved, or the player chose to close anyway) or false (stay open).
-    // If the page itself is broken or crashed, close rather than trap the player.
+    // Only a clear true from the page (all saved, or the player chose "Close anyway") closes. Anything else keeps
+    // the window open, so an error can never throw away unsaved work; a frozen page still closes on a second X
+    // after 10 seconds (above), and a crashed one closes straight away.
     w.webContents.executeJavaScript('(window.App && window.App.confirmClose) ? window.App.confirmClose() : true')
-      .then((ok) => { if (ok !== false) done(); else askedAt = 0; })
-      .catch(done);
+      .then((ok) => { if (ok === true) done(); else askedAt = 0; })
+      .catch((err) => { console.warn('close check failed:', err && err.message); askedAt = Date.now() - 10001; });
   });
   win.on('closed', () => { win = null; });
   ai.attach(win);

@@ -132,6 +132,10 @@ LU.open = async () => {
       for (const id of picked) { const e2 = window.SRD.get('feats', id); if (!e2) continue; const f = window.FX35.featFeature(e2, ''); if (st.story[id]) f.origin.story = true; c.features.push(f); }
       for (const [k, v] of Object.entries(st.ranks)) { const s2 = dd.skills[k] || (dd.skills[k] = {}); s2.ranks = num(s2.ranks) + v; }
       dd.levelLog = (dd.levelLog || []).concat([{ level: p.next, at: Date.now(), feats: picked, abil: st.abil }]);
+      // the build plan's next step is done once you take a level in its class (the plan lives in Plan → Build plan)
+      const step = Array.isArray(dd.plan) ? dd.plan[0] : null;
+      if (step) { const took = [st.newA, st.newB, dd.classes[st.a], p.gestalt ? dd.classes[st.b] : null].filter(Boolean).map((x) => String(x.def && x.def.srdId || x.key || '').toLowerCase());
+        if (took.includes(String(step.cls || '').toLowerCase())) dd.plan = dd.plan.slice(1); }
       D.sync(c);
     });
     const needChoice = picked.filter((id) => (window.FX35.FEATS[id] && (window.FX35.FEATS[id]('') || {}).needsChoice));

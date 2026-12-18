@@ -807,7 +807,7 @@ async function boot(skipWelcome) {
   setDot('saved');
   if (window.Chibi) window.Chibi.start();
   if (window.PG.updates) window.PG.updates.onEvent((u) => {
-    if (u.state === 'ready') UI.toast({ text: 'Update ready' + (u.version ? ' (v' + u.version + ')' : ''), sub: 'Restart now, or it installs next time you close the app.', icon: 'cycle', kind: 'gold', sticky: true, actions: [{ label: 'Restart now', fn: async () => { try { await App.flushAll(); } catch (e) { /* the window close guard saves again */ } window.PG.updates.install(); } }, { label: 'Later' }] });
+    if (u.state === 'ready') UI.toast({ text: 'Update ready' + (u.version ? ' (v' + u.version + ')' : ''), sub: 'Restart now, or it installs next time you close the app.', icon: 'cycle', kind: 'gold', sticky: true, actions: [{ label: 'Restart now', fn: async () => { let ok = false; try { ok = (await App.confirmClose()) === true; } catch (e) { ok = false; } if (ok) window.PG.updates.install(); else UI.toast({ text: 'Restart cancelled', sub: 'Some changes aren\u2019t saved yet. The update installs the next time you close the app.', kind: 'bad' }); } }, { label: 'Later' }] });
   });
   if (App.ai) App.ai.status().then((st) => { const b = $('#aiBtn'); if (b && st && !st.unavailable && !st.ready) b.classList.add('attn'); }).catch(() => {});
 })();

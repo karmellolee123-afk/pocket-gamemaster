@@ -14,9 +14,16 @@ X.parts = (ch, V) => {
   const d = ch.d35, st = (k) => (V.stats[k] ? V.stats[k].value : 0), cc = D.calcClasses(d);
   const classes = d.classes.map((c) => c.name + ' ' + c.level).join('/') || 'No class';
   const con = V.stats.con ? V.stats.con.mod || 0 : 0, lv = D.level(d);
-  const hd = d.classes.map((c) => c.level + 'd' + (num(c.def && c.def.hd) || 8)).join('+') + (d.race && num(d.race.hd) ? '+' + num(d.race.hd) + 'd8' : '');
+  // gestalt: one Hit Die per level, the bigger of the two sides (SRD); racial Hit Dice use the race's own die
+  const dice = {};
+  if (cc.gestalt && cc.perLevel) for (const r of cc.perLevel) dice[r.hd] = (dice[r.hd] || 0) + 1;
+  else for (const c of d.classes) { const h = num(c.def && c.def.hd) || 8; dice[h] = (dice[h] || 0) + num(c.level); }
+  const rHD = num(d.race && d.race.hd);
+  const hd = Object.entries(dice).filter(([, n]) => n > 0).sort((a, b) => b[0] - a[0]).map(([h, n]) => n + 'd' + h)
+    .concat(rHD ? [rHD + 'd' + (num(d.race.hdSize) || 8)] : []).join('+');
   const hpPool = E.healthPool(ch), hp = hpPool && V.pools[hpPool.id] ? V.pools[hpPool.id] : { max: st('hp_max'), cur: st('hp_max') };
-  const speed = ['land', 'fly', 'swim', 'climb', 'burrow'].map((k) => [k, st(k === 'land' ? 'speed' : k)]).filter(([k, v]) => v > 0).map(([k, v]) => (k === 'land' ? '' : k + ' ') + v + ' ft.').join(', ');
+  // Land Speed already has armor, load and conditions in it ("speed" is the bare number before those)
+  const speed = ['land', 'fly', 'swim', 'climb', 'burrow'].map((k) => [k, st(k)]).filter(([k, v]) => v > 0).map(([k, v]) => (k === 'land' ? '' : k + ' ') + v + ' ft.').join(', ');
   const atk = ch.attacks.filter((a) => V.attacks[a.id]).map((a) => {
     const r = V.attacks[a.id], hits = (r.hits || []).map(sg);
     return { name: a.name, ranged: (a.tags || []).includes('ranged') || a.stat === 'ranged', first: hits[0] || '+0', all: hits.join('/'), dmg: r.text || '', crit: a.crit && a.crit !== '20/×2' ? a.crit.replace('×', 'x') : '', best: (r.hits || [0])[0] };

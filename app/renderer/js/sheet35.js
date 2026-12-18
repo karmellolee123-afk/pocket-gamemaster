@@ -442,7 +442,7 @@ async function pickFromSRD(type, title, opts = {}) {
 S35.pickFromSRD = pickFromSRD;
 /* feat prerequisites: what's missing (feats, scores, BAB, level, ranks, caster level) */
 S35.featStatus = (ch, V, e) => {
-  const pre = String(e.prereq || '').replace(/\.$/, ''); const missing = [];
+  const pre = String(e.prereq || '').replace(/\.$/, ''); const missing = [], manual = [];
   if(e.src==='mythic-homebrew' && e.review && e.review.some(x=>/Incomplete|ends mid-sentence/i.test(x))) missing.push('DM review: incomplete source text');
   if(e.referenceOnly||e.automation&&/manual/i.test(e.automation))missing.push('DM review: full source prerequisites and manual effect');
   if (!pre) return { ok: missing.length===0, missing };
@@ -460,10 +460,16 @@ S35.featStatus = (ch, V, e) => {
     if ((mm = /^(.+?)\s+(\d+)\s+ranks?/i.exec(part))) { const key = E.slug(mm[1]); if (num((d.skills[key] || {}).ranks) < +mm[2]) missing.push(part); continue; }
     if ((mm = /^(fighter|wizard|cleric|rogue|monk|paladin|ranger|barbarian|bard|druid|sorcerer) level (\d+)/i.exec(part))) { const c = d.classes.filter((x) => (x.key || '').toLowerCase() === mm[1].toLowerCase()).reduce((s, x) => s + x.level, 0); if (c < +mm[2]) missing.push(part); continue; }
     const fn = window.SRD.norm(part.replace(/\s*\(.*\)$/, ''));
-    if (window.SRD.list('feats').some((f) => window.SRD.norm(f.baseName || f.name) === fn)) { if (!have.has(fn)) missing.push(part); continue; }
+    if (window.SRD.list('feats').some((f) => window.SRD.norm(f.baseName || f.name) === fn)) {
+      if (!have.has(fn)) missing.push(part);
+      // strict (prestige classes): "Spell Focus (evocation)" needs that exact choice, which a bare name can't prove
+      else if (e.strict && /\(.+\)/.test(part) && !ch.features.some((f) => window.SRD.norm(f.name) === window.SRD.norm(part))) manual.push(part);
+      continue;
+    }
     if(e.src==='mythic-homebrew') missing.push('DM verify: '+part);
+    else if (e.strict) manual.push(part);
   }
-  return { ok: !missing.length, missing };
+  return { ok: !missing.length, missing, manual };
 };
 
 /* ---------- clicks on the sheet ---------- */

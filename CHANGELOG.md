@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.37
+
+Fixes from the third review round (ChatGPT, Gemini, Copilot).
+
+- **AC: losing your Dex bonus counts once.** Being flat-footed *and* stunned (or blinded and cowering) took the Dex bonus away twice. Dex 16 flat-footed + stunned now shows AC 8, not 5. A Dex penalty still stays.
+- **Dodge bonuses go away with your Dex bonus**, as the SRD says.
+- **Restart now only restarts when everything is saved.** If a save failed, you get the same Retry / Export recovery file / Close anyway choice as closing the window, and nothing is lost.
+- **Closing the window never discards work because of an error.** Only a clear "all saved" (or your "Close anyway") closes it; a frozen page still closes on a second click of X after 10 seconds.
+- **Rules check: monk and ranger bonus feats.** Each class slot skips prerequisites for one feat, not every feat in its list.
+- **Prestige classes: requirements the app can't prove are marked "check by hand"** (a feat with a named school or weapon, or a story requirement) instead of quietly counting as met.
+- **Levelling up uses up the build plan's next step** when you take a level in that class.
+- **Export:** speed is your real Land Speed (after armor, load and conditions), racial Hit Dice use the race's own die, and gestalt characters count one Hit Die per level.
+
 ## 0.3.36
 
 **New**

@@ -30,8 +30,9 @@ P.prestigeReqs = (e) => {
 P.isPrestige = (e) => !!e && (e.kind === 'prestige' || /prestige/i.test(e.kind || ''));
 function reqStatus(ch, V, e) {
   const r = P.prestigeReqs(e);
-  const s = r.prereq ? window.Sheet35.featStatus(ch, V, { prereq: r.prereq }) : { ok: true, missing: [] };
-  return { ok: s.ok, missing: s.missing, manual: r.manual };
+  const s = r.prereq ? window.Sheet35.featStatus(ch, V, { prereq: r.prereq, strict: true }) : { ok: true, missing: [], manual: [] };
+  // anything the checker can't read for sure (a feat with a named school or weapon, odd wording) is never a silent pass
+  return { ok: s.ok, missing: s.missing, manual: r.manual.concat(s.manual || []) };
 }
 
 /* ---------- rules check on the sheet as it is now ---------- */
@@ -39,16 +40,30 @@ function reqStatus(ch, V, e) {
 // the ranger's combat style feats ("even if he does not have the normal prerequisites").
 const NO_PREREQ = { monk: [[1, ['improved-grapple', 'stunning-fist']], [2, ['combat-reflexes', 'deflect-arrows']], [6, ['improved-disarm', 'improved-trip']]],
   ranger: [[2, ['rapid-shot', 'two-weapon-fighting']], [6, ['manyshot', 'improved-two-weapon-fighting']], [11, ['improved-precise-shot', 'greater-two-weapon-fighting']]] };
-P.prereqFree = (d, featId) => d.classes.some((c) => { const k = String(c.def && c.def.srdId || c.key || '').toLowerCase(); return (NO_PREREQ[k] || []).some(([lv, ids]) => c.level >= lv && ids.includes(featId)); });
+// Each slot grants ONE of its feats, so only one per slot skips its prerequisites: the first of them on the sheet.
+// (Taking both Stunning Fist and Improved Grapple, the second one has to meet its prerequisites normally.)
+P.freeFeats = (ch) => {
+  const d = ch.d35, out = new Set(), have = ch.features.filter((f) => f.origin && f.origin.type === 'feat').map((f) => f.origin.id);
+  for (const c of d.classes) {
+    const k = String(c.def && c.def.srdId || c.key || '').toLowerCase();
+    for (const [lv, ids] of NO_PREREQ[k] || []) {
+      if (c.level < lv) continue;
+      const pick = have.find((id) => ids.includes(id) && !out.has(id));
+      if (pick) out.add(pick);
+    }
+  }
+  return out;
+};
+P.prereqFree = (d, featId, ch) => (ch ? P.freeFeats(ch).has(featId) : false);
 const okd = (d) => (d.flags.ruleOk = d.flags.ruleOk || {});
 P.issues = (ch, V) => {
   const d = ch.d35, out = [];
   if (!d || !window.SRD || !window.Sheet35) return out;
-  const allowed = okd(d), lv = D.level(d);
+  const allowed = okd(d), lv = D.level(d), free = P.freeFeats(ch);
   const push = (key, text, where) => out.push({ key, text, where, allowed: !!allowed[key] });
   // feats
   for (const f of ch.features) {
-    if (!f.origin || f.origin.type !== 'feat' || f.origin.story || f.origin.sys || P.prereqFree(d, f.origin.id)) continue;
+    if (!f.origin || f.origin.type !== 'feat' || f.origin.story || f.origin.sys || free.has(f.origin.id)) continue;
     const e = window.SRD.get('feats', f.origin.id); if (!e || !e.prereq) continue;
     const s = window.Sheet35.featStatus(ch, V, e);
     if (!s.ok) push('feat:' + f.origin.id, e.name + ' needs ' + s.missing.join(', '), 'Arts → Feats & abilities');
@@ -65,6 +80,7 @@ P.issues = (ch, V) => {
     if (!P.isPrestige(e)) continue;
     const s = reqStatus(ch, V, e);
     if (!s.ok) push('class:' + e.id, e.name + ' needs ' + s.missing.join(', '), 'Path → Sheet → Classes');
+    else if (s.manual.length) push('classcheck:' + e.id, e.name + ': check by hand — ' + s.manual.join(' · '), 'Path → Sheet → Classes');
   }
   return out;
 };
@@ -102,8 +118,8 @@ P.simulate = (ch, plan) => {
     if (feats.length > slots) issues.push(feats.length + (feats.length === 1 ? ' feat' : ' feats') + ' planned, but level ' + L + ' gives ' + (slots === 1 ? '1 feat' : slots + ' feats'));
     for (const id of feats) {
       const e = window.SRD.get('feats', id); if (!e) { issues.push('Unknown feat: ' + id); continue; }
-      const s = window.Sheet35.featStatus(c, V, e); if (!s.ok && !P.prereqFree(dd, id)) issues.push(e.name + ' needs ' + s.missing.join(', '));
       c.features.push(window.FX35.featFeature(e, ''));
+      const s = window.Sheet35.featStatus(c, V, e); if (!s.ok && !P.prereqFree(dd, id, c)) issues.push(e.name + ' needs ' + s.missing.join(', '));
     }
     D.sync(c); V = E.compute(c);
     const st = (k) => (V.stats[k] ? V.stats[k].value : 0);
@@ -122,9 +138,9 @@ P.prestigeTimeline = (ch, plan) => {
   return window.SRD.list('classes').filter((e) => P.isPrestige(e) && !window.SRD.optionalOff(e)).map((e) => {
     const req = P.prestigeReqs(e);
     if (!req.prereq) return { e, at: null, missing: [], manual: req.manual, byHand: true };
-    let at = null, missing = [];
-    for (const s of states) { const r = reqStatus(s.c, s.V, e); if (r.ok) { at = s.L + 1; break; } missing = r.missing; }
-    return { e, at, missing, manual: req.manual, byHand: false };
+    let at = null, missing = [], manual = req.manual;
+    for (const s of states) { const r = reqStatus(s.c, s.V, e); manual = r.manual; if (r.ok) { at = s.L + 1; break; } missing = r.missing; }
+    return { e, at, missing, manual, byHand: false };
   });
 };
 
