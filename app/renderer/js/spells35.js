@@ -43,7 +43,7 @@ SP.metaFeats = (ch) => {
 };
 const metaLevel = (L, meta, hTo) => { let lv = meta.includes('heighten-spell') ? Math.max(L, num(hTo) || L) : L; for (const id of meta) if (id !== 'heighten-spell') lv += FX.METAMAGIC[id] || 0; return lv; };
 SP.metaPick = (ch, f, purpose) => new Promise((res) => {
-  const have = SP.metaFeats(ch), L0 = num(f.origin.level), s = infoFor(ch, f.origin.cls), spont = s && s.cast.type !== 'prepared' && !window.Rules33.has(ch,'rapid-metamagic');
+  const have = SP.metaFeats(ch), L0 = num(f.origin.level), s = infoFor(ch, f.origin.cls), spont = s && s.cast.type !== 'prepared';
   if (!have.length) { UI.toast({ text: 'You have no metamagic feats', kind: 'fade' }); return res(null); }
   const mo = UI.modal({ title: (purpose === 'prep' ? 'Prepare ' : 'Cast ') + f.name + ' with metamagic', icon: 'magic-swirl', cls: 'narrow', onClose: () => res(null),
     body: '<div class="meta35">' + have.map((x) => '<label class="check"><input type="checkbox" data-mm="' + x.id + '"> <b>' + esc(x.name) + '</b> <small>' + (x.id === 'heighten-spell' ? 'to level <input class="in sm" id="mmH" type="number" min="' + Math.min(9, L0 + 1) + '" max="9" value="' + Math.min(9, L0 + 1) + '">' : '+' + x.adj + (x.adj === 1 ? ' level' : ' levels')) + ' · ' + esc(META[x.id][1]) + '</small></label>').join('') + '</div><p class="hint" id="mmOut"></p>',
@@ -52,7 +52,7 @@ SP.metaPick = (ch, f, purpose) => new Promise((res) => {
   const upd = () => {
     const r = read(), quick = r.meta.includes('quicken-spell');
     mo.querySelector('#mmOut').innerHTML = r.meta.length ? 'Uses a <b>level ' + r.L + '</b> slot' + (quick ? ' · swift action' : purpose !== 'prep' && spont ? ' · takes a full-round action (spontaneous casters need the extra time)' : '') + (r.L > 9 ? ' · <b class="bad">there are no slots above 9th level</b>' : '') : 'Tick the metamagic you want to add.';
-    mo.querySelector('#mmGo').disabled = !r.meta.length || r.L > 9 || (r.meta.includes('heighten-spell')&&(!Number.isInteger(r.heighten)||r.heighten<=L0));
+    mo.querySelector('#mmGo').disabled = !r.meta.length || r.L > 9;
   };
   mo.addEventListener('change', upd); mo.addEventListener('input', upd); upd();
   mo.querySelector('#mmGo').onclick = () => { const r = read(); UI._onClose = null; UI.closeModal(); res(r); };
@@ -76,54 +76,13 @@ SP.cast = (f, anchor, opts = {}) => {
   }
   return doCast(ch, f, s, { L: opts.meta ? opts.L : L0, meta: opts.meta || [], heighten: opts.heighten, force: opts.force, act: opts.act });
 };
-SP.castStats=(ch,V,f,s,c={})=>{
- const read=k=>num(V.stats[k]?.value),r=window.Rules33,meta=c.meta||[],base=num(f.origin.level);
- const level=meta.includes('heighten-spell')?Math.max(base,num(c.heighten)):base;
- const school=String(f.origin.school||'').toLowerCase().split(/\s/)[0],boosts=SP.clBoost(ch,f).slice(0,1);
- const dc=read(s.ck+'_dc')+level+read('dc_all')+read('dc_'+school);
- if(f.origin.domain&&r.all(ch,'domain-focus').some(g=>g.origin?.choice===f.origin.domain))boosts.push('Domain Focus');
- const tags=String(window.SRD.get('spells',f.origin.id)?.schoolLine||String(f.desc||'').split('\n')[0]).toLowerCase();
- const reserve={acid:'acidic-splatter',water:'aquatic-breath',sonic:'clap-of-thunder',fire:'fiery-burst',force:'invisible-needle',electricity:'storm-bolt',cold:'winters-blast'};
- for(const [tag,id] of Object.entries(reserve))if(tags.split(/[^a-z]+/).includes(tag)&&r.has(ch,id))boosts.push(id.replaceAll('-',' '));
- const cl=s.cl+boosts.length;
- return {dc,level,cl,boosts,sr:cl+read('clsr'),extraHeal:r.has(ch,'augment-healing')?2*level:0};
-};
-SP.modifyPreset=(p,z)=>{
- if(!p||p.blocked)return p;
- if(p.kind==='heal'&&z.extraHeal)p.formula=p.formula.replace(/\+(\d+)$/,(_,n)=>'+'+(+n+z.extraHeal));
- if(p.sr)p.cl=z.sr;
- return p;
-};
-SP.rollPreset=(label,p,meta,selection)=>{
- const note=[p.save==='half'?'Reflex half DC '+p.dc:'',p.sr?'SR check +'+p.cl:'','GM checks targets and final amount'].filter(Boolean).join(' · ');
- const data={pgmEffectKind:p.kind,pgmSelection:selection,pgmNote:note};
- const dice=window.Dice;
- if(!meta.includes('maximize-spell')&&!meta.includes('empower-spell'))return dice.damage(label,p.formula,data);
- const m=/^(\d+)d(\d+)(?:\+(\d+))?$/.exec(p.formula),raw=dice.expr(p.formula);
- const mx=meta.includes('maximize-spell')&&m,extra=meta.includes('empower-spell')?Math.floor(raw.total/2):0;
- const total=(mx?Number(m[1])*Number(m[2])+Number(m[3]||0):raw.total)+extra;
- return dice.show({...raw,...data,label:label+' · '+p.formula,kind:'damage',total,pgmNote:note+' · '+label+' = '+total},{});
-};
-
 function doCast(ch, f, s, c) {
-  const ck = s.ck, spont = s.cast.type !== 'prepared' && !window.Rules33.has(ch,'rapid-metamagic'), quick = c.meta.includes('quicken-spell');
+  const ck = s.ck, spont = s.cast.type !== 'prepared', quick = c.meta.includes('quicken-spell');
   const label = f.name + (c.meta.length ? ' (' + c.meta.map(mn).join(', ') + ')' : '');
   let direct=null;
-  if(App().ch!==ch||!ch.features.includes(f))return;
-  const current=E.compute(ch),z=SP.castStats(ch,current,f,s,c),slot='slot_'+ck+'_'+c.L;
-  if(!c.force){
-   if(c.prep&&!(sd(ch.d35,ck).prep||[]).some(p=>p.id===c.prep&&p.fid===f.id&&!p.used))return UI.toast({text:'Prepared copy unavailable',kind:'warn'});
-   if(!Number.isInteger(c.L)||c.L<0||c.L>9||!current.pools[slot]?.max)return UI.toast({text:'No usable level '+c.L+' slot',kind:'warn'});
-   const action=quick?'swift':c.meta.length&&spont&&(!f.action||f.action==='standard')?'fullround':f.action;
-   const check=E.featView(ch,current,{...f,costs:[{pool:slot,amt:'1'}],action});
-   if(!check.ok)return UI.toast({text:check.why,kind:'warn'});
-  }
-  const canRoll=!c.force&&!c.meta.some(id=>['intensify-spell','enhance-spell'].includes(id));
-  const pending=canRoll&&!c.meta.some(id=>['empower-spell','maximize-spell'].includes(id))?SP.modifyPreset(window.SceneNPC?.captureCast(ch,f,z.cl,z.dc),z):null;
-  const F=window.Foundry,sel=F?.selection?.(),shared=!ch.pgmSceneKey&&canRoll&&f.origin?.srd===true&&f.mode==='action'&&F?.connected&&F.supportsEffects?.()?SP.modifyPreset(window.SceneNPC?.spellPreset(f.origin.id,z.cl,z.dc),z):null;
-  if(pending?.blocked||(shared&&(!sel?.ids?.length||shared.single&&sel.ids.length!==1)))return UI.toast({text:'Choose '+(shared?.single?'exactly one target':'valid targets')+' before casting',sub:'No slot spent. Shift-click to cast and resolve manually.',kind:'warn'});
-  const offline=canRoll&&!ch.pgmSceneKey&&!F?.connected&&f.origin?.srd===true&&f.mode==='action'?SP.modifyPreset(window.SceneNPC?.spellPreset(f.origin.id,z.cl,z.dc),z):null;
-  let sharedCast=false;
+  const castDC=s.levels.find(x=>x.L===num(f.origin.level))?.dc;
+  const pending=!c.meta.length&&!c.force?window.SceneNPC?.captureCast(ch,f,s.cl,castDC):null;
+  const F=window.Foundry,sel=F?.selection?.();const shared=!ch.pgmSceneKey&&!c.meta.length&&!c.force&&f.origin?.srd===true&&f.mode==='action'&&F?.connected&&F.supportsEffects?.()?window.SceneNPC?.spellPreset(f.origin.id,s.cl,castDC):null;let sharedCast=false;
   App().act('Cast ' + label, (ev) => {
     const x = sd(ch.d35, ck);
     const pid = 'slot_' + ck + '_' + c.L, hasPool = ch.pools.some((p) => p.id === pid);
@@ -143,20 +102,19 @@ function doCast(ch, f, s, c) {
       }
       E.log(ch, 'Spell failure check for ' + f.name + ': rolled ' + r + ' (needed over ' + asf + ')', 'info');
     }
-    const keep = { costs: f.costs, action: f.action, actions: f.actions, dur:f.dur };
-    if(z.cl!==s.cl&&f.dur?.v)f.dur={...f.dur,v:String(f.dur.v).replaceAll('@'+ck+'_cl',String(z.cl))};
+    const keep = { costs: f.costs, action: f.action, actions: f.actions };
     if (hasPool) f.costs = [{ pool: pid, amt: '1' }];
     if (quick) { f.action = 'swift'; f.actions = []; } else if (c.meta.length && spont && (!f.action || f.action === 'standard')) { f.action = 'fullround'; f.actions = []; }
     let ok = false;
-    try { ok = E.activate(ch, f.id, ev, { force: c.force, act: c.meta.length ? undefined : c.act }); } finally { f.costs = keep.costs; f.action = keep.action; f.actions = keep.actions; f.dur=keep.dur; }
+    try { ok = E.activate(ch, f.id, ev, { force: c.force, act: c.meta.length ? undefined : c.act }); } finally { f.costs = keep.costs; f.action = keep.action; f.actions = keep.actions; }
     if (!ok) return;
-    direct=pending;sharedCast=!!(shared||offline);E.log(ch,label+' · CL '+z.cl+' · DC '+z.dc+' · SR check +'+z.sr+(z.boosts.length?' · '+z.boosts.join(', '):''),'info');
+    direct=pending;sharedCast=!!shared;
     const p = c.prep && (x.prep || []).find((y) => y.id === c.prep); if (p) p.used = true;
     if (c.meta.includes('extend-spell') && f.mode === 'toggle' && typeof f.left === 'number') f.left *= 2;
     if (c.meta.length) E.log(ch, label + ' (level ' + c.L + ' slot): ' + c.meta.map((id) => META[id][1]).join('; '), 'info');
   });
   if(direct)window.SceneNPC?.resolveCast(direct);
-  if(sharedCast)SP.rollPreset(label,shared||offline,c.meta,shared?sel:{ids:[],sceneId:''});
+  if(sharedCast){if(!sel?.ids?.length||shared.single&&sel.ids.length!==1){UI.toast({text:'Spell cast — choose valid targets before rolling effect',sub:'Resolve this cast manually; do not cast again.',kind:'warn'});return;}window.Dice.damage(label,shared.formula,{pgmEffectKind:shared.kind,pgmSelection:sel,pgmNote:(shared.save==='half'?'Reflex half, DC '+shared.dc+'. ':'')+(shared.sr?'Spell resistance applies; CL '+shared.cl+'. ':'')+'DM: verify affected targets and final effect; no automatic geometry.'});}
 
 }
 
@@ -174,7 +132,7 @@ SP.prepRemove = (fid) => {
 };
 // prepared spells come back after a night's rest (slots refill on the same rest)
 const origRefresh = E.refresh;
-E.refresh = (ch, rid, events) => { const r = origRefresh(ch, rid, events); if (r !== false && rid === 'rest' && ch.d35) for (const x of Object.values(ch.d35.spells || {})) for (const p of (x && x.prep) || []) p.used = false; return r; };
+E.refresh = (ch, rid, events) => { const r = origRefresh(ch, rid, events); if (rid === 'rest' && ch.d35) for (const x of Object.values(ch.d35.spells || {})) for (const p of (x && x.prep) || []) p.used = false; return r; };
 
 /* ---------- domains ---------- */
 let DOMS = null;
@@ -322,7 +280,7 @@ function casterCard(ch, V, s, mm) {
     const domEmpty = usesPrep && L.domain && !(x.prep || []).some((p) => p.L === L.L && p.dom);
     h += '<tr><th>' + L.L + '</th><td>' + (L.canCast ? L.perDay : '<small>needs ' + D.ABIL_ABBR[s.cast.abil] + ' ' + (10 + L.L) + '</small>') + '</td><td>' + [L.bonus ? '+' + L.bonus + ' ' + D.ABIL_ABBR[s.cast.abil] : '', L.extra ? '+' + L.extra + ' extra' : ''].filter(Boolean).join(' · ') + (L.domain ? ((L.bonus || L.extra) ? ' · ' : '') + '+1 domain' + (domEmpty ? ' <small class="warn35" title="Your domain slot needs a domain spell">empty</small>' : '') : '') + (L.spec ? ((L.bonus || L.extra || L.domain) ? ' · ' : '') + '+1 ' + esc(x.school) : '') + '</td>' +
       (prepared ? '<td class="' + (prepN > L.perDay ? 'warn35' : '') + '">' + (usesPrep ? prepN + ' / ' + L.perDay : '—') + '</td>' : '<td class="' + (L.known != null && onList > L.known ? 'warn35' : '') + '">' + (L.known != null ? onList + ' / ' + L.known : onList || '—') + '</td>') +
-      '<td>' + (L.dc+num(V.stats.dc_all?.value)) + '</td><td class="pips35">' + (pv ? Array.from({ length: Math.min(pv.max, 30) }, (_, i) => '<span class="' + (i < left ? 'on' : '') + '"></span>').join('') : '') + '</td></tr>';
+      '<td>' + L.dc + '</td><td class="pips35">' + (pv ? Array.from({ length: Math.min(pv.max, 30) }, (_, i) => '<span class="' + (i < left ? 'on' : '') + '"></span>').join('') : '') + '</td></tr>';
   }
   h += '</tbody></table>';
   // domain spells
@@ -337,11 +295,11 @@ function casterCard(ch, V, s, mm) {
   // the spells
   const banned = x.banned || [];
   h += '<ul class="ft35 sp35-list">' + (list.length ? list.map((f) => {
-    const preps = (x.prep || []).filter((p) => p.fid === f.id), unused = preps.filter((p) => !p.used).length, calc33=SP.castStats(ch,V,f,s),boost=calc33.boosts, school = f.origin.school || '';
+    const preps = (x.prep || []).filter((p) => p.fid === f.id), unused = preps.filter((p) => !p.used).length, boost = SP.clBoost(ch, f), school = f.origin.school || '';
     const chips = preps.map((p) => '<span class="chip35' + (p.used ? ' used' : '') + '" title="' + (p.used ? 'Cast already; back after a rest' : 'Ready') + '">' + (p.meta && p.meta.length ? esc(p.meta.map(mn).join('+')) + ' · ' : '') + 'L' + p.L + (p.used ? ' ✓' : '') + '<button type="button" data-sp="prep-rm" data-c="' + esc(s.ck) + '" data-v="' + esc(p.id) + '" title="Unprepare">×</button></span>').join('');
     return '<li data-tip="feat:' + esc(f.id) + '"><span class="ft-ic">' + icon(f.icon) + '</span><span class="ft-n"><span class="ft-t"><b>' + esc(f.name) + '</b> <small>level ' + num(f.origin.level) + '</small> ' + S35.badge(f) +
       (school ? ' <span class="badge">' + esc(cap(school)) + '</span>' : '') + (banned.includes(school) ? ' <span class="badge warn">prohibited</span>' : '') + (f.origin.domain ? ' <span class="badge">domain</span>' : '') +
-      ('<small class="good35"> CL '+calc33.cl+' · DC '+calc33.dc+' · SR check +'+calc33.sr+(boost.length?' ('+esc(boost.join(', '))+')':'')+'</small>') + '</span>' +
+      (boost.length ? ' <small class="good35">CL ' + (s.cl + 1) + ' (+1 ' + esc(boost.join(', ')) + ')</small>' : '') + '</span>' +
       (chips ? '<span class="chips35">' + chips + '</span>' : '') + '<small>' + esc(String(f.desc || '').split('\n').slice(0, 2).join(' · ').slice(0, 140)) + '</small></span>' +
       (prepared ? '<button type="button" class="mini-btn" data-sp="prep+" data-v="' + esc(f.id) + '" title="Prepare one more">Prepare</button>' : '') +
       (mm.length ? '<button type="button" class="mini-btn" data-sp="meta" data-v="' + esc(f.id) + '" title="' + (prepared ? 'Prepare' : 'Cast') + ' with metamagic">✦</button>' : '') + S35.hotBtn(ch, f) +
@@ -402,17 +360,14 @@ SP.convert = (ck) => {
   mo.addEventListener('click', (e) => {
     const k = e.target.closest('[data-cv]'); if (k) { UI.closeModal(); App().quiet(() => { x.convert = k.dataset.cv; }); return SP.convert(ck); }
     const b = e.target.closest('[data-cvi]'); if (!b) return;
-    const q=opts[+b.dataset.cvi],pid='slot_'+ck+'_'+q.L;
-    if(App().ch!==ch||num(ch.pools.find(t=>t.id===pid)?.cur)<1||q.p?.used)return UI.toast({text:'No slot available',kind:'warn'});
-    const check=E.featView(ch,E.compute(ch),E.blankFeature({action:druid?'fullround':'standard',mode:'action'}));if(!check.ok)return UI.toast({text:check.why,kind:'warn'});
     const o = opts[+b.dataset.cvi], me = !!(mo.querySelector('#cvMe') && mo.querySelector('#cvMe').checked), name = nameFor(o.L);
     UI.closeModal();
     let res = null;
-    if (!druid) { const c = CURE[Math.min(8, o.L)]; res = window.Dice.damage(name + (kind === 'cure' && me ? ' (on you)' : ''), c[1] ? c[1] + 'd8+' + (Math.min(cl, c[2])+(kind==='cure'&&window.Rules33.has(ch,'augment-healing')?2*o.L:0)) : '1'); }
+    if (!druid) { const c = CURE[Math.min(8, o.L)]; res = window.Dice.damage(name + (kind === 'cure' && me ? ' (on you)' : ''), c[1] ? c[1] + 'd8+' + Math.min(cl, c[2]) : '1'); }
     App().act('Cast ' + name, (ev) => {
       const y = sd(App().ch.d35, ck);
       if (o.p) { const p = (y.prep || []).find((q) => q.id === o.p.id); if (p) p.used = true; }
-      E.adjustPool(ch,pid,-1,ev);if(ch.combat.inCombat)E.spendAction(ch,E.compute(ch),druid?'fullround':'standard',ev);
+      else E.adjustPool(App().ch, 'slot_' + ck + '_' + o.L, -1, ev);
       if (res && kind === 'cure' && me) { const hp = E.healthPool(App().ch); if (hp) E.adjustPool(App().ch, hp.id, res.total, ev); }
       ev.push({ type: 'toast', text: name, sub: druid ? 'Pick the creature from the summon nature’s ally ' + ROMAN[Math.max(1, Math.min(9, o.L))] + ' list.' : res ? (kind === 'cure' ? (me ? 'Healed you for ' : 'Heals ') : 'Deals ') + res.total + (kind === 'cure' ? '' : ' damage (Will half)') : '', kind: 'use', icon: druid ? 'wolf-head' : 'healing' });
       E.log(App().ch, 'Swapped ' + o.label + ' for ' + name + (res ? ' (' + res.total + ')' : ''), 'use');
@@ -462,11 +417,9 @@ S35.spellPicker = async (ck) => {
   const ch = App().ch, V = App().V, info = D.spellInfo(ch, V).find((s) => s.ck === ck); if (!info) return;
   await window.SRD.load('spells');
   const banned = sd(ch.d35, ck).banned || [], list = (info.cast.list || '').split('/');
-  const lvlOf = (e) => { const lv = e.levels || {}; for (const k of Object.keys(lv)) if (list.some((l) => k.toLowerCase().replace('blackguard','blk').replace('assassin','asn').split('/').includes(l.toLowerCase().replace('blackguard','blk').replace('assassin','asn'))) || k.toLowerCase() === (info.cast.list || '').toLowerCase()) return lv[k]; return null; };
-  const e = await S35.pickFromSRD('spells', info.cls.name + ' spells', { supplements:true, icon: 'spell-book', filter: (x) => !info.cast.list || lvlOf(x) != null, sub: (x) => ['level ' + lvlOf(x), x.school,x.sourceBook,x.referenceOnly?'GM review':'', banned.includes(String(x.school || '').toLowerCase()) ? 'PROHIBITED' : '', x.range, x.dur].filter(Boolean).join(' · ') });
+  const lvlOf = (e) => { const lv = e.levels || {}; for (const k of Object.keys(lv)) if (list.some((l) => k.toLowerCase().split('/').includes(l.toLowerCase())) || k.toLowerCase() === (info.cast.list || '').toLowerCase()) return lv[k]; return null; };
+  const e = await S35.pickFromSRD('spells', info.cls.name + ' spells', { icon: 'spell-book', filter: (x) => !info.cast.list || lvlOf(x) != null, sub: (x) => ['level ' + lvlOf(x), x.school, banned.includes(String(x.school || '').toLowerCase()) ? 'PROHIBITED' : '', x.range, x.dur].filter(Boolean).join(' · ') });
   if (!e) return;
-  if(e.referenceOnly&&!await UI.confirm('Add sourcebook spell?',(e.sourceBook||'Supplement')+' '+(e.sourcePage||'')+'. Confirm the level and spell text with your GM. Track slots here and resolve effects from the book.','Add spell'))return;
-  if(App().ch!==ch)return;
   if (banned.includes(String(e.school || '').toLowerCase())) UI.toast({ text: e.name + ' is from a prohibited school', sub: 'Added anyway, since your DM has the final say.', kind: 'warn' });
   const L = lvlOf(e) ?? 0;
   App().edit(() => { const f = FX.spellFeature(e, { cls: ck, level: L, pool: 'slot_' + ck + '_' + L }); ch.features.push(f); if (App().hotbarAdd) App().hotbarAdd('f', f.id, true); });
@@ -488,7 +441,7 @@ document.addEventListener('click', async (e) => {
   if (k === 'prep+') return SP.prepAdd(v);
   if (k === 'dom-add') {
     await window.SRD.load('spells');
-    const clean=v.replace(/\s+[FMX]{1,3}\s*$/,'').trim(),r=window.SRD.find('spells',clean)||window.SRD.find('spells',v); if (!r) return UI.toast({ text: 'Couldn’t find ' + v + ' in the SRD', kind: 'warn' });
+    const r = window.SRD.find('spells', v); if (!r) return UI.toast({ text: 'Couldn’t find ' + v + ' in the SRD', kind: 'warn' });
     return App().edit(() => { const f = FX.spellFeature(r.entry, { cls: ck, level: +b.dataset.l, pool: 'slot_' + ck + '_' + b.dataset.l }); f.origin.domain = b.dataset.d; ch.features.push(f); });
   }
   if (k === 'meta') {
@@ -510,259 +463,3 @@ window.App.useFeature = (fid, anchor, extra) => {
 // spells and domains are needed for spell-like abilities and domain spells; load them, then rebuild once
 if (window.SRD) window.SRD.load('spells', 'domains').then(() => { DOMS = null; NAMES = null; const a = window.App; if (a && a.ch && a.ch.d35) { a.sync35(a.ch); a.render(); } }).catch(() => {});
 })();
-
-/* 0.3.27 — Psionics workspace: actual class PP pools, per-manifestation augmentation,
-   focus slots, selected metapsionic feats, and explicitly modeled SRD effects. */
-;(function(root){'use strict';
-const E=root.Engine,D=root.D35,S=root.SRD,UI=root.UI,A=root.App,FX=root.FX35,S35=root.Sheet35;
-const P=root.Psionics27={}, esc=UI.esc, n=x=>Number(x)||0, mod=(V,k)=>n(V.stats[k]?.mod), val=(V,k)=>n(V.stats[k]?.value);
-const has=root.Rules33.has,count=(ch,k)=>root.Rules33.all(ch,k).length;
-const state=ch=>ch.d35.pgmPsi||(ch.d35.pgmPsi={focus:false,crystal:false,disciplines:{}});
-const getState=ch=>ch.d35.pgmPsi||{};
-const classes=ch=>D.calcClasses(ch.d35).list.filter(x=>x.L>0&&x.def.psi?.abil).map(x=>{
- const mind=x.c.key==='divine-mind',ard=x.c.key==='ardent',base=mind?Math.max(0,x.L-4):x.L;
- const ml=base?base+root.Rules33.practiced(ch,x.c,'psi',base):0;
- return {...x,ck:'c'+x.i,pool:'pp_c'+x.i,abil:x.def.psi.abil,ml,maxPower:ard?Math.min(9,Math.ceil(ml/2)):parseInt(x.row?.cols?.['Maximum Power Level Known'],10)||0,known:parseInt(x.row?.cols?.['Powers Known'],10)||0};
-});
-const findClass=(ch,origin)=>classes(ch).find(x=>x.c.id===origin.classId)||(!origin.classId&&classes(ch).find(x=>x.ck===origin.cls));
-const listName=x=>x.c.key==='psychic-warrior'?'psychic warrior':x.c.key==='psion'||x.c.key==='wilder'?'psion/wilder':x.c.key==='lurk'?'lurk':'';
-const hasMantles=x=>['ardent','divine-mind'].includes(x.c.key);
-const mantleCount=x=>x.c.key==='divine-mind'?(1+Number(x.L>=6)+Number(x.L>=12)):(2+Number(x.L>=2)+Number(x.L>=5)+Number(x.L>=10)+Number(x.L>=15));
-const chosen=(ch,x)=>(getState(ch).mantles?.[x.c.id]||[]).slice(0,mantleCount(x));
-const allMantles=()=>Array.from(new Set(S.list('powers').flatMap(e=>Object.keys(e.mantleLevels||{})))).sort();
-function editMantles(ch,x){
- const m=allMantles(),current=chosen(ch,x),ard=x.c.key==='ardent';
- const name=(i)=>ard&&i<=1?'Primary '+(i+1):'Mantle '+(i+1);
- const mo=UI.modal({title:x.c.name+' · Mantles',cls:'narrow',body:'<p class="hint">'+(ard?'Keep at least as many powers in each primary mantle as in any secondary mantle. Confirm priority changes with your GM.':'Choose from your deity’s mantles. Before level 5 the reserve contains Wild Talent only.')+' Check granted abilities manually. Changing access keeps learned powers for GM review.</p>'+Array.from({length:mantleCount(x)},(_,i)=>'<label class="fld">'+name(i)+'<select id="mt33_'+i+'" class="in"><option value="">Choose…</option>'+m.map(k=>'<option '+(current[i]===k?'selected':'')+'>'+esc(k)+'</option>').join('')+'</select></label>').join(''),footer:'<button class="btn ghost" data-close>Cancel</button><button id="saveMt33" class="btn primary">Save mantles</button>'});
- mo.querySelector('#saveMt33').onclick=()=>{
-  const picks=Array.from({length:mantleCount(x)},(_,i)=>mo.querySelector('#mt33_'+i).value),nonempty=picks.filter(Boolean);
-  if(new Set(nonempty).size!==nonempty.length)return UI.toast({text:'Choose distinct mantles.',kind:'warn'});
-  if(ch!==A.ch)return;
-  UI.closeModal();A.edit(c=>{const ps=state(c);(ps.mantles??={})[x.c.id]=picks;});
- };
-}
-P.mantles=allMantles;
-async function browse(ch,x){
- const e=await S35.pickFromSRD('powers','All powers · search a class, discipline, mantle or title',{
-  sub:e=>{const L=classLevel(ch,x,e);return (L!=null?L<=x.maxPower?'On your list · L'+L:'Later · L'+L:'Other list')+' · '+e.level+' · '+(e.sourceBook||'SRD');}});
- if(!e||ch!==A.ch)return;
- const L=classLevel(ch,x,e),access=L==null?'Other list. Check your discipline, mantles or Expanded Knowledge.':L>x.maxPower?'On your list at power level '+L+'.':'Available at power level '+L+'. Use Add known power to learn it.';
- UI.modal({title:e.name,body:'<p>'+esc(access)+'</p><p class="hint">'+esc([e.level,e.discipline,e.sourceBook,e.sourcePage&&'p. '+e.sourcePage].filter(Boolean).join(' · '))+'</p><p>'+esc([e.pp&&'PP '+e.pp,e.time,e.range,e.dur,e.save,e.pr&&'PR '+e.pr].filter(Boolean).join(' · '))+'</p><p style="white-space:pre-wrap">'+esc(e.text||'')+'</p>',footer:'<button class="btn ghost" data-close>Close</button><button class="btn primary" id="browseAgain33">Browse powers</button>'}).querySelector('#browseAgain33').onclick=()=>{UI.closeModal();browse(ch,x);};
-}
-function controls33(ch,x){
- const cl=esc(x.c.id),levelCount=S.list('powers').filter(e=>{const L=classLevel(ch,x,e);return L!=null&&L<=x.maxPower;}).length;
- return '<div class="row35">'+(hasMantles(x)?'<button class="btn sm" data-psi27="mantles" data-class="'+cl+'">Choose mantles</button><small>'+esc(chosen(ch,x).filter(Boolean).join(', ')||'None selected')+'</small>':'')+
- '<button class="btn sm" data-psi27="browse" data-class="'+cl+'">Browse all powers</button><small>'+levelCount+' on your list through this level</small></div>'+
- (x.c.key==='psion'&&!getState(ch).disciplines?.[x.c.id]?'<p class="hint">Choose a discipline to include its exclusive powers alongside the Psion/Wilder list.</p>':'')+
- (x.c.key==='divine-mind'&&x.L<5?'<p class="hint">Wild Talent only. Class manifesting begins at level 5.</p>':'');
-}
-
-const classEntry=(ch,x,e)=>{if(hasMantles(x))return Object.entries(e.mantleLevels||{}).filter(([k])=>chosen(ch,x).includes(k)).sort((a,b)=>a[1]-b[1])[0];const levels=Object.entries(e.levels||{}),names=[listName(x)];if(x.c.key==='psion')names.push(String(getState(ch).disciplines?.[x.c.id]||'').toLowerCase());return levels.filter(([k])=>names.includes(k.toLowerCase())).sort((a,b)=>a[1]-b[1])[0];};
-const classLevel=(ch,x,e)=>classEntry(ch,x,e)?.[1]??null;P.classLevel=classLevel;
-const ppPools=ch=>ch.pools.filter(p=>/^pp_c\d+$/.test(p.id)||p.id==='pgm_psi_reserve');
-const reserve=(ch,V)=>ppPools(ch).reduce((s,p)=>s+Math.max(0,Math.min(n(p.cur),n(V.pools[p.id]?.max))),0);
-const focusSlots=ch=>[...(getState(ch).focus?['focus']:[]),...(has(ch,'psicrystal-containment')&&getState(ch).crystal?['crystal']:[])];
-const needsReview=e=>!!e.manualEffect||!/^1 (?:standard\s*action|swift action|move action|immediate action|round)(?:$|;)/i.test(e.time||'')||/\bXP\b/i.test(e.pp||'');
-const baseCost=(e,L,o)=>{
- if(e.manualEffect||e.verifyLists?.includes(o?.powerList))return null;
- if(e.ppByList){
-  const entry=Object.entries(e.ppByList).find(([k])=>k.toLowerCase()===String(o?.powerList||'').toLowerCase());
-  if(entry)return entry[1];
-  const v=Object.entries(e.ppByList).filter(([k])=>Number(e.levels?.[k])===Number(L));
-  if(v.length&&v.every(t=>t[1]===v[0][1]))return v[0][1];
-  return null;
- }
- const v=/^(\d+)(?:\s*[;,]|$)/.exec(e.pp||'');return v?Number(v[1]):null;
-};
-P.baseCost=baseCost;
-const META={'empower-power':2,'maximize-power':4,'quicken-power':6,'extend-power':2,'enlarge-power':0,'widen-power':4};
-const metaAllowed=(e,id)=>id==='extend-power'?/\b(round|min|hour|day)/i.test(e.dur||'')&&!/concentration/i.test(e.dur||''):id==='enlarge-power'?/^(close|medium|long)\b/i.test(e.range||''):id==='widen-power'?/burst|emanation|line|spread/i.test(e.area||e.effect||''):id==='quicken-power'?/standard action|move action|1 round/i.test(e.time||''):true;
-const damagePowers={'amethyst-burst':{die:6,base:2,step:2,save:'Reflex half',type:'force',dcStep:2,area:true},'energy-arc':{die:4,base:1,step:2,energy:true,save:'Reflex half',dcStep:2,area:true}, 'mind-thrust':{die:10,base:1,step:1,save:'Will negates',dcStep:2},'crystal-shard':{die:6,base:1,step:1,touch:true,type:'piercing'},'energy-ray':{die:6,base:1,step:1,touch:true,energy:true},'energy-missile':{die:6,base:3,step:1,energy:true,save:'Reflex half',dcStep:2,multi:5},'energy-burst':{die:6,base:5,step:1,energy:true,save:'Reflex half',dcStep:2,area:true},'energy-ball':{die:6,base:7,step:1,energy:true,save:'Reflex half',dcStep:2,area:true},'energy-cone':{die:6,base:5,step:1,energy:true,save:'Reflex half',dcStep:2,area:true},'concussion-blast':{die:6,base:1,step:2,type:'force',multi:1},'body-adjustment':{die:12,base:1,step:2,heal:true}};
-const buffs={'thicken-skin':{stat:'ac',bt:'enhancement',base:1,step:3,dur:100},'precognition-offensive':{stat:'hit:*',bt:'insight',base:1,step:3,dur:10},'prescience-offensive':{stat:'dmg:*',bt:'insight',base:2,step:3,dur:10},'inertial-armor':{stat:'ac',bt:'armor',base:4,step:2,dur:600},'force-screen':{stat:'ac',bt:'shield',base:4,step:4,dur:10},'animal-affinity':{stat:'ability',bt:'enhancement',base:4,step:5,dur:10}};
-const model=(e,L,aug,energy,ability)=>{
- const a=damagePowers[e.id],b=buffs[e.id];if(a){if(aug%a.step)throw Error('Augmentation for this preset uses increments of '+a.step+' PP.');const dice=a.base+aug/a.step,flat=a.energy?(energy==='sonic'?-dice:energy==='electricity'?0:dice):0;
- return {kind:a.heal?'heal':'damage',dice,die:a.die,flat,type:a.energy?energy:a.type||'untyped',touch:!!a.touch,save:a.energy&&energy==='cold'&&e.id!=='energy-arc'&&a.save?'Fortitude half':a.save||'',dcBonus:(a.dcStep?Math.floor(aug/a.dcStep):0)+(a.energy&&energy==='electricity'&&a.save?2:0),prBonus:a.energy&&energy==='electricity'?2:0,multi:a.multi||1,area:!!a.area};}
- if(b){if(e.id==='animal-affinity'&&aug!==0)throw Error('Multiple ability choices need manual manifestation; select Manual effect.');if(aug%b.step)throw Error('Augmentation uses increments of '+b.step+' PP.');return {kind:'buff',stat:b.stat==='ability'?ability:b.stat,bt:b.bt,bonus:b.base+aug/b.step,dur:b.dur};}
- if(e.id==='urban-strider'){
-  if(aug!==0&&aug!==8)throw Error('Urban Strider takes eight additional PP for the advanced option.');
-  return {kind:'buff',bt:'competence',bonus:5,dur:10,mods:['sk_balance','sk_jump'].map(t=>({t,v:'5',bt:'competence',op:'add'}))};
- }
- if(e.id==='psionic-repair-damage'){if(aug%2)throw Error('Repair uses two PP per extra die.');return {kind:'repair',dice:3+aug/2,die:8,flat:0,multi:1,type:'Eligible construct with at least 1 HP, touch required'};}
- if(e.id==='adrenaline-boost'||e.id==='precognition-defensive'){
-  if(aug%3)throw Error('The bonus increases every 3 extra PP. Use Manual effect for alternate costs.');
-  const a=e.id==='adrenaline-boost',bonus=(a?2:1)+aug/3;
-  return {kind:'buff',bt:'insight',bonus,dur:a?0:10,mods:(a?['str','dex']:['ac','#save']).map(t=>({t,v:String(bonus),bt:'insight',op:'add'}))};
- }
- if(e.id==='vigor')return {kind:'vigor',temp:5*(1+aug),dur:10};
- if(e.id==='astral-construct'){if(aug%2||aug>16)throw Error('Astral Construct uses +2 PP per construct level, maximum 9th-level construct.');return {kind:'construct',level:1+aug/2};}
- return {kind:'manual'};
-};
-P.model=model;P.classes=classes;P.reserve=reserve;P.focusSlots=focusSlots;
-P.talentBonus=ch=>{const k=count(ch,'psionic-talent');return k*(k+3)/2;};
-const oldSync=D.sync;D.sync=function(ch,...args){const out=oldSync.call(this,ch,...args);if(!ch?.d35)return out;
- const minds=ch.d35.classes.map((c,i)=>({c,i})).filter(({c})=>c.key==='divine-mind'&&c.level>0&&root.Rules33.extended(c));
- for(const {c,i} of minds){
-  const p=ch.pools.find(p=>p.id==='pp_c'+i),L=Math.min(c.level,20);
-  if(p)p.max=L<5?'0':E.num(D.rowAt(c.def,L)?.pp)+' + floor(max(0, @wis.mod) * '+(L-4)+' / 2)';
- }
- const bonus=P.talentBonus(ch)+(has(ch,'wild-talent')||minds.length?2:0),main=ppPools(ch).find(p=>p.id!=='pgm_psi_reserve'),old=ch.pools.find(p=>p.psi33);
- if(main||!bonus){if(old)ch.pools=ch.pools.filter(p=>p!==old);if(main&&bonus)main.max='('+main.max+') + '+bonus;}
- else if(old)old.max=String(bonus);
- else if(!ppPools(ch).length)ch.pools.push(E.blankPool({id:'pgm_psi_reserve',name:'Psionic reserve',abbr:'PP',max:String(bonus),cur:bonus,psi33:true,refresh:{rest:'999'}}));
- if(ch.d35.companions?.some(c=>c.temporary33&&!ch.features.some(f=>f.id===c.temporary33&&f.on)))ch.d35.companions=ch.d35.companions.filter(c=>!c.temporary33||ch.features.some(f=>f.id===c.temporary33&&f.on));
- const ps=getState(ch), heavy=D.armorWorn(ch.d35)?.armor?.kind==='heavy';
- const speed=ch.features.find(f=>f.id==='pgm_psi_speed');if(speed)ch.features=ch.features.filter(f=>f!==speed);
- if(ps.focus&&has(ch,'speed-of-thought')&&!heavy)ch.features.push(E.blankFeature({id:'pgm_psi_speed',name:'Speed of Thought (focused)',mode:'passive',kind:'ability',mods:[{t:'land',v:'10',bt:'insight',op:'add'}],desc:'Active while personally focused and not wearing heavy armor.',tags:['psionic'],origin:{type:'pgm-psi-system'}}));
- if(ps.vigor){const hp=E.healthPool(ch);if(!hp||n(hp.temp)>ps.vigor.remaining)delete ps.vigor;else{ps.vigor.remaining=n(hp.temp);if(!ch.features.some(f=>f.id===ps.vigor.fid&&f.on)){hp.temp=0;delete ps.vigor;}}}
- return out;};
-const oldAdjust=E.adjustPool;E.adjustPool=function(ch,pid,delta,ev,opts){const r=oldAdjust.call(this,ch,pid,delta,ev,opts),hp=E.healthPool(ch),ps=ch.d35?.pgmPsi;if(ps?.vigor&&hp?.id===pid){if(n(hp.temp)>ps.vigor.remaining)delete ps.vigor;else ps.vigor.remaining=n(hp.temp);}return r;};
-const oldTemp=E.setTemp;E.setTemp=function(ch,pid,amt,ev,mode){const ps=ch.d35?.pgmPsi,hp=E.healthPool(ch);if(ps?.vigor&&hp?.id===pid)delete ps.vigor;return oldTemp.call(this,ch,pid,amt,ev,mode);};
-const oldDeactivate=E.deactivate;E.deactivate=function(ch,fid,ev,why){const ps=ch.d35?.pgmPsi,hp=E.healthPool(ch);if(ps?.vigor?.fid===fid){if(hp&&n(hp.temp)===ps.vigor.remaining)hp.temp=0;delete ps.vigor;}const result=oldDeactivate.call(this,ch,fid,ev,why);if(ch.d35?.companions?.some(c=>c.temporary33===fid)&&!ch.features.some(f=>f.id===fid&&f.on))ch.d35.companions=ch.d35.companions.filter(c=>c.temporary33!==fid);return result;};
-function acquireFocus(ch,crystal){if(root.CampaignRules35?.dead(ch))return;const V=E.compute(ch),ps=getState(ch),k=crystal?'crystal':'focus';if(ps[k])return UI.toast({text:'Already focused',kind:'info'});if(crystal&&!has(ch,'psicrystal-containment'))return;if(!ppPools(ch).length||reserve(ch,V)<1)return UI.toast({text:'Need at least 1 remaining PP to gain focus',kind:'warn'});
- const action=crystal?'fullround':has(ch,'psionic-meditation')?'move':'fullround',bonus=val(V,'sk_concentration')+(has(ch,'narrow-mind')?4:0);let result;
- if(ch.combat.inCombat){const check=E.featView(ch,V,E.blankFeature({mode:'action',action}));if(!check.ok)return UI.toast({text:check.why,kind:'warn'});}
- A.act('Gain psionic focus',ev=>{if(ch.combat.inCombat)E.spendAction(ch,V,action,ev);result=root.Dice.roll(20);state(ch)[k]=result+bonus>=20;E.log(ch,'Concentration '+(result+bonus)+' vs DC 20 — '+(state(ch)[k]?'focused':'failed'),'info');});
- UI.toast({text:(crystal?'Psicrystal':'Personal')+' focus: '+(getState(ch)[k]?'gained':'failed'),sub:'Concentration '+result+' + '+bonus+' = '+(result+bonus)+' vs DC 20 · '+action,kind:getState(ch)[k]?'gold':'warn'});
-}
-function spendPP(ch,V,x,cost,ev){if(cost>reserve(ch,V))throw Error('Insufficient power points.');let left=cost;const pools=ppPools(ch).sort((a,b)=>Number(b.id===x.pool)-Number(a.id===x.pool));for(const p of pools){const pay=Math.min(left,Math.max(0,Math.min(n(p.cur),n(V.pools[p.id]?.max))));if(pay){E.adjustPool(ch,p.id,-pay,ev,{V});left-=pay;}if(!left)break;}if(left)throw Error('Insufficient power points.');}
-P.spendPP=spendPP;
-const dieMax=(v)=>v.dice*v.die+v.flat;
-function resolveDamage(ch,e,p,plan,sel){const expr=p.dice+'d'+p.die+(p.flat?(p.flat>=0?'+':'')+p.flat:'');const raw=root.Dice.expr(expr);let total=plan.meta.includes('maximize-power')?dieMax(p):raw.total;if(plan.meta.includes('empower-power'))total+=Math.floor(raw.total/2);total=Math.max(0,total);
- const note=[p.type,p.save?p.save+' DC '+plan.dc:'',p.touch?'Ranged touch attack required; review hit against TOUCH AC before approving.':'',e.pr&&e.pr.toLowerCase()!=='no'?'PR: manifester check +'+plan.pr:'', 'Review immunity, saves, resistance, range and targeting.'].filter(Boolean).join(' · ');
- if(p.heal){const hp=E.healthPool(ch);A.act(e.name+' healing',ev=>{E.adjustPool(ch,hp.id,total,ev);if(ch.d35.hp)ch.d35.hp.nonlethal=Math.max(0,n(ch.d35.hp.nonlethal)-total);E.log(ch,e.name+' healed '+total,'good');});UI.toast({text:e.name+' — '+total+' HP healing',kind:'gold'});return;}
- // A touch attack is rolled once and sent with the packet for GM adjudication. Do not compare it to normal AC.
- const touch=p.touch?root.Dice.roll(20):null, V=E.compute(ch), touchTotal=touch==null?null:touch+val(V,'ranged');
- if(touch===1){UI.toast({text:e.name+' missed (natural 1)',kind:'warn'});root.Dice.show({kind:'damage',label:e.name+' — miss',total:0,parts:[],flat:0,pgmSelection:{sceneId:'',ids:[]}},{});return;}
- const msg=note+(touch!=null?' · Touch roll '+touch+' → '+touchTotal+(e.id==='energy-ray'&&plan.energy==='electricity'?' (+3 if target wears metal armor)':''):'');
- const eligible=!!sel?.ids?.length&&(!p.touch||sel.ids.length===1)&&(p.area||sel.ids.length<=p.multi);
- // Preserve actual rolls; DM approves the final amount after touch AC, saving throws and PR.
- const result={kind:'damage',label:e.name+' — '+expr+(touch!=null?' · touch '+touchTotal:''),total,parts:raw.parts,flat:raw.flat,pgmNote:msg,pgmSelection:eligible?sel:{sceneId:'',ids:[]},pgmEffectKind:eligible?(p.kind==='repair'?'heal':'damage'):undefined};
- root.Dice.show(result,{});UI.toast({text:e.name,sub:msg+(eligible?'':' · No valid target selection; resolve manually.'),kind:'info'});
-}
-function execute(ch,x,f,e,plan){if(A.ch!==ch||!ch.features.includes(f))return;const V=E.compute(ch);if(root.CampaignRules35?.dead(ch))return;const p=plan.effect;if(reserve(ch,V)<plan.total)throw Error('Insufficient PP.');if((plan.focus==='both'?['focus','crystal']:plan.focus?[plan.focus]:[]).some(k=>!focusSlots(ch).includes(k)))throw Error('Focus is no longer available.');const sel=root.Foundry?.selection?.();
- if(['damage','repair'].includes(p.kind)&&root.Foundry?.connected&&root.Foundry.supportsEffects?.()&&(!sel?.ids?.length||!p.area&&sel.ids.length>(p.multi||1)))throw Error('Choose eligible targets first, or use Manual effect. No PP spent.');
- if(ch.combat.inCombat&&plan.action){const check=E.featView(ch,V,E.blankFeature({action:plan.action,mode:'action'}));if(!check.ok)throw Error(check.why);}
- if(p.kind==='vigor'&&n(E.healthPool(ch)?.temp)>0&&!getState(ch).vigor)throw Error('Other temporary HP already exists; use Manual effect to adjudicate the sources.');let ok=false;
- A.act('Manifest '+e.name,ev=>{if(plan.focus==='both'){state(ch).focus=false;state(ch).crystal=false;}else if(plan.focus)state(ch)[plan.focus]=false;spendPP(ch,V,x,plan.total,ev);if(ch.combat.inCombat)E.spendAction(ch,V,plan.action,ev);if(plan.over&&!plan.talented){const hp=E.healthPool(ch);const dmg=root.Dice.expr(([0,1,3,5][plan.over])+'d8').total;E.adjustPool(ch,hp.id,-dmg,ev);E.log(ch,'Overchannel damage '+dmg,'bad');}
- if(p.kind==='buff'||p.kind==='vigor'){
-   if(f.on)E.deactivate(ch,f.id,ev,'re-manifested');f.mode='toggle';f.mods=p.mods||(p.kind==='buff'?[{t:p.stat,v:String(p.bonus),bt:p.bt,op:'add'}]:[]);f.dur={v:String((p.dur?plan.ml*p.dur:1)*(plan.meta.includes('extend-power')?2:1)),u:'rounds'};f.on=true;f.startedAt=Date.now();f.startRound=ch.combat.round;f.left=Number(f.dur.v);
-   if(p.kind==='vigor'){const hp=E.healthPool(ch);if(hp){hp.temp=p.temp;state(ch).vigor={fid:f.id,remaining:p.temp};}}
- }
- if(p.kind==='construct')root.Companions35.place33(ch,f,p.level,plan.build,plan.ml*(plan.meta.includes('extend-power')?2:1),ev);
- E.log(ch,'Manifested '+e.name+' · '+plan.total+' PP · ML '+plan.ml+' · DC '+plan.dc,'use');ok=true;});
- if(!ok)return;if(['damage','heal','repair'].includes(p.kind))resolveDamage(ch,e,p,plan,sel);else if(p.kind==='construct')UI.toast({text:'Astral Construct level '+p.level,sub:'Companions · '+f.left+' rounds. Place the token manually on the map.',kind:'gold'});else UI.toast({text:e.name+' manifested',sub:plan.total+' PP · ML '+plan.ml+' · DC '+plan.dc+(p.kind==='manual'?' · Resolve effects and targeting manually.':p.kind==='vigor'?' · '+p.temp+' temporary HP (review other temp HP sources).':' · '+p.bonus+' '+p.bt+' bonus'),kind:'gold'});
-}
-// Supplemental source summaries must never guess PP, action or effect. Explicitly reviewed manual manifest.
-function manualManifest(ch,x,f,e){
- const L=n(f.origin.level),V=E.compute(ch);
- if(L<1||L>9||!x.ml||x.maxPower&&L>x.maxPower)return UI.toast({text:'Power level exceeds current progression',kind:'warn'});
- const b=UI.modal({title:'Manifest '+e.name+' (manual effect)',body:'<p class="hint">Verify access, exact power-point cost, augmentation, metapsionic feats, action and other requirements in the sourcebook with the DM. The app will spend PP and the chosen action only; resolve effects separately.</p><p>'+esc([e.level,e.sourceBook,e.sourcePage,e.pp&&'Listed PP '+e.pp,e.time].filter(Boolean).join(' · '))+' · ML '+x.ml+' · '+reserve(ch,V)+' PP available</p><label class="fld"><span>Total verified PP cost</span><input class="in" id="psiReviewedCost" type="number" min="1" step="1" placeholder="Enter cost from book"></label><label class="fld"><span>Action (from source)</span><select class="in" id="psiReviewedAction"><option value="">Select action</option><option value="standard">Standard</option><option value="move">Move</option><option value="swift">Swift</option><option value="immediate">Immediate</option><option value="fullround">Full-round</option><option value="manual">Other / track manually</option></select></label><label class="fld"><span>Focus expenditure (if required)</span><select class="in" id="psiReviewedFocus"><option value="">None</option>'+focusSlots(ch).map(k=>'<option value="'+esc(k)+'">'+esc(k)+'</option>').join('')+'</select></label><label><input type="checkbox" id="psiReviewedConfirm"> Source and DM requirements checked</label><p id="psiReviewedStatus" class="hint"></p><details><summary>Power summary</summary><p style="white-space:pre-wrap">'+esc(e.text||'')+'</p></details>',footer:'<button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="psiReviewedCast" disabled>Manifest</button>'});
- const g=id=>b.querySelector('#'+id);
- const plan=()=>{const v=E.compute(ch),total=Number(g('psiReviewedCost').value),action=g('psiReviewedAction').value,focus=g('psiReviewedFocus').value;if(A.ch!==ch||!ch.features.includes(f)||root.CampaignRules35?.dead(ch))throw Error('Character or power unavailable.');if(!g('psiReviewedConfirm').checked)throw Error('Confirm the source requirements.');if(!Number.isSafeInteger(total)||total<1||total>x.ml||total>reserve(ch,v))throw Error('PP must be a whole positive number within ML and remaining reserve.');if(val(v,x.abil)<10+L)throw Error('Manifesting ability score too low.');if(!action)throw Error('Choose the action from the source.');if(focus&&!focusSlots(ch).includes(focus))throw Error('Focus is unavailable.');return {total,ml:x.ml,action:action==='manual'?'':action,focus:focus||null,over:0,meta:[],effect:{kind:'manual'},dc:10+L+mod(v,x.abil),pr:x.ml};};
- function update(){try{const p=plan();g('psiReviewedStatus').textContent=p.total+' PP · Manual effects; base save DC '+p.dc+' (review modifiers).';g('psiReviewedCast').disabled=false;}catch(err){g('psiReviewedStatus').textContent=err.message;g('psiReviewedCast').disabled=true;}}
- b.addEventListener('input',update);b.addEventListener('change',update);update();g('psiReviewedCast').onclick=()=>{try{const p=plan();UI.closeModal();execute(ch,x,f,e,p);}catch(err){UI.toast({text:err.message,kind:'warn'});}};
-}
-function manifest(ch,f){const x=findClass(ch,f.origin),e=S.get('powers',f.origin.id);if(!x||!e)return UI.toast({text:'Power or manifesting class unavailable',kind:'warn'});const L=n(f.origin.level),base=baseCost(e,L,f.origin);if(!f.origin.otherList&&!f.origin.expanded33&&classLevel(ch,x,e)!==L)return manualManifest(ch,x,f,e);if(needsReview(e)||!base||f.origin.otherList)return manualManifest(ch,x,f,e);
- if(L<1||L>9||!x.ml||x.maxPower&&L>x.maxPower)return UI.toast({text:'Power level exceeds current progression',kind:'warn'});const V=E.compute(ch),slots=focusSlots(ch),hasOver=has(ch,'overchannel'),overMax=hasOver?(D.charLevel(ch.d35)>=15?3:D.charLevel(ch.d35)>=8?2:1):0;
- const field=(id,label,value)=>'<label class="fld"><span>'+label+'</span><input class="in" type="number" min="0" step="1" id="'+id+'" value="'+value+'"></label>';
- const option=(id,text)=>'<label class="check"><input type="checkbox" id="psi'+id+'"> '+esc(text)+'</label>';
- const extra=(has(ch,'power-penetration')?option('Pen','Spend focus for +'+(has(ch,'greater-power-penetration')?8:4)+' to overcome PR'):'')+(has(ch,'earth-power')&&getState(ch).focus?option('Earth','Earth Power on qualifying natural ground (save 1 PP, keep focus)'):'')+(has(ch,'power-specialization')&&damagePowers[e.id]?.touch?option('Spec','Spend focus to replace +2 damage with ability bonus'):'')+(has(ch,'greater-power-specialization')&&damagePowers[e.id]&&!damagePowers[e.id].heal?option('Near','All targets within 30 ft (+2 damage)'):'')+(e.id==='psionic-repair-damage'?option('Repair','Target is a construct with 1+ HP that can be repaired'):'')+(e.id==='precognition-defensive'?'<p>End or adjust the bonus when denied Dexterity to AC.</p>':'');
- const opts=(a)=>a.map(k=>'<option value="'+esc(k)+'">'+esc(k)+'</option>').join('');const b=UI.modal({title:'Manifest '+e.name,body:'<p>'+esc(e.level+' · '+e.discipline+' · '+e.time+' · '+e.dur)+'</p><p class="hint">'+esc(e.range||'')+' · '+esc(e.save||'No save listed')+' · PR '+esc(e.pr||'—')+'</p><p>Base '+base+' PP · reserve '+reserve(ch,V)+' PP · ML '+x.ml+'</p>'+field('psiAug','Additional augmentation PP',0)+extra+(overMax?'<label class="fld"><span>Overchannel</span><select id="psiOver" class="in">'+opts(Array.from({length:overMax+1},(_,i)=>String(i)))+'</select></label>':'')+(has(ch,'talented')&&overMax?'<label><input type="checkbox" id="psiTalented"> Talented (focus; powers level 3 or lower)</label>':'')+'<label class="fld"><span>Energy type (energy powers)</span><select id="psiEnergy" class="in">'+opts(['fire','cold','electricity','sonic'])+'</select></label><label class="fld"><span>Ability (Animal Affinity)</span><select id="psiAbility" class="in">'+opts(D.ABIL)+'</select></label>'+Object.entries(META).filter(([id])=>has(ch,id)&&metaAllowed(e,id)).map(([id,cost])=>'<label><input type="checkbox" data-psi-meta="'+id+'"> '+esc(id.replaceAll('-',' '))+' (+ '+cost+' PP)</label>').join('')+(has(ch,'psionic-endowment')?'<label><input type="checkbox" id="psiEndow"> '+(has(ch,'greater-psionic-endowment')?'Greater ':'')+'Psionic Endowment</label>':'')+'<label class="fld"><span>Focus source (if required; crystal must be within 5 ft)</span><select id="psiFocus" class="in"><option value="">None</option>'+opts(slots)+(slots.length===2?'<option value="both">Both (two expenditures)</option>':'')+'</select></label><label><input type="checkbox" id="psiManual"> Manual effect (for unmodeled choices or augmentations)</label><p id="psiPlan" class="hint"></p><details><summary>Power reference</summary><p style="white-space:pre-wrap">'+esc(e.text||'')+'</p></details>',footer:'<button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="psiCast">Manifest</button>'});
- const g=id=>b.querySelector('#'+id);function read(){const aug=Number(g('psiAug').value),over=Number(g('psiOver')?.value||0),meta=[...b.querySelectorAll('[data-psi-meta]:checked')].map(el=>el.dataset.psiMeta),focus=g('psiFocus').value,endo=!!g('psiEndow')?.checked,talented=!!g('psiTalented')?.checked,energy=g('psiEnergy').value,ability=g('psiAbility').value,manual=g('psiManual').checked;
- if(String(g('psiAug').value).trim()===''||!Number.isSafeInteger(aug)||aug<0||!Number.isSafeInteger(over)||over<0||over>overMax)throw Error('Use whole, nonnegative augmentation and valid Overchannel.');const pen=!!g('psiPen')?.checked,earth=!!g('psiEarth')?.checked,spec=!!g('psiSpec')?.checked;
- const ml=x.ml+over,total=Math.max(1,base+aug+meta.reduce((s,k)=>s+META[k],0)-Number(earth));if(total>ml||total>reserve(ch,E.compute(ch)))throw Error('Total '+total+' PP exceeds effective ML '+ml+' or remaining reserve.');if(val(E.compute(ch),x.abil)<10+L)throw Error('Manifesting ability score too low.');
- const spent=meta.length+Number(endo)+Number(talented)+Number(pen)+Number(spec);if(earth&&(!getState(ch).focus||spent))throw Error('Earth Power requires personal focus without spending focus.');if(focus==='both'&&(spent<2||slots.length!==2))throw Error('Select Both only for two or more compatible focus costs.');
- if(spent&&focus!=='both'&&!slots.includes(focus))throw Error('Select an available focus source.');
- if(spent>(focus==='both'?2:1)*(1+count(ch,'epic-psionic-focus')))throw Error('Choose enough focus sources for the selected feats.');if(talented&&(!over||L>3))throw Error('Talented requires Overchannel and a power level 3 or lower.');
- const effect=manual||e.manualEffect?{kind:'manual'}:model(e,L,aug,energy,ability);if(effect.kind==='repair'){if(!g('psiRepair')?.checked)throw Error('Confirm the construct can be repaired.');effect.flat=ml;}
- if(effect.kind==='damage'){if(damagePowers[e.id]?.energy&&root.Rules33.all(ch,'privileged-energy').some(g=>g.origin.choice===energy))effect.flat+=effect.dice;if(effect.touch&&has(ch,'power-specialization'))effect.flat+=spec?Math.max(0,mod(V,x.abil)):2;if(g('psiNear')?.checked)effect.flat+=2;}
- if(effect.kind==='buff'&&e.id==='animal-affinity'&&classes(ch).some(y=>y.abil===ability))throw Error('Manifesting-ability enhancement must be handled manually; no temporary bonus PP.');if(effect.kind==='vigor'&&n(E.healthPool(ch)?.temp)>0&&!getState(ch).vigor)throw Error('Other temporary HP exists; choose Manual effect to adjudicate.');if((meta.includes('empower-power')||meta.includes('maximize-power'))&&!['damage','heal','manual','repair'].includes(effect.kind))throw Error('Empower/Maximize require variable numeric effects.');
- let action=meta.includes('quicken-power')?'swift':/immediate/i.test(e.time||'')?'immediate':/move action/i.test(e.time||'')?'move':/swift/i.test(e.time||'')?'swift':/1 round|full.round/i.test(e.time||'')?'fullround':'standard';if(meta.includes('quicken-power')&&ch.combat.inCombat&&n(ch.combat.used.swift)>=1)throw Error('Swift action already used.');
- return {aug,over,ml,total,meta,focus:spent?focus:null,talented,energy,action,effect,dc:10+L+mod(E.compute(ch),x.abil)+(effect.dcBonus||0)+(endo?(has(ch,'greater-psionic-endowment')?2:1):0),pr:ml+(pen?(has(ch,'greater-power-penetration')?8:4):0)+(effect.prBonus||0)};}
- function update(){try{const p=read(),v=p.effect;g('psiPlan').textContent=p.total+' PP · ML '+p.ml+' · Save DC '+p.dc+' · PR check +'+p.pr+' · '+p.action+(v.dice?' · '+v.dice+'d'+v.die+(v.flat?' '+(v.flat>=0?'+':'')+v.flat:''):v.temp?' · '+v.temp+' temp HP':v.bonus?' · +'+v.bonus+' '+v.bt:v.level?' · Construct level '+v.level:' · Manual resolution');g('psiCast').disabled=false;}catch(err){g('psiPlan').textContent=err.message;g('psiCast').disabled=true;}}
- b.addEventListener('input',update);b.addEventListener('change',update);update();g('psiCast').onclick=async()=>{try{const plan=read();UI.closeModal();if(plan.effect.kind==='construct'){plan.build=await root.Companions35.prepare33(ch,plan.effect.level,has(ch,'boost-construct'));if(!plan.build||A.ch!==ch)return;}execute(ch,x,f,e,plan);}catch(err){UI.toast({text:err.message,kind:'warn'});}};
-}
-P.manifest=manifest;
-const prevUse=A.useFeature;A.useFeature=function(fid,anchor,extra){const ch=A.ch,f=ch?.features.find(x=>x.id===fid);if(f?.origin?.type==='pgm-power'){if(f.on)return A.act('End '+f.name,ev=>E.deactivate(ch,f.id,ev,'ended'));return manifest(ch,f);}return prevUse.call(this,fid,anchor,extra);};
-const availableBonus=ch=>Math.max(0,count(ch,'expanded-knowledge')-ch.features.filter(f=>f.origin?.type==='pgm-power'&&f.origin.expanded33).length);
-const modeled=id=>!!(damagePowers[id]||buffs[id]||['vigor','astral-construct','psionic-repair-damage','adrenaline-boost','precognition-defensive','urban-strider'].includes(id));
-function pinfo(e,L,key,manual=false){
- if(!e)return 'Source unavailable';
- const cost=baseCost(e,L,{powerList:key});
- return [cost?cost+' PP':'Check PP',manual||needsReview(e)||!cost?'Verify cost & action':modeled(e.id)?'Effect supported':'Resolve effect manually',e.sourceBook||'XPH / SRD'].join(' · ');
-}
-async function addPower(ch,x,other=false,expanded=false){
- if(!x.ml)return UI.toast({text:'Class manifesting begins at level 5.',kind:'warn'});
- if(hasMantles(x)&&!other&&!chosen(ch,x).some(Boolean))return editMantles(ch,x);
- if(expanded&&(!availableBonus(ch)||x.maxPower<2))return UI.toast({text:'Expanded Knowledge needs an unused feat and access to 2nd-level powers',kind:'warn'});
- const choices=e=>Object.entries(e.levels||{}).filter(([k,v])=>v>0&&v<=(x.maxPower||9)-(expanded?1:0));
- const e=await S35.pickFromSRD('powers',expanded?'Expanded Knowledge · level '+(x.maxPower-1)+' or lower':other?'Other-list power (GM approval)':'Add a power — '+x.c.name,{
-  filter:e=>other?choices(e).length>0:classLevel(ch,x,e)!=null&&classLevel(ch,x,e)<=(x.maxPower||9),
-  sub:e=>(other?e.level:'Level '+classLevel(ch,x,e))+' · '+e.discipline+' · '+pinfo(e,other?choices(e)[0][1]:classLevel(ch,x,e),other?choices(e)[0][0]:classEntry(ch,x,e)?.[0],other&&!expanded)
- });
- if(!e||A.ch!==ch)return;
- let powerList=classEntry(ch,x,e)?.[0];
- if(other){
-  const valid=choices(e);
-  const pick=valid.length>1?await UI.prompt('Power list for '+e.name,valid.map(([k,v],i)=>(i+1)+'. '+k+' (level '+v+')').join('\n')+'\nEnter the list number.','1'):'1';
-  if(pick==null)return;
-  const i=Number(pick)-1;if(!Number.isInteger(i)||!valid[i])return UI.toast({text:'Invalid power list',kind:'warn'});
-  powerList=valid[i][0];
-  if(!await UI.confirm(expanded?'Use Expanded Knowledge?':'Other-list power',e.name+' · '+powerList+' '+valid[i][1]+'. '+(expanded?'Uses one bonus power choice.':'Confirm access with your GM. Verify cost and effect from the book.'),'Add power'))return;
- }
- const L=Number(e.levels?.[powerList]??classLevel(ch,x,e));
- if(!L||x.maxPower&&L>x.maxPower||expanded&&(L>=x.maxPower||!availableBonus(ch)))return UI.toast({text:'Power level or bonus choice unavailable',kind:'warn'});
- if(ch.features.some(f=>f.origin?.type==='pgm-power'&&f.origin.classId===x.c.id&&f.origin.id===e.id))return UI.toast({text:'Already known',kind:'warn'});
- const learned=ch.features.filter(f=>f.origin?.type==='pgm-power'&&f.origin.classId===x.c.id&&!f.origin.expanded33).length;
- if(!expanded&&x.known&&learned>=x.known&&!await UI.confirm('Power count exceeded','Confirm a legitimate bonus power or house-rule exception.','Add anyway'))return;
- if(A.ch!==ch)return;
- A.edit(c=>{c.features.push(E.blankFeature({name:e.name,kind:'ability',cat:'Psionic powers',mode:'action',action:'standard',icon:'brain',tags:['power','psionic'],desc:[e.discipline,e.level,pinfo(e,L,powerList,other&&!expanded),e.time,e.range,e.dur,e.save&&'Save '+e.save,e.pr&&'PR '+e.pr,e.text].filter(Boolean).join('\n'),origin:{type:'pgm-power',id:e.id,classId:x.c.id,cls:x.ck,level:L,powerList,otherList:other&&!expanded,expanded33:expanded,srd:true}}));});
-}
-P.addPower=addPower;
-function panel(ch,V){if(!ch.d35)return '';const xs=classes(ch);if(!xs.length&&!ppPools(ch).length)return '';const ps=getState(ch),featNames=['psionic-meditation','narrow-mind','psicrystal-affinity','psicrystal-containment','psionic-talent','psionic-endowment','greater-psionic-endowment','power-penetration','greater-power-penetration','overchannel','talented','boost-construct','earth-power','power-specialization','greater-power-specialization','expanded-knowledge','practiced-manifester','psionic-body','wild-talent','improved-psicrystal','privileged-energy','focused-skill-user',...Object.keys(META)].filter(id=>has(ch,id));
- let h='<section class="s35-card"><div class="sp35-top"><h3>Psionics</h3><b>'+reserve(ch,V)+' / '+ppPools(ch).reduce((s,p)=>s+n(V.pools[p.id]?.max),0)+' PP</b></div><p class="hint">Power points can be spent from the shared reserve; the selected class determines manifester level and save DC. Effects with unusual rules need DM review.</p><div class="row35"><button class="btn sm" data-psi27="focus">'+(ps.focus?'Release personal focus':'Gain focus (DC 20)')+'</button>'+(has(ch,'psicrystal-containment')?'<button class="btn sm" data-psi27="crystal">'+(ps.crystal?'Release crystal focus':'Focus psicrystal (DC 20)')+'</button>':'')+'</div><p>Personal focus: '+(ps.focus?'Ready':'Unfocused')+(has(ch,'psicrystal-containment')?' · Psicrystal: '+(ps.crystal?'Ready':'Unfocused')+' (within 5 ft to spend)':'')+'</p><p class="hint">Recognized feats: '+esc(featNames.join(', ')||'None')+'</p>';
- for(const x of xs){const powers=ch.features.filter(f=>f.origin?.type==='pgm-power'&&findClass(ch,f.origin)?.c.id===x.c.id);h+='<div class="s35-card"><b>'+esc(x.c.name)+' · ML '+x.ml+'</b><p>'+powers.filter(f=>!f.origin.expanded33).length+(x.known?' / '+x.known:'')+' powers known · maximum power level '+(x.maxPower||(x.ml?'review':'none'))+' · '+esc(x.abil.toUpperCase())+'</p>'+(x.c.key==='psion'?'<label class="fld"><span>Psion discipline</span><select class="in" data-psi-discipline="'+esc(x.c.id)+'">'+['','Egoist','Kineticist','Nomad','Seer','Shaper','Telepath'].map(k=>'<option '+((ps.disciplines?.[x.c.id]||'')===k?'selected':'')+'>'+esc(k)+'</option>').join('')+'</select></label>':'')+controls33(ch,x)+'<button class="btn sm" data-psi27="add" data-class="'+esc(x.c.id)+'">Add known power</button><button class="btn sm" data-psi27="add-other" data-class="'+esc(x.c.id)+'">Add other-list power (DM)</button>'+(availableBonus(ch)?'<button class="btn sm" data-psi27="expanded" data-class="'+esc(x.c.id)+'">Expanded Knowledge ('+availableBonus(ch)+')</button>':'')+powers.map(f=>'<div class="row35"><span class="grow">'+esc(f.name)+' (level '+f.origin.level+(f.origin.expanded33?' · Expanded Knowledge':'')+')<small> '+esc(pinfo(S.get('powers',f.origin.id),f.origin.level,f.origin.powerList,f.origin.otherList))+'</small></span>'+S35.hotBtn(ch,f)+'<button class="btn sm" data-a="use" data-id="'+esc(f.id)+'">'+(f.on?'End':'Manifest')+'</button><button class="mini-btn" data-psi27="remove" data-id="'+esc(f.id)+'">×</button></div>').join('')+'</div>';}
- return h+'</section>';}
-const oldView=S35.VIEWS.spells;S35.VIEWS.spells=(ch,V)=>panel(ch,V)+oldView(ch,V);
-document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-psi27]');if(!b||!A.ch?.d35)return;const ch=A.ch,k=b.dataset.psi27;try{if(k==='mantles'||k==='browse'){
- const x=classes(ch).find(y=>y.c.id===b.dataset.class);if(!x)return;await S.load('powers');if(A.ch!==ch)return;
- if(k==='mantles')return editMantles(ch,x);
- return await browse(ch,x);
- }else if(k==='add'||k==='add-other'||k==='expanded'){const x=classes(ch).find(x=>x.c.id===b.dataset.class);if(x)await addPower(ch,x,k!=='add',k==='expanded');}else if(k==='focus'||k==='crystal'){const ps=getState(ch);if(ps[k])A.edit(c=>state(c)[k]=false);else acquireFocus(ch,k==='crystal');}else if(k==='remove'){const f=ch.features.find(x=>x.id===b.dataset.id&&x.origin?.type==='pgm-power');if(f?.on)return UI.toast({text:'End the active power before removing it',kind:'warn'});if(f&&await UI.confirm('Remove '+f.name+'?','Remove this known power from the sheet.','Remove'))A.edit(c=>{c.features=c.features.filter(x=>x.id!==f.id);});}}catch(err){UI.toast({text:err.message,kind:'warn'});}});
-document.addEventListener('change',ev=>{const b=ev.target;if(!b.dataset?.psiDiscipline||!A.ch?.d35)return;A.edit(c=>{const ps=state(c);ps.disciplines=ps.disciplines||{};ps.disciplines[b.dataset.psiDiscipline]=b.value;});});
-// Load source data before the first use; existing sourcebook content remains unchanged.
-S.load('powers','feats').catch(()=>{});
-})(window);
-;(function(root){
-'use strict';
-const E=root.Engine,A=root.App,UI=root.UI,old=A.useFeature;
-const warn=text=>UI.toast({text,kind:'warn'});
-A.useFeature=function(fid,anchor,extra){
- const ch=A.ch,f=ch?.features.find(g=>g.id===fid),hands=f?.origin?.id==='paladin:layonhands';
- if(!f||(!hands&&f.origin?.id!=='monk:wholeness')||!f.origin.sys||f.mode!=='action'||!f.uses?.max)return old.call(this,fid,anchor,extra);
- if(root.CampaignRules35?.dead(ch))return warn('Resurrection required first.');
- const V=E.compute(ch),hp=E.healthPool(ch),left=E.usesLeft(V,f);
- if(!V.feats[fid]?.ok)return warn(V.feats[fid]?.why||'No healing available.');
- const missing=Math.max(0,(V.pools[hp?.id]?.max||0)-E.num(hp?.cur));
- const m=UI.modal({title:f.name,cls:'narrow',body:'<p>'+left+' points left today · '+missing+' HP missing</p><label class="fld">Healing amount<input class="in" id="heal33" type="number" min="1" step="1" max="'+left+'" value="'+Math.min(left,missing||1)+'"></label>'+(hands?'<label class="fld">Recipient<select id="who33" class="in"><option value="self">My character</option><option value="target">One selected Foundry ally</option><option value="manual">Track spending only</option></select></label><small>Only heal eligible living targets. Resolve other uses manually.</small>':''),
- footer:'<button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="apply33">Spend healing</button>'});
- m.querySelector('#apply33').onclick=()=>{
-  if(A.ch!==ch||!ch.features.includes(f))return warn('The sheet changed. Reopen the ability.');
-  const who=hands?m.querySelector('#who33').value:'self',n=Number(m.querySelector('#heal33').value);
-  const current=E.compute(ch),available=E.usesLeft(current,f),F=root.Foundry,sel=F?.selection?.();
-  if(!Number.isSafeInteger(n)||n<1||n>available)return warn('Choose a whole number within the remaining allowance.');
-  if(who==='self'&&(!hp||n>current.pools[hp.id].max-hp.cur))return warn('Choose an amount up to your missing HP.');
-  if(who==='target'&&(ch.pgmSceneKey||!F?.connected||!F.supportsEffects?.()||sel?.ids?.length!==1))return warn('Select one eligible ally in Foundry first.');
-  UI.closeModal();let ok=false;
-  A.act(f.name,ev=>{
-   if(!E.activate(ch,fid,ev))return;
-   f.usesLeft=available-n;
-   if(who==='self'){
-    E.adjustPool(ch,hp.id,n,ev);ch.d35.hp.nonlethal=Math.max(0,E.num(ch.d35.hp.nonlethal)-n);
-   }
-   E.log(ch,f.name+' · '+n+' points · '+f.usesLeft+' remaining today','use');ok=true;
-  });
-  if(ok&&who==='target')root.Dice.damage(f.name,String(n),{pgmEffectKind:'heal',pgmSelection:sel,pgmNote:'Verify eligible ally and touch range. Healing points already spent.'});
- };
-};
-})(window);

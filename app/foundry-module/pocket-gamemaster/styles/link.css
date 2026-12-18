@@ -1,0 +1,6 @@
+.pgm-roll{border:1px solid #b48a3c;border-radius:6px;padding:6px 8px;background:linear-gradient(180deg,rgba(40,30,18,.06),rgba(40,30,18,.14))}
+.pgm-roll h3{margin:0 0 4px;font-size:14px;border:0;color:#5a3d12}
+.pgm-roll .tot{font-size:22px;font-weight:700}
+.pgm-roll .crit{color:#a46d00;font-weight:700}.pgm-roll .fail{color:#9b1c12;font-weight:700}
+.pgm-roll .row{display:flex;justify-content:space-between;gap:8px;border-top:1px dashed rgba(0,0,0,.15);padding-top:2px;margin-top:2px}
+.pgm-roll small{color:#555}

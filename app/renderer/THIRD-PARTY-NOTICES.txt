@@ -1,0 +1,8 @@
+Pocket Gamemaster uses these third-party works:
+
+- Game icons by Lorc, Delapouite and contributors (https://game-icons.net), CC BY 3.0.
+- Body outlines (broad and slender silhouettes) from react-native-body-highlighter by ELABBASSI Hicham,
+  MIT License. Full text: licenses/react-native-body-highlighter-MIT.txt
+- pdf.js by Mozilla, Apache License 2.0.
+- fflate by Arjun Barrett, MIT License.
+- Rules text from the System Reference Document 3.5, Open Game License 1.0a.

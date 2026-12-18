@@ -9,32 +9,7 @@ const B = PG.bridge || { status: async () => ({}), send: async () => 0, onMsg: (
 // what the DM's Foundry module can do: older modules (before 1.8) don't report a version and ignore the newer messages
 F.moduleVersion = () => String((F.status && F.status.module) || '');
 F.moduleAtLeast = (v) => { const a = F.moduleVersion().split('.').map(Number), b = String(v).split('.').map(Number); if (!a[0] && a.length < 2) return false; for (let i = 0; i < 3; i++) { if ((a[i] || 0) > (b[i] || 0)) return true; if ((a[i] || 0) < (b[i] || 0)) return false; } return true; };
-// Binding is scoped to the authenticated Foundry site/world/user and actor id.
-const bindings34=(()=>{try{return new Map(JSON.parse(localStorage.getItem('pgm_actor_bindings34')||'[]'));}catch(e){return new Map();}})();
-const key34=()=>{const s=F.status;return F.connected&&s.session34&&s.url&&s.world&&s.userId34&&s.actor34?.id?JSON.stringify([s.url,s.world,s.userId34,s.actor34.id]):'';};
-const regular34=c=>!!c&&(!c.sample||c.touched)&&!c.pgmSceneKey&&!c.pgmCompanionOwner;
-const persist34=(k,id)=>{bindings34.set(k,id);try{localStorage.setItem('pgm_actor_bindings34',JSON.stringify(Array.from(bindings34)));}catch(e){/* session still guarded */}};
-const selected34=()=>{const k=key34();if(!k)return '';if(bindings34.has(k))return bindings34.get(k);
- const a=F.status.actor34,name=String(a.name||'').trim().toLowerCase(),matches=(window.App?.allChars?.()||[]).filter(c=>regular34(c)&&String(c.name||'').trim().toLowerCase()===name);
- if(name&&matches.length===1){persist34(k,matches[0].id);return matches[0].id;}return '';};
-F.canSync34=(ch=window.App?.ch)=>regular34(ch)&&!!key34()&&selected34()===ch.id;
-const block34=()=>UI.toast({text:'This sheet is not linked to the Foundry actor',sub:'Open the linked character or choose Link this sheet. The roll stays local.',kind:'warn'});
-F.bindingHtml34=(ch)=>{if(!F.connected||ch?.pgmSceneKey||ch?.pgmCompanionOwner||F.status.isGM&&!F.status.actor34?.id)return '';
- const actor=F.status.actor34,ok=F.canSync34(ch),id=selected34(),local=window.App?.allChars?.().find(c=>c.id===id);
- return '<section class="s35-card"><h3>Foundry character link</h3><p>'+esc(actor?.name||'No assigned actor')+' · '+(ok?'This sheet is linked':local?'Sync paused — linked to '+esc(local.name):'Sync paused — choose your sheet')+'</p>'+(actor?.id&&regular34(ch)&&!ok?'<button type="button" class="btn sm" data-bind34>Link this sheet</button>':'')+(key34()&&ok?'<button type="button" class="btn sm" data-unbind34>Pause sync</button>':'')+'<p class="hint">If the GM changes the assigned Foundry actor, refresh the Foundry tab before using Pocket.</p></section>';};
-F.bind34=async(ch=window.App?.ch)=>{const k=key34(),session=F.status.session34;if(!k||!regular34(ch))return block34();
- if(!await UI.confirm('Link '+ch.name+'?', 'Use this Pocket sheet for '+F.status.actor34.name+' in '+F.status.world+'. Pocket HP and conditions will be sent to the assigned actor.','Link sheet',false)||key34()!==k||F.status.session34!==session||window.App?.ch?.id!==ch.id)return;
- persist34(k,ch.id);F.last={};F.condPending=null;F.condFailed32=false;F.syncNow(true);window.Calendar32?.applyRemote?.();window.App?.render();};
-document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-bind34],[data-unbind34]');if(!b)return;
- if(b.hasAttribute('data-bind34'))return F.bind34();
- const k=key34();if(k&&await UI.confirm('Pause character sync?','Rolls, HP and condition updates stay local until you link a sheet again.','Pause',false)&&key34()===k){persist34(k,'');F.last={};F.condPending=null;window.App?.render();}});
-F.send = (msg) => { if (!F.connected) return Promise.resolve(0);
- if(['hp','conditions','sheet','pgm-condition-request32'].includes(msg.type)||(!F.status.isGM&&msg.type==='roll')){
-   if(!F.canSync34())return Promise.resolve(0);
-   msg={...msg,session34:F.status.session34,actor34:F.status.actor34.id};
- }
- return B.send(msg);
-};
+F.send = (msg) => { if (!F.connected) return Promise.resolve(0); return B.send(msg); };
 // the DM sends something to every player (downtime, grants)
 const pendingAdmin=new Map();
 F.admin=(msg)=>new Promise(resolve=>{if(!F.connected||!F.status.isGM)return resolve({ok:false,error:'Connect as Foundry GM'});const id=E.uid('admin');const timer=setTimeout(()=>{pendingAdmin.delete(id);resolve({ok:false,error:'No server confirmation; check Foundry before retrying.'});},10000);pendingAdmin.set(id,r=>{clearTimeout(timer);resolve(r);});F.send({...msg,id}).then(n=>{if(!n){pendingAdmin.get(id)?.({ok:false,error:'No active GM link'});pendingAdmin.delete(id);}}).catch(e=>{pendingAdmin.get(id)?.({ok:false,error:String(e.message||e)});pendingAdmin.delete(id);});});
@@ -44,23 +19,20 @@ F.policy={alliedHp:true,alliedAc:false,alliedConditions:true,enemyInitiative:tru
 const seenGrant=new Set();
 
 /* ---------- status ---------- */
-let lastRound = 0;
 const setStatus = (s) => {
-  const was = F.connected,previous34=F.status?.session34;
-  F.status = s || {}; F.connected = !!(s && s.connected);if(previous34!==F.status.session34){F.last={};F.condPending=null;F.condFailed32=false;F.targetIds=[];F.targetScene='';F.target=null;F.map=null;F.combat=null;lastRound=0;}if(window.App?.settings){window.DM35?.setVisible(window.App.settings.dm);if(F.connected&&!F.status.isGM&&window.App.ch?.pgmSceneKey)window.App.leaveSceneChar();}
+  const was = F.connected;
+  F.status = s || {}; F.connected = !!(s && s.connected);if(window.App?.settings){window.DM35?.setVisible(window.App.settings.dm);if(F.connected&&!F.status.isGM&&window.App.ch?.pgmSceneKey)window.App.leaveSceneChar();}
   const dot = document.getElementById('fvttBtn'); if (dot) { dot.classList.toggle('on', F.connected); dot.title = F.connected ? 'Foundry: linked as ' + (s.user || '?') + ' in ' + (s.world || '?') : 'Foundry: not linked'; }
-  if (F.connected && (!was||previous34!==F.status.session34)) { UI.toast({ text: 'Foundry linked', sub: (s.world || '') + (s.user ? ' · as ' + s.user : '') + (s.isGM ? ' (DM)' : ''), kind: 'gold', icon: 'd20' }); F.syncNow(true); setTimeout(() => F.send({ type: 'map?' }), 400); F.send({ type: 'party?' }); }
-  if(!F.connected){if(window.Calendar32)window.Calendar32.remote=null;F.condPending=null;F.targetIds=[];F.targetScene='';F.target=null;F.map=null;}
+  if (F.connected && !was) { UI.toast({ text: 'Foundry linked', sub: (s.world || '') + (s.user ? ' · as ' + s.user : '') + (s.isGM ? ' (DM)' : ''), kind: 'gold', icon: 'd20' }); F.syncNow(true); setTimeout(() => F.send({ type: 'map?' }), 400); F.send({ type: 'party?' }); }
+  if(!F.connected){F.targetIds=[];F.targetScene='';F.target=null;F.map=null;}
   if (!F.connected && was) UI.toast({ text: 'Foundry link lost', sub: 'It reconnects by itself when Foundry is open.', kind: 'warn' });
-  if (['battle','glance','sheet','dm'].includes(UI.state.tab)) window.App && window.App.render && window.App.render();
+  if (UI.state.tab === 'battle' || UI.state.tab === 'dm') window.App && window.App.render && window.App.render();
 };
 B.onStatus(setStatus);
 B.status().then(setStatus).catch(() => {});
 
 /* ---------- rolls go to chat ---------- */
 F.sendRoll = (res, text) => {
-  if(F.connected&&!F.status.isGM&&!F.canSync34())return block34();
-  if(window.App?.ch?.pgmCompanionOwner)return; // local full companion sheets must never impersonate the assigned PC
   if(window.App?.ch?.pgmSceneKey){window.SceneNPC?.sendRoll(res,text);return;}
   const msg = { type: 'roll', label: res.label, text, secret: !!res.secret,sourceName:String(window.App?.ch?.name||'').slice(0,120) };
   if (res.kind === 'check') Object.assign(msg, { total: res.total, nat20: res.nat20, nat1: res.nat1, rows: [['d20', res.d20], ['Modifier', (res.mod >= 0 ? '+' : '') + res.mod]] });
@@ -78,8 +50,8 @@ F.sendRoll = (res, text) => {
   F.send(msg).then(n=>{if(msg.pgmEffect&&!n)UI.toast({text:'Effect not delivered',sub:'No active Foundry connector. Resolve manually.',kind:'warn'});}).catch(e=>UI.toast({text:'Foundry roll not delivered',sub:String(e.message||e),kind:'warn'}));
 };
 F.supportsEffects=()=>{const p=String(F.status?.module||'').split('.').map(Number);return p[0]>1||p[0]===1&&(p[1]>8||p[1]===8&&p[2]>=3);};
-F.selection=()=>{const sceneId=F.targetScene||F.map?.sceneId||'';if(!F.connected||(!F.status.isGM&&!F.canSync34())||!sceneId||F.map?.sceneId&&F.map.sceneId!==sceneId)return {sceneId:'',ids:[]};const ids=F.targetScene===sceneId?(F.targetIds||[]):(F.map?.tokens||[]).filter(t=>t.targeted).map(t=>t.id);return {sceneId,ids:[...new Set(ids)]};};
-F.requestEffect=async(res,kind,sel)=>{if(F.connected&&!F.status.isGM&&!F.canSync34())throw Error('Link this character to the Foundry actor first.');if(window.App?.ch?.pgmCompanionOwner)throw Error("Full companion sheet is local; use GM scene targeting manually.");if(!F.connected||!F.supportsEffects()||!sel?.ids?.length||sel.sceneId!==F.selection().sceneId)throw Error('No valid target selection or updated Foundry link.');if(res.pgmSubmitted)throw Error('This roll already has an effect request.');if(F.status.isGM&&window.SceneNPC?.applySelectedRoll){await window.SceneNPC.applySelectedRoll(res,kind,sel);UI.toast({text:'Targeted roll queued for GM review',kind:'info'});return;}const msg={type:'roll',sourceName:String(window.App?.ch?.name||'').slice(0,120),label:res.label,text:'Apply previously rolled '+kind+' (no reroll)',total:res.total,effectOnly:true,pgmEffect:{id:E.uid('effect'),sceneId:sel.sceneId,targetIds:sel.ids,kind,amount:Math.max(0,res.total),label:res.label}};res.pgmSubmitted=true;try{if(!await F.send(msg))throw Error('No active Foundry connector.');UI.toast({text:'Effect sent to connector',sub:'Await Foundry and DM review.',kind:'info'});}catch(e){UI.toast({text:'Delivery uncertain — check Foundry before retrying',sub:String(e.message||e),kind:'warn'});}};
+F.selection=()=>{const sceneId=F.targetScene||F.map?.sceneId||'';if(!F.connected||!sceneId||F.map?.sceneId&&F.map.sceneId!==sceneId)return {sceneId:'',ids:[]};const ids=F.targetScene===sceneId?(F.targetIds||[]):(F.map?.tokens||[]).filter(t=>t.targeted).map(t=>t.id);return {sceneId,ids:[...new Set(ids)]};};
+F.requestEffect=async(res,kind,sel)=>{if(!F.connected||!F.supportsEffects()||!sel?.ids?.length||sel.sceneId!==F.selection().sceneId)throw Error('No valid target selection or updated Foundry link.');if(res.pgmSubmitted)throw Error('This roll already has an effect request.');const msg={type:'roll',sourceName:String(window.App?.ch?.name||'').slice(0,120),label:res.label,text:'Apply previously rolled '+kind+' (no reroll)',total:res.total,effectOnly:true,pgmEffect:{id:E.uid('effect'),sceneId:sel.sceneId,targetIds:sel.ids,kind,amount:Math.max(0,res.total),label:res.label}};res.pgmSubmitted=true;try{if(!await F.send(msg))throw Error('No active Foundry connector.');UI.toast({text:'Effect sent to connector',sub:'Await Foundry and DM review.',kind:'info'});}catch(e){UI.toast({text:'Delivery uncertain — check Foundry before retrying',sub:String(e.message||e),kind:'warn'});}};
 
 
 /* ---------- keep Foundry's actor in step with the app ---------- */
@@ -95,38 +67,32 @@ F.summary = (ch) => {
 const num = (v) => Number(v) || 0;
 let syncT = null;
 F.syncNow = (force) => {
-  const ch = window.App && window.App.ch; if (!F.connected || !window.App?.V || !F.canSync34(ch)) return;
+  const ch = window.App && window.App.ch; if (!ch || !F.connected || ch.pgmSceneKey) return;
   const hp = E.healthPool(ch); const V = window.App.V;
   const msgHp = { type: 'hp', cur: hp ? num(hp.cur) : 0, max: hp ? V.pools[hp.id].max : 0, temp: hp ? num(hp.temp) : 0, nonlethal: ch.d35 ? num(ch.d35.hp.nonlethal) : 0 };
   const key = JSON.stringify(msgHp);
   if (force || key !== F.last.hp) { F.last.hp = key; F.send(msgHp); }
   const conds = condIds(ch).sort(); const ck = conds.join(',');
-  const clear=(ch.combat.pgmConditionClear32||[]).filter(x=>!conds.includes(x));
-  if (force || ck !== F.last.conds || F.last.condChar!==ch.id || (clear.length&&!F.condPending&&!F.condFailed32)) { const prev=F.last.condChar===ch.id?String(F.last.conds||'').split(',').filter(Boolean):[];F.last.conds=ck;F.last.condChar=ch.id;const seq=E.uid('cond');if(F.moduleAtLeast('1.8.8'))F.condPending={seq,character:ch.id,until:Date.now()+10000,clear};F.condFailed32=false;F.send({ type: 'conditions', on: conds, remove:[...new Set([...prev,...clear])].filter(x=>!conds.includes(x)),seq }); }
+  if (force || ck !== F.last.conds) { F.last.conds = ck; F.send({ type: 'conditions', on: conds }); }
   if(F.status.isGM)return;const all=F.summary(ch);const sum=Object.fromEntries(['name','img','hp','max','temp','ac','conditions','level'].map(k=>[k,all[k]])); const sk = JSON.stringify(sum);
   if (force || sk !== F.last.sheet) { F.last.sheet = sk; F.send({ type: 'sheet', summary: sum }); }
 };
 F.afterChange = () => { clearTimeout(syncT); syncT = setTimeout(() => F.syncNow(false), 350); };
 
 /* ---------- messages from Foundry ---------- */
+let lastRound = 0;
 const handleMsg = (m) => {
   const App = window.App, ch = App && App.ch; if(!m)return;
-  if(m.session34&&m.session34!==F.status.session34)return;
-  if(!F.status.isGM&&['actor-hp','statuses','incoming','combat','gm'].includes(m.type)&&!F.canSync34(ch)){if(m.type==='gm')UI.toast({text:'DM delivery not applied',sub:'Open the linked character and ask the GM to resend.',kind:'warn'});return;}
-  if(F.status.isGM&&['actor-hp','statuses','incoming'].includes(m.type)&&!F.canSync34(ch))return;
   if(m.type==='pgm-admin-result'){const cb=pendingAdmin.get(m.id);pendingAdmin.delete(m.id);cb?.(m);return;}
   if(m.type==='pgm-policy'){F.policy={...F.policy,...m.policy};if(m.house&&App?.settings&&JSON.stringify(App.settings.houseRules)!==JSON.stringify(m.house)){App.settings.houseRules=m.house;PG.settings.set({houseRules:m.house});if(ch&&!ch.pgmSceneKey)App.edit(c=>applyHouse(c,m.house));}if(ch)App.render();return;}
-  if(m.type==='pgm-calendar32'){window.Calendar32?.receive(m);return;}
-  if(m.type==='pgm-condition-request32'){window.Condition32?.receive(m);return;}
-  if(m.type==='pgm-condition-ack32'){if(F.condPending?.seq===m.seq){const pending=F.condPending;F.condPending=null;F.condFailed32=m.ok===false;if(m.ok!==false&&ch?.id===pending.character&&pending.clear?.length){ch.combat.pgmConditionClear32=(ch.combat.pgmConditionClear32||[]).filter(x=>!pending.clear.includes(x));App.saveChar(ch);}if(m.ok===false)UI.toast({text:'Foundry condition update not confirmed',sub:m.error||'',kind:'warn'});}return;}
   if (!ch) return;
-  if(ch.pgmCompanionOwner&&['combat','actor-hp','statuses','incoming','gm'].includes(m.type))return;
   if(ch.pgmSceneKey&&['combat','actor-hp','gm','share'].includes(m.type)){if(m.type==='combat')F.combat=m;return;}
   if (m.type === 'combat') {
     F.combat = m;
     if (m.ended || !m.active) { if (ch.combat && ch.combat.inCombat) App.act('End fight', (ev) => E.endEncounter(ch, ev)); lastRound = 0; return; }
     if (m.started && !(ch.combat && ch.combat.inCombat)) { App.act('Start fight', (ev) => E.startEncounter(ch, ev)); lastRound = m.round || 1; }
-    else if (m.started && m.round > lastRound && lastRound) { App.act('Round ' + m.round, (ev) => E.nextRound(ch, ev)); lastRound = m.round; }
+    else if (m.started && m.round > lastRound && lastRound) { const steps = Math.min(20, m.round - lastRound); App.act('Round ' + m.round + (steps > 1 ? ' (caught up ' + steps + ' rounds)' : ''), (ev) => { for (let i = 0; i < steps; i++) E.nextRound(ch, ev); }); lastRound = m.round; }
+    else if (m.started && lastRound && m.round < lastRound) lastRound = m.round; // the DM went back a round: follow without undoing anything
     else if (!lastRound) lastRound = m.round || 1;
     if (m.mine) gmReact('turn');
     if (UI.state.tab === 'battle') App.render();
@@ -143,12 +109,12 @@ const handleMsg = (m) => {
     return;
   }
   if (m.type === 'event') return gmReact(m.kind, m.who);
-  if (m.type === 'map') { F.map = { sceneId: m.sceneId || '', sceneName: m.sceneName || '', gm: !!m.gm, tokens: Array.isArray(m.tokens) ? m.tokens : [] }; if (['sheet','dm','battle','glance'].includes(UI.state.tab)) App.render(); window.MapList?.refreshTargetPicker?.();return; }
+  if (m.type === 'map') { F.map = { sceneId: m.sceneId || '', sceneName: m.sceneName || '', gm: !!m.gm, tokens: Array.isArray(m.tokens) ? m.tokens : [] }; if (['sheet','dm','battle'].includes(UI.state.tab)) App.render(); window.MapList?.refreshTargetPicker?.();return; }
   if (m.type === 'statuses') { if (window.MapList) window.MapList.statuses(m.list || []); return; }
   if (m.type === 'incoming') { if (window.MapList) window.MapList.incoming(m); return; }
-  if (m.type === 'party') { F.party = m.members || []; if (['battle','glance','dm'].includes(UI.state.tab)) App.render(); return; }
+  if (m.type === 'party') { F.party = m.members || []; if (UI.state.tab === 'battle' || UI.state.tab === 'dm') App.render(); return; }
   if (m.type === 'target') { F.targetScene=m.sceneId||'';F.targetIds=Array.isArray(m.targetIds)?m.targetIds:(m.tokenId?[m.tokenId]:[]);if(F.map?.sceneId===F.targetScene)for(const t of F.map.tokens)t.targeted=F.targetIds.includes(t.id);const old=F.target;F.target = m.name ? { name: m.name, tokenId:m.tokenId||null, sceneId:m.sceneId||null, elevation: Number(m.elevation) || 0, statuses: m.statuses || [],health:m.health||'' } : null; if (F.target&&(old?.tokenId!==F.target.tokenId||old?.health!==F.target.health||old?.name!==F.target.name)) UI.toast({ text: 'Targeting ' + F.target.name, sub: [F.target.health,'Roll an attack or cast a spell directly from your sheet.'].filter(Boolean).join(' · '), kind: 'fade', icon: 'targeted' }); window.MapList?.refreshTargetPicker?.();return; }
-  if(m.type==='gm'){if(m.verified!==true||!m.commandId||seenGrant.has(m.commandId)||F.status.isGM)return;seenGrant.add(m.commandId);const pl=m.payload||{},id=ch.id;if(pl.condition32){window.Condition32?.applyGrant(pl.condition32);return;}if(pl.secretCheck&&Object.keys(pl).length===1){onGrant(pl,m.from||'Your DM');return;}if(pl.adjust&&pl.adjust.character!==ch.name)return UI.toast({text:'DM adjustment not applied',sub:'Open '+pl.adjust.character+' and ask the DM to resend.',kind:'warn'});UI.confirm('Reward / update from '+(m.from||'DM'),'Apply this public campaign delivery to '+ch.name+'? Check you have the correct character open. '+(pl.adjust?pl.adjust.ability.toUpperCase()+' base score → '+pl.adjust.score+'. ':'')+(pl.note||''),'Accept',false).then(ok=>{if(!ok||App.ch?.id!==id)return;if(pl.downtime&&window.Extras35)return window.Extras35.advance(Number(pl.downtime.days)||1,!!pl.downtime.travel,m.from||'Your DM');onGrant(pl,m.from||'Your DM');});return;}
+  if(m.type==='gm'){if(m.verified!==true||!m.commandId||seenGrant.has(m.commandId)||F.status.isGM)return;seenGrant.add(m.commandId);const pl=m.payload||{},id=ch.id;if(pl.secretCheck&&Object.keys(pl).length===1){onGrant(pl,m.from||'Your DM');return;}if(pl.adjust&&pl.adjust.character!==ch.name)return UI.toast({text:'DM adjustment not applied',sub:'Open '+pl.adjust.character+' and ask the DM to resend.',kind:'warn'});UI.confirm('Reward / update from '+(m.from||'DM'),'Apply this public campaign delivery to '+ch.name+'? Check you have the correct character open. '+(pl.adjust?pl.adjust.ability.toUpperCase()+' base score → '+pl.adjust.score+'. ':'')+(pl.note||''),'Accept',false).then(ok=>{if(!ok||App.ch?.id!==id)return;if(pl.downtime&&window.Extras35)return window.Extras35.advance(Number(pl.downtime.days)||1,!!pl.downtime.travel,m.from||'Your DM');onGrant(pl,m.from||'Your DM');});return;}
   if (m.type === 'from-player') { if (window.DM35) window.DM35.fromPlayer(m); return; }
   if(m.type==='share'){if(!F.policy.playerSharing)return;const p=m.payload||{};if(p.homebrew?.entry?.name)UI.confirm('Unverified homebrew share','Import '+p.homebrew.entry.name+'? Only accept content you recognize and have approved.','Import',false).then(ok=>{if(ok)onShare(p,m.from||'Someone');});return;}
   if (m.type === 'update-available') return offerUpdate(m);

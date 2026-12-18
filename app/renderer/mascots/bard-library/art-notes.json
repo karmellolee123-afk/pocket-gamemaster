@@ -1,0 +1,28 @@
+{
+  "sequences": {
+    "idle": 12,
+    "idle-alt": 12,
+    "curious": 6,
+    "walk": 4,
+    "wave": 4,
+    "yawn": 4,
+    "read": 8,
+    "flute-magic": 6,
+    "melody": 8,
+    "dance": 6,
+    "cheer": 6,
+    "greet": 6
+  },
+  "transformationFrames": 6,
+  "scholarPoses": 2,
+  "canvas": [
+    400,
+    440
+  ],
+  "libraryCanvas": [
+    520,
+    520
+  ],
+  "palette": "navy hair and tail; lavender-pink skin; amber eyes; brown ram horns; cream/navy/gold outfit",
+  "note": "Legacy uncommon interactions retained until matching new art exists."
+}

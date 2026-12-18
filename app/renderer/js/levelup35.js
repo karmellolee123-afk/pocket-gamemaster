@@ -134,16 +134,16 @@ LU.open = async () => {
       D.sync(c);
     });
     const needChoice = picked.filter((id) => (window.FX35.FEATS[id] && (window.FX35.FEATS[id]('') || {}).needsChoice));
-    UI.toast({ text: 'Level ' + p.next + '!', kind: 'gold', icon: 'upgrade', sub: needChoice.length ? 'Use the choice buttons in Arts → Feats & abilities for ' + needChoice.map((id) => window.SRD.get('feats', id).name).join(', ') + ' on the Sheet.' : 'Everything has been added up.' });
+    UI.toast({ text: 'Level ' + p.next + '!', kind: 'gold', icon: 'upgrade', sub: needChoice.length ? 'Set the weapon, skill or school for ' + needChoice.map((id) => window.SRD.get('feats', id).name).join(', ') + ' on the Sheet.' : 'Everything has been added up.' });
     if (window.Chibi && window.Chibi.react) try { window.Chibi.react('levelup'); } catch (e2) { /* fine */ }
   };
 };
 function featList(ch, V, st) {
   const q = String(st.q || '').toLowerCase();
   const have = new Set(ch.features.filter((f) => f.origin && f.origin.type === 'feat').map((f) => f.origin.id));
-  const list = window.SRD.list('feats').filter((f) => !window.SRD.optionalOff(f) && (!q || q.split(/[\s,\-]+/).filter(Boolean).every(w=>[f.name,f.id,f.sourceBook,...(f.types||[])].join(' ').toLowerCase().includes(w))) && (!have.has(f.id) || window.FX35.FEATS[f.id] && (window.FX35.FEATS[f.id]('') || {}).multi));
+  const list = window.SRD.list('feats').filter((f) => (!q || f.name.toLowerCase().includes(q) || (f.types || []).join(' ').toLowerCase().includes(q)) && (!have.has(f.id) || window.FX35.FEATS[f.id] && (window.FX35.FEATS[f.id]('') || {}).multi));
   const scored = list.map((f) => ({ f, s: window.Sheet35.featStatus(ch, V, f) })).sort((a, b) => (st.feats.includes(b.f.id) - st.feats.includes(a.f.id)) || (b.s.ok - a.s.ok) || a.f.name.localeCompare(b.f.name)).slice(0, 160);
-  return scored.map(({ f, s }) => '<button type="button" class="pk-i' + (s.ok ? '' : ' locked') + (st.feats.includes(f.id) ? ' on' : '') + '" data-lu="feat" data-v="' + esc(f.id) + '" data-tip="text:' + esc((f.benefit || f.text || '').slice(0, 300)) + '"><b>' + (s.ok ? '' : icon('padlock') + ' ') + esc(f.name) + (st.story[f.id] ? ' <span class="badge">story</span>' : '') + '</b><small>' + esc([...(f.types||[]),f.sourceBook,window.Rules33.status(f)].filter(Boolean).join(' · ')) + '</small>' + (s.ok ? (f.prereq ? '<small>Needs ' + esc(f.prereq) + ' ✓</small>' : '') : '<small class="miss">Needs ' + esc(s.missing.join(', ')) + '</small>') + '</button>').join('') || '<p class="hint">No feats match.</p>';
+  return scored.map(({ f, s }) => '<button type="button" class="pk-i' + (s.ok ? '' : ' locked') + (st.feats.includes(f.id) ? ' on' : '') + '" data-lu="feat" data-v="' + esc(f.id) + '" data-tip="text:' + esc((f.benefit || f.text || '').slice(0, 300)) + '"><b>' + (s.ok ? '' : icon('padlock') + ' ') + esc(f.name) + (st.story[f.id] ? ' <span class="badge">story</span>' : '') + '</b><small>' + esc((f.types || []).join(', ')) + '</small>' + (s.ok ? (f.prereq ? '<small>Needs ' + esc(f.prereq) + ' ✓</small>' : '') : '<small class="miss">Needs ' + esc(s.missing.join(', ')) + '</small>') + '</button>').join('') || '<p class="hint">No feats match.</p>';
 }
 // 3.5: the cost of a rank follows the class you gain the level in; the max ranks follow any of your classes
 function advClassSkill(s, A, Bc) { return [A, Bc].some((x) => x && (x.def.classSkills || []).some((n) => { const nm = String(n).toLowerCase(); return nm === String(s.label).toLowerCase() || (!s.sub && nm.startsWith(String(s.name).toLowerCase())) || (/knowledge \(all/.test(nm) && /^knowledge/i.test(s.name)); })); }

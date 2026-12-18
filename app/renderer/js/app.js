@@ -12,13 +12,12 @@ let undoStack = [], redoGuard = false, sceneReturnId = null;
 App.roster = () => [...chars.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).map((c) => ({ id: c.id, name: c.name, subtitle: c.subtitle, portrait: c.portrait }));
 App.storageNote = () => (PG.desktop ? 'Saved on this computer in Documents › Pocket Gamemaster › Characters. Every save keeps a backup of the one before.' : 'Saved in this browser. Use Export from the Sheet tab to back up or move a character.');
 App.openChar = (id) => {
-  const c = chars.get(id); if (!c||deleting34.has(id)) return;
+  const c = chars.get(id); if (!c) return;
   App.ch = c; undoStack = []; sceneReturnId = null;
   E.normalize(c); migrate(c); E.settle(c, []);
   UI.state.seenEff = new Set(c.features.filter((f) => f.on).map((f) => f.id)); UI.state.bars = {}; UI.state.portrait = null;
   PG.settings.set({ last: id });
   UI.applyTheme(c); App.render();
-  setTimeout(()=>{if(App.ch?.id===id){window.Calendar32?.applyRemote();window.Foundry?.syncNow?.(false);}},0);
 };
 App.openSceneChar = (c) => {
   if (!c?.pgmSceneKey || !App.settings.dm || !window.Foundry?.status?.isGM) return;
@@ -56,37 +55,12 @@ App.newCharacter35 = (o) => {
   UI.toast({ text: c.name + ' created', kind: 'gold', icon: 'crown', sub: 'Add feats, skills and gear on the Sheet. Everything adds up by itself.' });
 };
 App.duplicateChar = (id) => { const c = E.clone(chars.get(id)); c.id = E.uid('c'); c.name += ' (copy)'; c.sample = false; c.createdAt = c.updatedAt = Date.now(); App.addChar(c); };
-const deleting34=new Set();
 App.deleteChar = async (id) => {
-  const c=chars.get(id); if(!c||deleting34.has(id))return false;
-  const linked=!!c.pgmCompanionOwner||!!c.d35?.companions?.some(x=>x.fullSheetId);
-  const desc=(PG.desktop?'The current file and backup move to Characters > Trash. Use Restore deleted character to recover it.':'This removes the local character. Export it before deleting.')+(linked?' Linked companion records remain intact for recovery; no other sheet is deleted.':'')+' No Foundry actor will be deleted.';
-  if(!await UI.confirm('Delete '+c.name+'?',desc,'Move to Trash',true)||chars.get(id)!==c||deleting34.has(id))return false;
-  deleting34.add(id); pending.delete(id); failedSaves.delete(id);
-  try{
-    while(flushing)await new Promise(resolve=>setTimeout(resolve,20));
-    if(!c.sample||c.touched){if(await PG.store.save(id,JSON.stringify(c))!==true)throw Error('Latest save was not confirmed.');}
-    if(await PG.store.remove(id)!==true)throw Error('Trash operation was not confirmed.');
-    chars.delete(id);
-    if(App.ch?.id===id){const next=App.roster()[0];if(next)App.openChar(next.id);else{App.ch=null;await boot(true);}}else App.render();
-    UI.toast({text:c.name+' removed',sub:PG.desktop?'Recover from Characters > Trash.':'Removed locally.',kind:'gold'});
-    return true;
-  }catch(e){if(chars.has(id))failedSaves.set(id,c);UI.toast({text:'Character was not removed',sub:String(e?.message||e),kind:'bad',sticky:true});return false;}
-  finally{deleting34.delete(id);setDot(failedSaves.size?'error':pending.size?'dirty':'saved');}
-};
-App.restoreDeleted34=async()=>{
-  try{
-    const src=await PG.files.openText({kind:'json'});if(!src)return false;
-    const c=JSON.parse(src.text);
-    if(!c||typeof c.name!=='string'||typeof c.id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(c.id)||!Array.isArray(c.stats)||!Array.isArray(c.pools)||!Array.isArray(c.features))throw Error('Choose a Pocket character JSON file.');
-    if(chars.has(c.id))throw Error('This character is already in your roster. Use Import for a separate copy.');
-    if(!await UI.confirm('Restore '+c.name+'?','Restore this character with its original ID and links. The source file stays in Trash.','Restore',false))return false;
-    if(chars.has(c.id))throw Error('This character is already present.');
-    c.sample=false;c.touched=true;delete c.pgmSceneKey;E.normalize(c);
-    if(await PG.store.save(c.id,JSON.stringify(c))!==true)throw Error('Restored save was not confirmed.');
-    App.registerRecovered([c]);App.openChar(c.id);
-    UI.toast({text:c.name+' restored',kind:'gold'});return true;
-  }catch(e){UI.toast({text:'Could not restore character',sub:String(e?.message||e),kind:'bad',sticky:true});return false;}
+  const c = chars.get(id); if (!c) return;
+  if (!(await UI.confirm('Delete ' + c.name + '?', PG.desktop ? 'The file moves to the Trash folder inside Documents › Pocket Gamemaster › Characters, so you can still get it back.' : 'This removes the character from this browser. Export it first if you might want it back.', 'Delete', true))) return;
+  chars.delete(id); pending.delete(id); failedSaves.delete(id); try { await PG.store.remove(id); } catch (e) { /* ignore */ }
+  const next = App.roster()[0];
+  if (next) App.openChar(next.id); else { App.ch = null; boot(true); }
 };
 // every character on this computer, for tools that update them all (homebrew revisions)
 App.allChars = () => [...chars.values()];
@@ -97,7 +71,7 @@ App.themeAll = (theme) => { for (const c of chars.values()) { c.theme = E.clone(
 /* ---------- saving ---------- */
 const pending = new Map(), failedSaves = new Map(); let flushing = false;
 App.saveChar = (c) => {
-  if (!c||deleting34.has(c.id)) return;
+  if (!c) return;
   if(c.pgmSceneKey){try{window.SceneNPC.save(c);}catch(e){UI.toast({text:'NPC sheet could not be saved',sub:e.message,kind:'bad',sticky:true});}return;}
   if (c.sample && !c.touched) return;
   c.updatedAt = Date.now();
@@ -135,7 +109,6 @@ App.saveSettings = () => { PG.settings.set({ motion: App.settings.motion !== fal
 /* ---------- actions, edits, undo ---------- */
 function pushUndo() { if (!App.ch) return; const c = E.clone(App.ch); delete c.log; undoStack.push(JSON.stringify(c)); if (undoStack.length > 80) undoStack.shift(); }
 App.canUndo = () => undoStack.length > 0;
-App.clearUndo=()=>{undoStack=[];};
 App.undo = () => {
   if (!undoStack.length || !App.ch) return;
   const prev = JSON.parse(undoStack.pop());
@@ -149,7 +122,7 @@ App.undo = () => {
 App.render = (opts) => { if (!App.ch) return;if(UI.state.tab==='dm'&&(!App.settings.dm||window.Foundry?.dmAllowed?.()===false)){UI.state.tab='battle';} if(App.ch.pgmSceneKey&&UI.state.tab==='dm'){App.leaveSceneChar();return;} App.V = E.compute(App.ch); UI.render(opts);
   let back=document.getElementById('pgmNpcBack');if(!back){back=document.createElement('button');back.id='pgmNpcBack';back.className='btn sm';back.textContent='← Encounter';back.onclick=App.leaveSceneChar;document.querySelector('.topbar')?.appendChild(back);}back.hidden=!App.ch.pgmSceneKey;back.style.display=App.ch.pgmSceneKey?'':'none'; };
 App.act = (label, fn) => {
-  const ch = App.ch; if (!ch||deleting34.has(ch.id)) return;
+  const ch = App.ch; if (!ch) return;
   pushUndo();
   const ev = [], before = window.Triggers35 ? window.Triggers35.snap(ch, App.V) : null;
   try { fn(ev, ch); } catch (e) { console.error(e); ev.push({ type: 'toast', text: 'Something went wrong', sub: String(e.message || e), kind: 'bad' }); }
@@ -162,7 +135,7 @@ App.act = (label, fn) => {
   if (before) window.Triggers35.after(ch, before, ev);
 };
 App.edit = (fn, opts = {}) => {
-  const ch = App.ch; if (!ch||deleting34.has(ch.id)) return;
+  const ch = App.ch; if (!ch) return;
   if (opts.undo !== false) pushUndo();
   try { fn(ch); } catch (e) { console.error(e); UI.toast({ text: 'Could not save that', sub: String(e.message || e), kind: 'bad' }); }
   E.normalize(ch); sync35(ch); const ev = []; E.settle(ch, ev);
@@ -608,8 +581,8 @@ async function onClick(e) {
     case 'sec-up': App.edit(() => { const i = ch.sections.indexOf(id); if (i > 0) { ch.sections.splice(i, 1); ch.sections.splice(i - 1, 0, id); } }); break;
     case 'note-add': App.edit(() => ch.notes.push({ id: E.uid('n'), title: 'New note', text: '' })); break;
     case 'note-rm': if (await UI.confirm('Delete this note?', 'Its text will be gone.', 'Delete', true)) App.edit(() => { ch.notes = ch.notes.filter((n) => n.id !== id); }); break;
-    case 'reset-combat': {if(await UI.confirm('Reset local combat tracking?','End the local round tracker, clear spent actions and readied actions. HP, conditions, daily resources and active effects stay unchanged. Foundry combat is managed separately.','Reset',true)&&App.ch?.id===ch.id)App.act('Reset local combat tracking',ev=>{Object.assign(ch.combat,{inCombat:false,round:0,used:{},adj:{},carry:{},ready:null,delayed:false});E.log(ch,'Local combat tracking reset','round');});break;}
-    case 'clear-log': if(await UI.confirm('Clear combat log?','Remove this character’s log entries. Character stats and campaign journal are unchanged.','Clear log',true)&&App.ch?.id===ch.id)App.edit(()=>{ch.log=[];});break;
+    case 'reset-combat': App.act('Reset combat', (ev) => { for (const f of ch.features) { if (f.on) E.deactivate(ch, f.id, ev, 'reset'); f.cdLeft = 0; } ch.combat = { inCombat: false, round: 0, encounter: ch.combat.encounter, used: {}, minions: [] }; }); break;
+    case 'clear-log': App.edit(() => { ch.log = []; }); break;
     case 'export': App.exportChar(); break;
     case 'del-char': App.deleteChar(ch.id); break;
     case 'ab-view': App.edit(() => { ch.ui.abView = id; }, { undo: false }); break;

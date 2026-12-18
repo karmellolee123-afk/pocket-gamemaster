@@ -22,7 +22,9 @@
     const cache = {}; let out = '';
     for (const p of pins) {
       if (!(p.route in cache)) { const t = document.createElement('template'); t.innerHTML = viewHtml(ch, V, p.route); cache[p.route] = t.content; }
-      const box = [...cache[p.route].querySelectorAll(BOX)].find((el) => { const hd = el.querySelector('h3, h2, h4'); return hd && slug(hd.textContent) === p.key; });
+      const SBX = window.SheetBoxes, all = [...cache[p.route].querySelectorAll('section, ' + BOX)].filter((el) => (SBX ? SBX.isBox(el) : el.matches(BOX)));
+      // stable key first; older pins saved with the full title still match
+      const box = all.find((el) => SBX && SBX.keyOf(el) === p.key) || all.find((el) => { const hd = el.querySelector('h3, h2, h4'); return hd && slug(hd.textContent) === p.key; });
       if (!box) continue;
       box.classList.add('gl-pinned'); box.dataset.pinRoute = p.route; box.dataset.pinKey = p.key;
       box.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
@@ -49,22 +51,25 @@
     // usable first; the rest greyed out with the reason (not enough RP, needs Bankai, cooldown…)
     const why = (a) => { const fv = a.fid && V.feats ? V.feats[a.fid] : null; return fv && fv.ok === false && fv.why && fv.why !== 'Click to end' ? fv.why : ''; };
     const atks = (ch.attacks || []).filter((a) => V.attacks[a.id]).map((a) => ({ a, w: why(a) })).sort((x, y) => (x.w ? 1 : 0) - (y.w ? 1 : 0)).slice(0, 10);
-    const ready = '<section class="s35-card gl-box gl-col gl-ready"><h3>Ready to use</h3>' + (atks.length ? atks.map(({ a, w }) => { const av = V.attacks[a.id]; return '<button type="button" class="gl-atk' + (w ? ' off' : '') + '" data-gl-atk="' + esc(a.id) + '" title="' + esc(w ? 'Can’t use right now: ' + w : 'Click to roll') + '"><span class="gl-ic">' + UI.icon(a.icon || 'broadsword') + '</span><span class="gl-atk-b"><b>' + esc(a.name) + '</b><small>' + (w ? '<em>' + esc(w) + '</em>' : esc((av.hits || []).map(sgn).join(' / ')) + ' · ' + esc(av.text || '')) + '</small></span></button>'; }).join('') : '<p class="gl-none">No attacks yet.</p>') + '</section>';
+    const ready = '<section class="s35-card gl-box gl-col gl-ready"><h3>Ready to use</h3>' + (atks.length ? atks.map(({ a, w }) => { const av = V.attacks[a.id]; return '<button type="button" class="gl-atk' + (w ? ' off' : '') + '" data-gl-atk="' + esc(a.id) + '" title="' + esc(w ? 'Can’t use right now: ' + w : 'Click to roll · right-click to see where the numbers come from') + '"><span class="gl-ic">' + UI.icon(a.icon || 'broadsword') + '</span><span class="gl-atk-b"><b>' + esc(a.name) + '</b><small>' + (w ? '<em>' + esc(w) + '</em>' : esc((av.hits || []).map(sgn).join(' / ')) + ' · ' + esc(av.text || '')) + '</small></span></button>'; }).join('') : '<p class="gl-none">No attacks yet.</p>') + '</section>';
     // right now
     const fx = ch.features.filter((f) => f.on && f.kind !== 'condition' && f.mode === 'toggle');
     const cond = ch.features.filter((f) => f.on && f.kind === 'condition');
     const now = '<section class="s35-card gl-box gl-col"><h3>Right now</h3>' +
       (fx.length ? fx.map((f) => '<div class="gl-fx"><span class="gl-ic">' + UI.icon(f.icon || 'magic-swirl') + '</span><b>' + esc(f.name) + '</b>' + (typeof f.left === 'number' ? '<small>' + esc(E.fmtRounds ? E.fmtRounds(f.left) : f.left + ' rd') + '</small>' : '') + '</div>').join('') : '<p class="gl-none">Nothing active.</p>') +
-      (cond.length ? '<div class="gl-conds">' + cond.map((f) => '<span>' + esc(f.name) + '</span>').join('') + '</div>' : '') + '</section>';
-    const map = window.MapList ? window.MapList.html() : '';
-    h += ready + now + map + (window.Condition32?.sheet(ch)||'')+(window.Foundry?.bindingHtml34?.(ch)||'') +
-      (ch.d35?'<section class="s35-card gl-box"><h3>Combat tools</h3><div class="chips"><button type="button" class="btn sm" data-ws="combat-tools">Combat &amp; rules tools</button><button type="button" class="btn sm" data-tools34="target">Select targets</button><button type="button" class="btn sm" data-a="reset-combat">Reset combat</button><button type="button" class="btn sm" data-tools34="log">Combat log</button></div></section>':'')+pinned(ch,V)+'</div>';
+      (cond.length ? '<div class="gl-conds">' + cond.map((f) => '<span>' + esc(f.name) + '</span>').join('') + '</div>' : '') +
+      // sliders for abilities with a chosen amount, like Power Attack
+      (() => { const op = UI.Layout && UI.Layout.panels && UI.Layout.panels.options; try { return op && op.show(ch, V) ? '<div class="gl-params">' + op.render(ch, V) + '</div>' : ''; } catch (e) { return ''; } })() + '</section>';
+    const FF = window.Foundry || {};
+    let map = window.MapList ? window.MapList.html() : '';
+    if (!map && FF.connected) map = '<section class="s35-card ml-card" data-ip="map"><h3>' + UI.icon('crossed-swords') + 'On the map / Select targets</h3><p class="hint">' + (FF.moduleAtLeast && FF.moduleAtLeast('1.7.0') ? 'Waiting for the scene. Open the combat scene in Foundry and the creatures on it appear here.' : 'Your DM’s Foundry module is older; ask them to update it to see who’s on the map here.') + '</p></section>';
+    h += ready + now + map + pinned(ch, V) + '</div>';
     h += '<p class="gl-hint"><kbd>Esc</kbd> opens the full menu: Sheet, abilities, gear, journal and settings.</p></div>';
     return h;
   };
+  // right-click: where every number comes from
+  document.addEventListener('contextmenu', (e) => { const b = e.target.closest && e.target.closest('[data-gl-atk]'); if (!b || !UI.attackPreview) return; e.preventDefault(); UI.attackPreview(b.dataset.glAtk); });
   document.addEventListener('click', (e) => {
-    const t=e.target.closest?.('[data-tools34]');
-    if(t){if(t.getAttribute('data-tools34')==='target'){if(window.Foundry?.connected)window.MapList?.openTargetPicker?.();else window.Extras35?.target?.();}else if(t.getAttribute('data-tools34')==='log'){const ch=App().ch;if(!ch)return;const m=UI.modal({title:'Combat log',body:UI.Layout.panels.log.render(ch,App().V),footer:'<button class="btn sm danger" id="logClear34">Clear log</button><button class="btn primary" data-close>Done</button>'});m.querySelector('#logClear34').onclick=async()=>{UI.closeModal();if(await UI.confirm('Clear combat log?','Remove only the current character log entries.','Clear',true)&&App().ch?.id===ch.id)App().edit(c=>{c.log=[];});};}return;}
     const b = e.target.closest && e.target.closest('[data-gl-atk]'); if (!b) return;
     e.preventDefault(); const ch = App().ch; if (!ch) return;
     if (ch.d35 && window.Dice) window.Dice.attack(ch, App().V, b.dataset.glAtk); else if (UI.rollCard) UI.rollCard(b.dataset.glAtk, b);

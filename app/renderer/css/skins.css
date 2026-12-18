@@ -1,0 +1,175 @@
+/* Skins: each one is an original take on a game genre's look. Tokens first, then a few signature touches. */
+
+/* 1. Gilded Tavern: CRPG leather and antique gold (the defaults in app.css) */
+.skin-gilded{}
+
+/* 2. Ash & Ember: soulslike stone, hairline gold, drifting embers */
+.skin-ashen{--bg:#0a0a09;--bg2:#1a1712;--panel:#151411;--panel2:#0f0e0c;--line:#4d4436;--line2:rgba(199,167,108,.17);--gold:#c7a76c;--gold2:#e9d6a8;--accent2:#e08a4c;--ink:#e7e0d0;--ink2:#b5aa92;--ink3:#7f7666;--hp:#7d1913;--hp2:#c1392d;--slot:#0c0b0a;--slot2:#1d1b17;--tip:rgba(13,12,10,.96);--tip-ink:#e7e0d0;--tip-line:#8c7a55;
+  --font-head:"Cormorant Garamond",Georgia,serif;--font-body:"EB Garamond",Georgia,serif;--font-num:"Cormorant Garamond",Georgia,serif;--radius:2px;--radius-sm:2px;--glow:0 0 16px rgba(224,138,76,.22);
+  --panel-bg:linear-gradient(180deg,rgba(24,22,18,.84),rgba(11,10,9,.9));--panel-shadow:0 0 0 1px rgba(0,0,0,.65),0 14px 34px rgba(0,0,0,.5);--btn-bg:linear-gradient(180deg,#1e1c18,#100f0d);--btn-line:#5b5141;--btn-ink:#e9d6a8;--texture:none}
+.skin-ashen .panel{border-color:rgba(199,167,108,.32)}
+.skin-ashen .panel::before,.skin-ashen .panel::after{width:40%;height:1px;transform:none;top:-1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);left:30%;right:auto}
+.skin-ashen .panel::after{display:none}
+.skin-ashen .panel h2,.skin-ashen .tabs button{font-weight:600;letter-spacing:.08em}
+.skin-ashen .panel h2{font-size:19px}
+.skin-ashen .bar{height:.95em;border-radius:1px;border-color:#000;box-shadow:0 0 0 1px rgba(199,167,108,.35)}
+.skin-ashen .bar .fill{background:linear-gradient(180deg,#b6372b,#701610)}
+.skin-ashen .slot{border-radius:2px;box-shadow:inset 0 0 0 1px rgba(199,167,108,.28),inset 0 0 12px rgba(0,0,0,.8)}
+.skin-ashen .next{background:linear-gradient(180deg,#1f1c17,#0d0c0b);box-shadow:0 0 0 1px var(--gold),0 0 22px rgba(224,138,76,.22);border-radius:2px}
+.skin-ashen .portrait{border-width:1px;border-radius:2px}
+.skin-ashen .btn.primary{background:linear-gradient(180deg,#d9b779,#9a7a45);color:#120f0b}
+
+/* 3. Crystal Menu: JRPG blue windows with white frames */
+.skin-crystal{--bg:#050a2b;--bg2:#101d66;--panel:#14228a;--line:#e8ecff;--line2:rgba(232,236,255,.3);--gold:#ffffff;--gold2:#ffe27a;--accent2:#8fe3ff;--ink:#ffffff;--ink2:#dde4ff;--ink3:#a9b5ea;--hp:#17a447;--hp2:#5be58a;--good:#7dffa8;--bad:#ff8a80;--slot:#0a1450;--slot2:#2537b0;--tip:linear-gradient(180deg,#2c42cf,#121f86);--tip-ink:#fff;--tip-line:#e8ecff;
+  --font-head:"Nunito",system-ui,sans-serif;--font-body:"Nunito",system-ui,sans-serif;--font-num:"Nunito",system-ui,sans-serif;--radius:10px;--radius-sm:7px;--glow:0 0 10px rgba(143,227,255,.6);
+  --panel-bg:linear-gradient(180deg,#3248d8 0%,#17258f 55%,#0c1666 100%);--panel-shadow:inset 0 0 0 1px #8a9bff,0 0 0 2px #070c38,0 8px 20px rgba(0,0,0,.5);--btn-bg:linear-gradient(180deg,#3d55e3,#1a2a9e);--btn-line:#e8ecff;--btn-ink:#fff;
+  --texture:radial-gradient(1px 1px at 12% 18%,#fff,transparent 70%),radial-gradient(1px 1px at 68% 42%,#fff,transparent 70%),radial-gradient(1.5px 1.5px at 35% 75%,#cfe0ff,transparent 70%),radial-gradient(1px 1px at 85% 85%,#fff,transparent 70%),radial-gradient(1px 1px at 50% 10%,#fff,transparent 70%)}
+#app.skin-crystal::before{background-size:260px 260px;opacity:.7}
+.skin-crystal{text-shadow:0 1px 0 rgba(0,0,10,.55)}
+.skin-crystal .panel{border:2px solid #f2f4ff}
+.skin-crystal .panel::before,.skin-crystal .panel::after{display:none}
+.skin-crystal .panel h2{font-weight:800;font-size:16px;color:#fff}
+.skin-crystal .tabs button{font-weight:800}
+.skin-crystal .tabs button.on{border-bottom-color:transparent;color:#fff}
+.skin-crystal .tabs button.on::before,.skin-crystal .subnav button.on::before,.skin-crystal .pop .menu button:hover::before{content:"";display:inline-block;width:0;height:0;margin-right:6px;border-left:8px solid #fff;border-top:5px solid transparent;border-bottom:5px solid transparent;vertical-align:1px}
+.skin-crystal .slot{border:2px solid #e8ecff;border-radius:8px;box-shadow:inset 0 0 0 1px #0a1040}
+.skin-crystal .bar{border-radius:3px;border:1px solid #e8ecff;box-shadow:none}
+.skin-crystal .next{background:linear-gradient(180deg,#4a62ec,#1a2a9e);box-shadow:0 0 0 2px #fff,0 0 0 4px #070c38,0 6px 16px rgba(0,0,0,.5);border-radius:10px;color:#fff}
+.skin-crystal .btn.primary{background:linear-gradient(180deg,#ffe27a,#e0a92e);color:#1a1440;text-shadow:none}
+.skin-crystal .toast,.skin-crystal .pop,.skin-crystal .modal,.skin-crystal .drawer,.skin-crystal .cmd-suggest{background:linear-gradient(180deg,#2c42cf,#121f86);border:2px solid #e8ecff}
+.skin-crystal .portrait{border:2px solid #fff;border-radius:10px}
+
+/* 4. Raid Frames: MMO unit frames, beveled square action bar */
+.skin-raid{--bg:#0e0c0a;--bg2:#1f1a14;--panel:#1a1816;--line:#6b6359;--line2:rgba(255,255,255,.1);--gold:#ffd100;--gold2:#ffd100;--accent2:#58b3ff;--ink:#f3f0e9;--ink2:#cfc8bb;--ink3:#918a7d;--hp:#109a28;--hp2:#3fd257;--slot:#0b0a09;--slot2:#2e2a24;--tip:rgba(6,8,20,.95);--tip-ink:#fff;--tip-line:#8a8aa0;
+  --font-head:"Marcellus",Georgia,serif;--font-body:"Source Sans 3",system-ui,sans-serif;--font-num:"Source Sans 3",system-ui,sans-serif;--radius:3px;--radius-sm:2px;--glow:0 0 10px rgba(255,209,0,.38);
+  --panel-bg:linear-gradient(180deg,rgba(34,31,27,.95),rgba(17,15,13,.97));--panel-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #3b362f,inset 0 0 0 4px #000,0 8px 22px rgba(0,0,0,.5);--btn-bg:linear-gradient(180deg,#8a1414,#4c0909);--btn-line:#000;--btn-ink:#ffd100}
+.skin-raid .panel::before,.skin-raid .panel::after{display:none}
+.skin-raid .panel{border:2px solid #57504a}
+.skin-raid .portrait{border-radius:50%;border:3px solid #8d8478;box-shadow:0 0 0 2px #000,0 0 0 4px #4a443d}
+.skin-raid .slot{border-radius:2px;border:2px solid #000;box-shadow:inset 0 0 0 1px #6b6359,inset 0 0 0 2px #000,inset 0 3px 6px rgba(255,255,255,.08);background:linear-gradient(160deg,#2f2a24,#0d0c0a)}
+.skin-raid .slot.on{box-shadow:inset 0 0 0 2px var(--gold),0 0 12px var(--gold)}
+.skin-raid .bar{border-radius:2px;border:1px solid #000;box-shadow:0 0 0 1px #57504a}
+.skin-raid .bar .txt{font-family:var(--font-body);font-weight:700}
+.skin-raid .next{border-radius:3px;background:linear-gradient(180deg,#9b1717,#520a0a);box-shadow:0 0 0 1px #000,0 0 0 3px #8d8478,0 6px 14px rgba(0,0,0,.6);color:#ffd100}
+.skin-raid .tip h4{color:#fff}
+.skin-raid .btn.primary{background:linear-gradient(180deg,#9b1717,#520a0a);color:#ffd100;box-shadow:0 0 0 1px #8d8478}
+.skin-raid .eff{border-radius:3px;background:conic-gradient(var(--ec,var(--gold)) calc(var(--p,1)*360deg),rgba(0,0,0,.55) 0)}
+.skin-raid .eff>span{border-radius:2px}
+
+/* 5. Hellforge: gothic ARPG iron and blood, health and resource orbs */
+.skin-hellforge{--bg:#060202;--bg2:#220807;--panel:#140908;--line:#5d4538;--line2:rgba(179,38,30,.22);--gold:#b8933f;--gold2:#e8c87a;--accent2:#6f99e0;--ink:#ecdcc8;--ink2:#bea78d;--ink3:#806c59;--hp:#930d0d;--hp2:#e2261b;--slot:#0a0505;--slot2:#26120f;--tip:rgba(10,5,4,.96);--tip-ink:#ecdcc8;--tip-line:#7a5a3a;
+  --font-head:"Pirata One",Georgia,serif;--font-body:"Alegreya Sans",system-ui,sans-serif;--font-num:"Alegreya Sans",system-ui,sans-serif;--radius:3px;--radius-sm:2px;--glow:0 0 14px rgba(226,38,27,.35);
+  --panel-bg:linear-gradient(180deg,rgba(30,13,11,.93),rgba(12,6,5,.96));--panel-shadow:inset 0 0 0 1px rgba(0,0,0,.8),inset 0 0 24px rgba(120,10,6,.25),0 10px 28px rgba(0,0,0,.55);--btn-bg:linear-gradient(180deg,#2f1612,#160907);--btn-line:#6e4f3c;--btn-ink:#e8c87a}
+.skin-hellforge .panel h2,.skin-hellforge .tabs button{font-weight:400;letter-spacing:.04em}
+.skin-hellforge .panel h2{font-size:21px}
+.skin-hellforge .tabs button{font-size:17px}
+.skin-hellforge .panel::before,.skin-hellforge .panel::after{background:#7d1a12;box-shadow:0 0 8px #e2261b}
+.skin-hellforge .orb{display:block}
+.skin-hellforge .pside .bar.hpbar{display:none}
+.skin-hellforge .pools .pool.primary{display:none}
+.skin-hellforge .next{background:radial-gradient(120% 140% at 50% 0%,#6d1410,#1e0705 70%);box-shadow:0 0 0 2px #8a6a3a,0 0 0 4px #000,0 0 22px rgba(226,38,27,.4)}
+.skin-hellforge .btn.primary{background:linear-gradient(180deg,#a8231a,#5a0c08);color:#f6dfb0}
+.orb{display:none;position:relative;flex:none;width:6.2em;height:6.2em;border-radius:50%;background:radial-gradient(circle at 50% 120%,rgba(0,0,0,.2),#000 70%);border:3px solid #3a2a20;box-shadow:0 0 0 2px #000,0 0 0 4px #6e4f3c,0 0 24px rgba(0,0,0,.8);overflow:hidden;cursor:pointer;align-self:flex-end}
+.orb .liq{position:absolute;left:0;right:0;bottom:0;background:radial-gradient(circle at 50% 0%,var(--oc2),var(--oc) 55%,#1a0000);transition:height .4s}
+.orb .liq::before{content:"";position:absolute;left:-10%;right:-10%;top:-6px;height:12px;border-radius:50%;background:var(--oc2);opacity:.6;animation:slosh 3s ease-in-out infinite}
+.orb .glass{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.45),transparent 30%),radial-gradient(circle at 60% 80%,rgba(255,255,255,.08),transparent 40%)}
+.orb .on{position:absolute;inset:0;display:grid;place-items:center;font:700 .95em var(--font-num);color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000;text-align:center;line-height:1.1}
+.orb.hp{--oc:#a00f0f;--oc2:#ff4a3a}
+.orb.res{--oc:#123a9a;--oc2:#5a9cff}
+@keyframes slosh{0%,100%{transform:translateX(-4%)}50%{transform:translateX(4%)}}
+
+/* 6. Pixel Quest: 16-bit stepped frames and chunky bars */
+.skin-pixel{--bg:#15132a;--bg2:#272250;--panel:#2a2650;--line:#f2f2f2;--line2:rgba(242,242,242,.22);--gold:#ffcc33;--gold2:#ffe066;--accent2:#5ad1ff;--ink:#fafafa;--ink2:#d8d6f2;--ink3:#9c98ca;--hp:#e03c3c;--hp2:#ff7a5c;--good:#7cff6b;--bad:#ff6b6b;--slot:#141230;--slot2:#302c62;--tip:#fafafa;--tip-ink:#15132a;--tip-line:#15132a;
+  --font-head:"Press Start 2P",monospace;--font-body:"Pixelify Sans",system-ui,sans-serif;--font-num:"Pixelify Sans",system-ui,sans-serif;--radius:0;--radius-sm:0;--glow:0 0 0 2px #ffcc33;
+  --panel-bg:#2a2650;--panel-shadow:0 -4px 0 0 #f2f2f2,0 4px 0 0 #f2f2f2,-4px 0 0 0 #f2f2f2,4px 0 0 0 #f2f2f2,0 8px 0 0 #000;--btn-bg:#3a3480;--btn-line:#f2f2f2;--btn-ink:#ffe066;
+  --texture:linear-gradient(rgba(255,255,255,.035) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.035) 2px,transparent 2px)}
+#app.skin-pixel::before{background-size:16px 16px;opacity:1}
+.skin-pixel .panel{border:0;margin:4px}
+.skin-pixel .panel::before,.skin-pixel .panel::after{display:none}
+.skin-pixel .panel h2{font-size:12px;line-height:1.6}
+.skin-pixel .tabs button{font-size:11px}
+.skin-pixel .rb-text b,.skin-pixel .pname,.skin-pixel .modal header h3,.skin-pixel .drawer header h3{font-size:12px;line-height:1.5}
+.skin-pixel .round-medal{font-size:.6em}.skin-pixel .round-medal b{font-family:"Press Start 2P",monospace;font-size:1.6em}
+.skin-pixel .next{font-size:.7em;border-radius:0;background:#3a3480;box-shadow:0 -3px 0 #fff,0 3px 0 #fff,-3px 0 0 #fff,3px 0 0 #fff,0 7px 0 #000;padding:1em}
+.skin-pixel .slot{border-radius:0;border:2px solid #000;box-shadow:inset 0 0 0 2px #f2f2f2,inset -4px -4px 0 0 rgba(0,0,0,.35)}
+.skin-pixel .bar{border-radius:0;border:2px solid #000;box-shadow:0 0 0 2px #f2f2f2;background:#15132a}
+.skin-pixel .bar .fill{background:repeating-linear-gradient(90deg,var(--hp2) 0 8px,var(--hp) 8px 10px);box-shadow:none}
+.skin-pixel .bar.res .fill{background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--pc) 70%,#fff) 0 8px,var(--pc) 8px 10px)}
+.skin-pixel .portrait{border-radius:0;image-rendering:pixelated;box-shadow:0 0 0 2px #000,0 0 0 5px #f2f2f2}
+.skin-pixel .portrait .pimg{image-rendering:pixelated}
+.skin-pixel .eff,.skin-pixel .eff>span,.skin-pixel .mini-portrait,.skin-pixel .chip,.skin-pixel .hit,.skin-pixel .cmd,.skin-pixel .icon-btn,.skin-pixel .mic,.skin-pixel .bd{border-radius:0}
+.skin-pixel .btn{font-size:11px}
+.skin-pixel .btn.primary{background:#ffcc33;color:#15132a;box-shadow:0 0 0 2px #000}
+.skin-pixel .banner b{font-size:clamp(26px,4vw,48px)}
+.skin-pixel .toast b{font-family:var(--font-body);font-size:16px}
+.skin-pixel .tile .v,.skin-pixel .abil .v,.skin-pixel .hit{font-family:"Pixelify Sans",sans-serif}
+
+/* 7. Frostborn: northern slate, thin white lines and corner brackets */
+.skin-frost{--bg:#0b0e11;--bg2:#1b232a;--panel:#11161b;--line:#5d6b76;--line2:rgba(200,215,225,.15);--gold:#cfdbe3;--gold2:#ffffff;--accent2:#8fd0ff;--ink:#e9eef2;--ink2:#b6c1c9;--ink3:#7c8892;--hp:#a5241c;--hp2:#d9493d;--slot:#0d1115;--slot2:#1e262d;--tip:rgba(11,14,17,.95);--tip-ink:#e9eef2;--tip-line:#8a99a5;
+  --font-head:"Barlow Condensed",system-ui,sans-serif;--font-body:"Barlow",system-ui,sans-serif;--font-num:"Barlow Condensed",system-ui,sans-serif;--radius:0;--radius-sm:0;--glow:0 0 14px rgba(143,208,255,.28);
+  --panel-bg:linear-gradient(180deg,rgba(20,26,31,.8),rgba(11,14,17,.88));--panel-shadow:0 12px 30px rgba(0,0,0,.45);--btn-bg:rgba(10,13,16,.6);--btn-line:#7c8892;--btn-ink:#e9eef2;--texture:none}
+.skin-frost .panel{border-color:rgba(200,215,225,.2)}
+.skin-frost .panel::before,.skin-frost .panel::after{width:16px;height:16px;transform:none;background:none;opacity:1}
+.skin-frost .panel::before{left:-1px;top:-1px;border-left:2px solid #dfe8ee;border-top:2px solid #dfe8ee}
+.skin-frost .panel::after{right:-1px;top:auto;bottom:-1px;border-right:2px solid #dfe8ee;border-bottom:2px solid #dfe8ee}
+.skin-frost .panel h2,.skin-frost .tabs button,.skin-frost .next,.skin-frost .round-medal{text-transform:uppercase;letter-spacing:.14em;font-weight:600}
+.skin-frost .tabs button.on{text-shadow:none}
+.skin-frost .bar{height:.9em;border-radius:0;box-shadow:0 0 0 1px rgba(223,232,238,.45);border:0;background:rgba(0,0,0,.55)}
+.skin-frost .bar .fill{background:linear-gradient(90deg,#7a1912,#c4372c)}
+.skin-frost .slot{border-radius:0;box-shadow:inset 0 0 0 1px rgba(223,232,238,.3)}
+.skin-frost .next{border-radius:0;background:rgba(10,13,16,.7);box-shadow:0 0 0 1px #dfe8ee,0 0 18px rgba(143,208,255,.2)}
+.skin-frost .portrait{border:1px solid #dfe8ee;border-radius:0;box-shadow:0 0 0 4px rgba(0,0,0,.6)}
+.skin-frost .btn.primary{background:#e9eef2;color:#0b0e11}
+.skin-frost .dock{background:linear-gradient(180deg,rgba(0,0,0,0),rgba(8,10,12,.7) 30%)}
+
+/* 8. Neon Runner: cyberpunk grid, cut corners, scanlines */
+.skin-neon{--bg:#05050a;--bg2:#100b25;--panel:#0b0d18;--line:#19f0ff;--line2:rgba(25,240,255,.18);--gold:#19f0ff;--gold2:#f8f32b;--accent2:#ff2fd1;--ink:#e9fbff;--ink2:#9fd9e6;--ink3:#5f8f9e;--hp:#ff2f5e;--hp2:#ff86a3;--good:#3dffa8;--bad:#ff4f7b;--slot:#070812;--slot2:#131834;--tip:rgba(5,6,14,.96);--tip-ink:#e9fbff;--tip-line:#19f0ff;
+  --font-head:"Orbitron",system-ui,sans-serif;--font-body:"Rajdhani",system-ui,sans-serif;--font-num:"Orbitron",system-ui,sans-serif;--radius:0;--radius-sm:0;--glow:0 0 12px rgba(25,240,255,.55);
+  --panel-bg:linear-gradient(180deg,rgba(13,16,34,.9),rgba(6,7,16,.94));--panel-shadow:0 0 22px rgba(25,240,255,.08);--btn-bg:rgba(25,240,255,.07);--btn-line:#19f0ff;--btn-ink:#19f0ff;
+  --texture:linear-gradient(rgba(25,240,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(25,240,255,.07) 1px,transparent 1px)}
+#app.skin-neon::before{background-size:44px 44px;opacity:1}
+#app.skin-neon::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:95;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px)}
+.skin-neon{font-weight:500}
+.skin-neon .panel{clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));border-color:rgba(25,240,255,.55)}
+.skin-neon .panel::before,.skin-neon .panel::after{display:none}
+.skin-neon .panel h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.skin-neon .tabs button{font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.skin-neon .tabs button.on{color:var(--accent2);border-bottom-color:var(--accent2);text-shadow:0 0 10px var(--accent2)}
+.skin-neon .slot{border-radius:0;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,7px 100%,0 calc(100% - 7px));box-shadow:inset 0 0 0 1px rgba(25,240,255,.6)}
+.skin-neon .bar{border-radius:0;transform:skewX(-14deg);box-shadow:0 0 0 1px rgba(25,240,255,.6),0 0 10px rgba(255,47,94,.3);border:0}
+.skin-neon .bar .txt{transform:skewX(14deg)}
+.skin-neon .next{border-radius:0;background:rgba(255,47,209,.12);color:var(--accent2);box-shadow:0 0 0 1px var(--accent2),0 0 20px rgba(255,47,209,.45);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+.skin-neon .portrait{border-radius:0;border:1px solid var(--gold);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+.skin-neon .btn.primary{background:var(--gold2);color:#05050a;box-shadow:0 0 14px rgba(248,243,43,.5)}
+.skin-neon .banner b{color:var(--accent2);text-shadow:0 0 18px var(--accent2),0 0 40px rgba(255,47,209,.5);font-size:clamp(30px,5vw,64px)}
+.skin-neon .tile .v,.skin-neon .abil .v{font-size:19px}
+
+/* 9. Illuminated Tome: a light parchment book with red rubrics */
+.skin-tome{color-scheme:light;--bg:#e6d7b5;--bg2:#f4ead3;--panel:#f7efdc;--line:#6b4f2e;--line2:rgba(107,79,46,.26);--gold:#9b2d20;--gold2:#7a1f14;--accent2:#1f4e8c;--ink:#2a1d12;--ink2:#4c3a27;--ink3:#7a6650;--hp:#9b2d20;--hp2:#cf5244;--good:#2e7d32;--bad:#b3261e;--warn:#a56a00;--temp:#2f6fb3;--slot:#efe3c8;--slot2:#fbf5e6;--tip:#fffaf0;--tip-ink:#2a1d12;--tip-line:#6b4f2e;
+  --font-head:"IM Fell English SC",Georgia,serif;--font-body:"EB Garamond",Georgia,serif;--font-num:"IM Fell English SC",Georgia,serif;--radius:4px;--radius-sm:3px;--glow:0 0 0 2px rgba(155,45,32,.18);
+  --panel-bg:linear-gradient(180deg,#fbf6e8,#f0e4c8);--panel-shadow:inset 0 0 0 1px rgba(107,79,46,.18),0 6px 18px rgba(80,55,20,.16);--btn-bg:linear-gradient(180deg,#fbf6e8,#e9d9b4);--btn-line:#6b4f2e;--btn-ink:#7a1f14;
+  --texture:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .18 0 0 0 .25 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.skin-tome .topbar{background:linear-gradient(180deg,rgba(255,250,236,.85),rgba(240,228,200,.55))}
+.skin-tome .dock{background:linear-gradient(180deg,rgba(230,215,181,0),rgba(236,224,196,.9) 24%,#e8d9b6)}
+.skin-tome .cmd,.skin-tome .tile,.skin-tome .abil,.skin-tome .minion,.skin-tome .hit,.skin-tome .chip,.skin-tome .rev-item,.skin-tome .note-ta,.skin-tome input.in,.skin-tome select.in,.skin-tome textarea.in,.skin-tome .lrow,.skin-tome .kit,.skin-tome .char,.skin-tome .drop,.skin-tome .preview-line{background:rgba(255,252,242,.6)}
+.skin-tome .bar{background:rgba(80,55,20,.22);border-color:#5a3f22}
+.skin-tome .toast{background:linear-gradient(90deg,#fffaf0,#f6ecd4);color:var(--ink)}
+.skin-tome .slot svg,.skin-tome .eff svg{filter:none}
+.skin-tome .next{background:radial-gradient(120% 140% at 50% 0%,#c44a3a,#7a1f14 70%);color:#fff4dc;box-shadow:0 0 0 2px #6b4f2e,0 0 0 4px #f4ead3,0 6px 14px rgba(80,55,20,.3)}
+.skin-tome .btn.primary{background:linear-gradient(180deg,#b23a2b,#7a1f14);color:#fff4dc;border-color:#4a140d}
+.skin-tome .banner b{color:#7a1f14;text-shadow:0 2px 0 #fff4dc,0 0 24px rgba(255,244,220,.9)}
+.skin-tome .banner small{color:#4c3a27;text-shadow:0 1px 0 #fff4dc}
+.skin-tome .banner::before{background:radial-gradient(closest-side,rgba(255,248,230,.85),transparent)}
+.skin-tome .float{text-shadow:0 1px 0 #fff,0 0 4px #fff}
+.skin-tome .float.loss{color:#b3261e}.skin-tome .float.gain{color:#2e7d32}
+.skin-tome .modal-root.open{background:rgba(60,40,15,.35)}
+.skin-tome .portrait{box-shadow:0 0 0 1px #6b4f2e,0 0 0 4px #f4ead3,0 0 0 5px #6b4f2e}
+.skin-tome .mic.live{color:#fff}
+
+.skin-tome .slot svg,.skin-tome .eff svg,.skin-tome .efx .eico svg,.skin-tome .fcard .ico svg{filter:brightness(.6) saturate(1.3)}
+.skin-tome .eff b{background:#fffaf0;color:var(--ink)}
+.skin-tome .slot .kb{color:var(--ink3);text-shadow:none}
+.skin-tome .hp-acts .dmgb{color:#a3271d}.skin-tome .hp-acts .healb{color:#2e7d32}.skin-tome .hp-acts .tmpb{color:#1f4e8c}
+.skin-tome .log .bad{color:#a3271d}.skin-tome .log .buff,.skin-tome .log .gold{color:#7a1f14}.skin-tome .log .round{color:#1f4e8c}
+.skin-tome .chip.on{background:rgba(179,38,30,.12);color:#7a1f14}.skin-tome .mini-btn.danger,.skin-tome .btn.danger{color:#a3271d}
+.skin-tome .slot .uses,.skin-tome .slot .cd{text-shadow:0 1px 2px rgba(0,0,0,.8)}

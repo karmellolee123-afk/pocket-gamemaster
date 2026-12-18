@@ -70,7 +70,7 @@ S35.view = (ch, V) => {
   let h = '<div class="s35"><nav class="s35-nav">' + SUBS.map(([k, n, ic]) => '<button type="button" class="' + (k === sub ? 'on' : '') + '" data-s35="sub" data-v="' + k + '">' + icon(ic) + '<span>' + esc(n) + '</span></button>').join('') + '</nav><div class="s35-body">';
   // the old Field's boxes (vitals, attacks, effects, conditions, tactics, gamemaster…), still draggable and resizable
   // effects and conditions stay reachable as normal Sheet boxes
-  if (sub === 'overview') h += inPlay(ch, V)+(window.Calendar32?.sheetView(ch)||'')+(window.Condition32?.sheet(ch)||'')+(window.Foundry?.bindingHtml34?.(ch)||'');
+  if (sub === 'overview') h += inPlay(ch, V);
   if (sub !== 'table') h += (VIEWS[sub] || VIEWS.overview)(ch, V);
   if (sub === 'table' && window.Tabletop) h += window.Tabletop.html(ch);
   h += '</div></div>';
@@ -104,11 +104,9 @@ function headCard(ch, V) {
 }
 VIEWS.overview = (ch, V) => {
   const d = ch.d35;
-  const cp=ch.pgmCompanionOwner,ref=ch.pgmCompanionReference;
-  const companionHeader=cp?'<section class="s35-card"><button class="btn sm" data-cp="owner">Return to '+esc(cp.name)+'</button><p class="hint">Local companion sheet with independent HP, attacks, feats and gear. '+(ref?.follow33?'Tracking owner progression from effective level '+num(ref.ownerLevel)+'.':'Manual owner progression.')+' Map tokens are managed separately.</p>'+(ref?'<details><summary>Original creature / progression reference</summary><p>'+esc(ref.base.feats||'')+'</p><p>'+esc(ref.base.skills||'')+'</p><p>'+esc(ref.base.sa||'')+'</p><p>'+esc(ref.base.sq||'')+'</p><p>'+esc((ref.progression||[]).join(', '))+'</p><p>'+esc(ref.notes||'')+'</p></details>':'')+'</section>':'';
   const modeChip = '<div class="adv-switch"><span>Layout</span><button type="button" class="chip sm' + (window.Adventure35 && window.Adventure35.on() ? '' : ' on') + '" data-s35="uimode" data-v="classic">Classic</button><button type="button" class="chip sm' + (window.Adventure35 && window.Adventure35.on() ? ' on' : '') + '" data-s35="uimode" data-v="adventure">Adventure</button></div>';
-  if (window.Adventure35 && window.Adventure35.on()) return companionHeader + modeChip + window.Adventure35.view(ch, V);
-  let h = companionHeader + modeChip + headCard(ch, V) + '<div class="s35-grid">';
+  if (window.Adventure35 && window.Adventure35.on()) return modeChip + window.Adventure35.view(ch, V);
+  let h = modeChip + headCard(ch, V) + '<div class="s35-grid">';
   // abilities with temp beside them
   h += '<section class="s35-card"><h3>Ability scores</h3><div class="abil35">';
   for (const a of D.ABIL) {
@@ -209,7 +207,6 @@ VIEWS.combat = (ch, V) => {
   h += '</div><p class="hint">Weapons come from the Body tab. Feats, buffs and tactics change these numbers by themselves.</p></section>';
   h += '<section class="s35-card"><h3>Tactics</h3><div class="tac35">' + ch.features.filter((f) => f.origin && f.origin.type === 'tactic').map((f) => '<button type="button" class="chip' + (f.on ? ' on' : '') + '" data-a="use" data-id="' + esc(f.id) + '" data-tip="feat:' + esc(f.id) + '">' + icon(f.icon) + esc(f.name) + '</button>').join('') + '</div></section>';
   // Combat options card removed: these switches live on the hotbar and in Feats & features → All abilities
-  h += (window.Calendar32?.sheetView(ch)||'')+(window.Condition32?.sheet(ch)||'');
   h += '<section class="s35-card"><h3>Conditions</h3><div class="tac35">' + ch.features.filter((f) => f.origin && f.origin.type === 'condition').map((f) => '<button type="button" class="chip' + (f.on ? ' on' : '') + '" data-a="cond" data-id="' + esc(f.id) + '" data-tip="feat:' + esc(f.id) + '">' + esc(f.name) + '</button>').join('') + '</div></section>';
   h += '<section class="s35-card"><h3>Grapple</h3>' + grappleHelp(ch, V) + '</section>';
   h += '</div>';
@@ -318,7 +315,7 @@ VIEWS.feats = (ch, V) => {
     const g = o.type === 'feat' || f.kind === 'feat' && !o.sys ? 'Feats' : o.type === 'class' ? (f.cat || 'Class features') : o.type === 'race' ? (f.cat || 'Race') : o.type === 'boon' ? 'Boons and blessings' : o.type === 'item' ? 'Gear' : o.type === 'injury' ? 'Injuries' : (f.cat || 'Abilities');
     put(g, f);
   }
-  let h = headCard(ch, V) + '<div class="row35"><button type="button" class="btn sm" data-s35="feat-add">' + glyph('plus') + ' Add a feat</button><button type="button" class="btn sm" data-s35="boon-add">' + icon('laurel-crown') + ' Add a boon or blessing</button><button type="button" class="btn sm" data-a="new-f">' + glyph('plus') + ' Make an ability</button><button type="button" class="btn sm" data-s35="hblib">' + icon('quill-ink') + ' Homebrew library</button><button class="btn sm" data-links33>Linked bonuses</button></div><div class="s35-grid">';
+  let h = headCard(ch, V) + '<div class="row35"><button type="button" class="btn sm" data-s35="feat-add">' + glyph('plus') + ' Add a feat</button><button type="button" class="btn sm" data-s35="boon-add">' + icon('laurel-crown') + ' Add a boon or blessing</button><button type="button" class="btn sm" data-a="new-f">' + glyph('plus') + ' Make an ability</button><button type="button" class="btn sm" data-s35="hblib">' + icon('quill-ink') + ' Homebrew library</button></div><div class="s35-grid">';
   const order = ['Feats', 'Boons and blessings'];
   const keys = [...groups.keys()].sort((a, b) => (order.indexOf(a) < 0 ? 99 : order.indexOf(a)) - (order.indexOf(b) < 0 ? 99 : order.indexOf(b)) || a.localeCompare(b));
   for (const g of keys) {
@@ -326,7 +323,7 @@ VIEWS.feats = (ch, V) => {
     for (const f of groups.get(g)) {
       const usable = f.mode !== 'passive';
       h += '<li data-tip="feat:' + esc(f.id) + '"><span class="ft-ic">' + icon(f.icon || 'upgrade') + '</span><span class="ft-n"><b>' + esc(f.name) + '</b> ' + badge(f) + (f.off ? ' <span class="badge off">off</span>' : '') + '<small>' + esc(String(f.desc || '').split('\n')[0].slice(0, 140)) + '</small></span>' +
-        window.Rules33.choiceButton(ch,f) + (usable ? hotBtn(ch, f) : '') + '<button type="button" class="mini-btn" data-a="edit-f" data-id="' + esc(f.id) + '">Edit</button>' + (f.origin && f.origin.sys ? '' : '<button type="button" class="mini-btn" data-s35="f-rm" data-v="' + esc(f.id) + '">×</button>') +
+        (usable ? hotBtn(ch, f) : '') + '<button type="button" class="mini-btn" data-a="edit-f" data-id="' + esc(f.id) + '">Edit</button>' + (f.origin && f.origin.sys ? '' : '<button type="button" class="mini-btn" data-s35="f-rm" data-v="' + esc(f.id) + '">×</button>') +
         (f.origin && f.origin.type === 'boon' ? '<button type="button" class="mini-btn" data-s35="boon-oath" data-v="' + esc(f.origin.id) + '">' + (f.off ? 'Restore' : 'Oath broken') + '</button>' : '') + '</li>';
     }
     h += '</ul></section>';
@@ -420,16 +417,15 @@ S35.takeN = takeN;
 async function pickFromSRD(type, title, opts = {}) {
   await window.SRD.load(type);
   return new Promise((resolve) => {
-    const list = window.SRD.list(type).filter(x=>(!x.referenceOnly||type==='feats'||(type==='spells'&&opts.supplements&&Object.keys(x.levels||{}).length)) && (!opts.filter || opts.filter(x)));
-    const m = UI.modal({ title, icon: opts.icon || 'scroll-unfurled', cls: 'wide', onClose:()=>resolve(null), body: '<input class="in" id="pkQ" placeholder="Search…" autofocus><p id="pkCount" class="hint"></p><div class="pk35" id="pkL"></div><div class="row35"><button class="btn sm" id="pkPrev">Previous</button><button class="btn sm" id="pkNext">Next</button></div>', footer: '<span class="grow"></span><button type="button" class="btn ghost" data-close>Cancel</button>' });
+    const list = window.SRD.list(type).filter(x=>!x.referenceOnly && (!opts.filter || opts.filter(x)));
+    const m = UI.modal({ title, icon: opts.icon || 'scroll-unfurled', cls: 'wide', onClose:()=>resolve(null), body: '<input class="in" id="pkQ" placeholder="Search…" autofocus><div class="pk35" id="pkL"></div>', footer: '<span class="grow"></span><button type="button" class="btn ghost" data-close>Cancel</button>' });
     const L = m.querySelector('#pkL'), Q = m.querySelector('#pkQ');
-    let page=0;const PAGE=100,prev=m.querySelector('#pkPrev'),next=m.querySelector('#pkNext');
     const draw = () => {
       const q = Q.value.trim().toLowerCase();
-      const matches=list.filter(e=>{if(!q)return true;const words=[e.name,e.sourceBook,e.discipline,e.school,e.level,e.id,...(e.types||[])].filter(Boolean).join(' ').toLowerCase();return q.split(/[\s,\-]+/).filter(Boolean).every(w=>words.includes(w));});const total=Math.max(1,Math.ceil(matches.length/PAGE));page=Math.max(0,Math.min(page,total-1));const hits=matches.slice(page*PAGE,(page+1)*PAGE);m.querySelector('#pkCount').textContent=matches.length+' matches · page '+(page+1)+' / '+total;prev.disabled=page===0;next.disabled=page>=total-1;
+      const hits = list.filter((e) => !q || e.name.toLowerCase().includes(q)).slice(0, 300);
       L.innerHTML = hits.map((e) => { const st = opts.status ? opts.status(e) : null; return '<button type="button" class="pk-i' + (st && !st.ok ? ' locked' : '') + '" data-id="' + esc(e.id) + '"><b>' + (st && !st.ok ? icon('padlock') + ' ' : '') + esc(e.name) + '</b><small>' + esc(opts.sub ? opts.sub(e) : '') + '</small>' + (st && !st.ok ? '<small class="miss">Needs ' + esc(st.missing.join(', ')) + '</small>' : '') + '</button>'; }).join('') || '<p class="hint">Nothing matches.</p>';
     };
-    Q.oninput = ()=>{page=0;draw();};prev.onclick=()=>{page--;draw();};next.onclick=()=>{page++;draw();};draw();
+    Q.oninput = draw; draw();
     L.addEventListener('click', async (e) => {
       const b = e.target.closest('.pk-i'); if (!b) return;
       const ent = list.find((x) => x.id === b.dataset.id);
@@ -444,8 +440,7 @@ S35.pickFromSRD = pickFromSRD;
 S35.featStatus = (ch, V, e) => {
   const pre = String(e.prereq || '').replace(/\.$/, ''); const missing = [];
   if(e.src==='mythic-homebrew' && e.review && e.review.some(x=>/Incomplete|ends mid-sentence/i.test(x))) missing.push('DM review: incomplete source text');
-  if(e.referenceOnly||e.automation&&/manual/i.test(e.automation))missing.push('DM review: full source prerequisites and manual effect');
-  if (!pre) return { ok: missing.length===0, missing };
+  if (!pre) return { ok: true, missing };
   const have = new Set(ch.features.filter((f) => f.kind === 'feat' || (f.origin && f.origin.type === 'feat')).map((f) => window.SRD.norm(f.name.replace(/\s*\(.*\)$/, ''))));
   const d = ch.d35, lv = D.level(d);
   if(e.src==='mythic-homebrew'&&e.name!==e.baseName&&ch.features.some(f=>f.origin&&f.origin.id!==e.id&&window.SRD.get('feats',f.origin.id)?.baseName===e.baseName)) missing.push('Alternative variant already selected (DM approval required)');
@@ -455,7 +450,6 @@ S35.featStatus = (ch, V, e) => {
     if ((mm = /^(Str|Dex|Con|Int|Wis|Cha)\s+(\d+)/i.exec(part))) { const a = mm[1].toLowerCase(); if ((V.stats[a] ? V.stats[a].perm : 0) < +mm[2]) missing.push(part); continue; }
     if ((mm = /base attack bonus\s*\+?(\d+)/i.exec(part))) { if ((V.stats.bab ? V.stats.bab.value : 0) < +mm[1]) missing.push('BAB +' + mm[1]); continue; }
     if ((mm = /(?:character level|^)(\d+)(?:st|nd|rd|th)?[- ]level|character level (\d+)/i.exec(part))) { const need = +(mm[1] || mm[2]); if (lv < need) missing.push('level ' + need + ' (you’re ' + lv + ')'); continue; }
-    if ((mm = /manifester level\s*(\d+)/i.exec(part))) {if(Math.max(0,...(window.Psionics27?.classes(ch)||[]).map(x=>x.ml))<+mm[1])missing.push('manifester level '+mm[1]);continue;}
     if ((mm = /caster level (\d+)/i.exec(part))) { const cl = Math.max(0, ...D.spellInfo(ch, V).map((s) => s.cl)); if (cl < +mm[1]) missing.push('caster level ' + mm[1]); continue; }
     if ((mm = /^(.+?)\s+(\d+)\s+ranks?/i.exec(part))) { const key = E.slug(mm[1]); if (num((d.skills[key] || {}).ranks) < +mm[2]) missing.push(part); continue; }
     if ((mm = /^(fighter|wizard|cleric|rogue|monk|paladin|ranger|barbarian|bard|druid|sorcerer) level (\d+)/i.exec(part))) { const c = d.classes.filter((x) => (x.key || '').toLowerCase() === mm[1].toLowerCase()).reduce((s, x) => s + x.level, 0); if (c < +mm[2]) missing.push(part); continue; }
@@ -476,7 +470,7 @@ document.addEventListener('click', async (e) => {
     case 'exhaust-fatigue': window.App.act('Fatigue',ev=>window.CampaignRules35.advance(window.App.ch,1,ev));break;
     case 'exhaust-direct': window.App.act('Exhaustion',ev=>window.CampaignRules35.advance(window.App.ch,2,ev));break;
     case 'exhaust-rest': {const h=Number(window.prompt('Hours of uninterrupted rest (only exhaustion recovery; does not advance the campaign clock or refresh resources)', '1'));if(Number.isFinite(h)&&h>0)window.App.act('Exhaustion recovery',ev=>window.CampaignRules35.recover(window.App.ch,h,ev));break;}
-    case 'exhaust-clear': {if(window.Foundry.connected&&!window.Foundry.status.isGM){const n=window.CampaignRules35.stage(window.App.ch);if(n===4){UI.toast({text:'Fatal exhaustion requires DM resurrection',kind:'warn'});break;}if(n>0)window.Condition32?.request(['','fatigued','exhausted','severe_exhaustion'][n]);break;}if(await UI.confirm('DM-approved recovery?', 'Clear exhaustion only after DM approval. Fatal exhaustion requires resurrection; set HP separately.', 'Clear', true))window.App.act('DM-approved exhaustion clear',ev=>window.CampaignRules35.set(window.App.ch,0,ev,true));break;}
+    case 'exhaust-clear': {if(await UI.confirm('DM-approved recovery?', 'Clear exhaustion only after DM approval. Fatal exhaustion requires resurrection; set HP separately.', 'Clear', true))window.App.act('DM-approved exhaustion clear',ev=>window.CampaignRules35.set(window.App.ch,0,ev,true));break;}
     case 'sub': UI.state.s35 = v; window.App.render(); break;
     case 'uimode': if (window.Adventure35) window.Adventure35.set(v === 'adventure' ? 'adventure' : 'classic'); break;
     case 'stat': if (ROLLABLE(v)) rollStat(v); else statEditor(v, el); break;
@@ -504,8 +498,8 @@ document.addEventListener('click', async (e) => {
     case 'race-hb': S35.raceEditor(); break;
     case 'tpl-add': if (window.Templates35) window.Templates35.pick(); break;
     case 'tpl-rm': edit((d) => { d.templates.splice(+v, 1); }); break;
-    case 'feat-add': { await window.SRD.load('feats'); const f = await pickFromSRD('feats', 'Add a feat', { icon: 'upgrade', filter: (x) => !window.SRD.optionalOff(x), sub: (x) => [x.types.join(', '), x.sourceBook||'', window.Rules33.status(x), x.src === 'ua' ? 'Unearthed Arcana' + (x.types.includes('Flaw') ? ': take a bonus feat for it' : x.types.includes('Trait') ? ': up to two, at 1st level' : '') : '', x.prereq ? 'Needs: ' + x.prereq : ''].filter(Boolean).join(' · '), status: (x) => S35.featStatus(ch, V, x) });
-      if (f) { const choice=await window.Rules33.choice(ch,f);if(choice===null||window.App.ch!==ch)return;window.App.edit(() => { ch.features.push(window.Rules33.makeFeat(ch,f,choice)); D.sync(ch); window.App.autoHotbar && window.App.autoHotbar(); }); } break; }
+    case 'feat-add': { await window.SRD.load('feats'); const f = await pickFromSRD('feats', 'Add a feat', { icon: 'upgrade', filter: (x) => !window.SRD.optionalOff(x), sub: (x) => [x.types.join(', '), x.src === 'ua' ? 'Unearthed Arcana' + (x.types.includes('Flaw') ? ': take a bonus feat for it' : x.types.includes('Trait') ? ': up to two, at 1st level' : '') : '', x.prereq ? 'Needs: ' + x.prereq : ''].filter(Boolean).join(' · '), status: (x) => S35.featStatus(ch, V, x) });
+      if (f) { let choice = ''; if (window.FX35.FEATS[f.id] && (window.FX35.FEATS[f.id]('') || {}).needsChoice) choice = (await UI.prompt('Which ' + window.FX35.FEATS[f.id]('').needsChoice + '?', 'For ' + f.name + ' (like longsword, Hide, evocation)', '')) || ''; window.App.edit(() => { ch.features.push(window.FX35.featFeature(f, choice)); D.sync(ch); window.App.autoHotbar && window.App.autoHotbar(); }); } break; }
     case 'boon-add': S35.boonEditor(); break;
     case 'boon-oath': edit((d) => { const b = d.boons.find((x) => x.id === v); if (b) b.broken = !b.broken; }); break;
     case 'f-rm': { const f = ch.features.find((x) => x.id === v); if (f && await UI.confirm('Remove ' + f.name + '?', '', 'Remove', true)) window.App.edit(() => { ch.features = ch.features.filter((x) => x.id !== v); D.sync(ch); }); break; }
@@ -620,84 +614,3 @@ S35.spellPicker = async (ck) => {
   window.App.edit(() => { const f = window.FX35.spellFeature(e, { cls: ck, level: L, pool: 'slot_' + ck + '_' + L }); ch.features.push(f); window.App.hotbarAdd && window.App.hotbarAdd('f', f.id, true); });
 };
 })();
-
-;(function(root){
-'use strict';
-const UI=root.UI, D=root.D35, R=root.Rules33, E=root.Engine, S=root.SRD, FX=root.FX35, esc=UI.esc;
-const opt=(id,name,sel)=>'<option value="'+esc(id)+'"'+(sel===id?' selected':'')+'>'+esc(name)+'</option>';
-const choiceType=f=>FX.FEATS[f.origin?.id]?.('')?.needsChoice;
-R.choice=(ch,entry,current='')=>new Promise(resolve=>{
- const kind=FX.FEATS[entry.id]?.('')?.needsChoice;
- if(!kind)return resolve('');
- if(kind==='three trained skills'){
-  const valid=ch.stats.filter(s=>s.id?.startsWith('sk_')&&+ch.d35.skills?.[s.id.slice(3)]?.ranks>0);
-  const selected=current.split(',');
-  if(valid.length<3){UI.toast({text:'Assign ranks in at least three skills first.',kind:'warn'});return resolve(null);}
-  const m=UI.modal({title:entry.name,cls:'narrow',body:'<p>Choose three trained skills. Each gains a +2 competence bonus while focused.</p>'+valid.map(s=>'<label class="check"><input type="checkbox" data-fskill33="'+esc(s.id)+'" '+(selected.includes(s.id)?'checked':'')+'> '+esc(s.name)+'</label>').join(''),onClose:()=>resolve(null),footer:'<button data-close class="btn ghost">Cancel</button><button id="pick33" class="btn primary">Apply</button>'});
-  m.querySelector('#pick33').onclick=()=>{const ids=Array.from(m.querySelectorAll('[data-fskill33]:checked'),t=>t.dataset.fskill33);if(ids.length!==3)return UI.toast({text:'Choose exactly three skills',kind:'warn'});UI._onClose=null;UI.closeModal();resolve(ids.join(','));};return;
- }
- const classType=kind==='casting class'?'cast':kind==='manifesting class'?'psi':'';
- const values=classType?ch.d35.classes.filter(c=>c.def?.[classType]?.abil).map(c=>[c.id,c.name+' '+c.level]):
-  kind==='energy'?['fire','cold','electricity','sonic'].map(k=>[k,k]):kind==='school'?D.SCHOOLS.map(k=>[k,k]):kind==='domain'?S.list('domains').map(e=>[e.id,e.name]):null;
- let pick=values&&values.length?'<select id="ruleChoice33" class="in">'+values.map(([k,n])=>opt(k,n,current)).join('')+'</select>':'<input class="in" id="ruleChoice33" value="'+esc(current)+'" maxlength="100" autofocus>';
- const modal=UI.modal({title:entry.name,cls:'narrow',body:'<label class="fld">Choose '+esc(kind)+pick+'</label>',onClose:()=>resolve(null),footer:'<button data-close class="btn ghost">Cancel</button><button class="btn primary" id="ruleAccept33">Apply</button>'});
- modal.querySelector('#ruleAccept33').onclick=()=>{const v=modal.querySelector('#ruleChoice33').value.trim();if(!v)return;UI._onClose=null;resolve(v);UI.closeModal();};
-});
-R.choiceLabel=(ch,choice)=>choice?.startsWith('sk_')?choice.split(',').map(k=>ch.stats.find(s=>s.id===k)?.name||k).join(', '):ch.d35.classes.find(c=>c.id===choice)?.name||choice;
-R.choiceButton=(ch,f)=>{
- if(f.origin?.type!=='feat')return '';
- const k=choiceType(f),e=S.get('feats',f.origin.id);
- return (e?'<small>'+esc(R.status(e))+'</small>':'')+(k?'<button class="mini-btn" data-bind33="'+esc(f.id)+'">'+esc(R.choiceLabel(ch,f.origin.choice)||'Choose '+k)+'</button>':'');
-};
-R.makeFeat=(ch,entry,choice)=>{
- const f=FX.featFeature(entry,choice);
- if(['casting class','manifesting class','domain','three trained skills'].includes(choiceType(f)))f.name=entry.name;
- return f;
-};
-function editor(ch){
- const sources=ch.features.filter(f=>['passive','toggle'].includes(f.mode)&&!['condition','tactic','rules33'].includes(f.origin?.type)).sort((a,b)=>a.name.localeCompare(b.name));
- const targets=ch.stats.filter(s=>s.id&&s.name).sort((a,b)=>a.name.localeCompare(b.name));
- const rules=ch.d35.rules33||[];
- const sourceName=r=>sources.find(f=>f.id===r.source&&r.key===(f.origin?.id||''))?.name||'Missing source';
- const scaleName=r=>r.scale==='hd'?'HD':ch.d35.classes.find(c=>c.id===r.scale)?.name||'missing class';
- const field=(t,id,body)=>'<label class="fld"><span>'+esc(t)+'</span><select class="in" id="'+id+'">'+body+'</select></label>';
- const input=(t,id,v,min)=>'<label class="fld"><span>'+esc(t)+'</span><input class="in" type="number" step="1" min="'+min+'" max="1000" id="'+id+'" value="'+v+'"></label>';
- let body='<p class="hint">Bonuses apply while a passive feature is enabled or a toggle is active. Check the current total first to avoid adding a bonus twice.</p>';
- body+=rules.map(r=>'<div class="row35"><span class="grow">'+esc(sourceName(r))+' → '+esc(targets.find(t=>t.id===r.target)?.name||r.target)+' '+E.signed(r.flat)+(r.scale?' '+E.signed(r.inc)+' every '+r.step+' '+esc(scaleName(r)):'')+' · '+esc(r.type)+'</span><button class="mini-btn" data-drop33="'+esc(r.id)+'">Remove</button></div>').join('');
- body+=field('Source feature','ruleSrc',sources.map(f=>opt(f.id,f.name+' · '+(f.cat||f.kind))).join(''))+field('Statistic','ruleTarget',targets.map(s=>opt(s.id,s.name,s.id==='ac'?s.id:'')).join(''))+
- '<div class="grid2">'+field('Bonus type','ruleType',ch.bonusTypes.map(b=>opt(b.id,b.name,'untyped')).join(''))+input('Flat amount','ruleAmount',1,-1000)+'</div>'+
- field('Scale by','ruleScale',opt('','Fixed amount')+opt('hd','Total Hit Dice')+ch.d35.classes.map(c=>opt(c.id,c.name)).join(''))+'<div id="ruleSteps" class="grid2">'+input('Additional amount','ruleExtra',1,-1000)+input('Every N levels','ruleEvery',1,1)+'</div><p id="rulePreview" class="hint"></p>';
- const m=UI.modal({title:'Linked bonuses',body,footer:'<button class="btn ghost" data-close>Close</button><button class="btn primary" id="ruleAdd">Add bonus</button>'});
- const el=id=>m.querySelector('#'+id),val=id=>el(id).value;
- function read(){
-  const f=sources.find(z=>z.id===val('ruleSrc')),scale=val('ruleScale');
-  if(!f||!val('ruleTarget'))throw Error('Choose a feature and a statistic.');
-  const fields=['ruleAmount','ruleExtra','ruleEvery'];
-  if(fields.some(k=>val(k)===''||!Number.isSafeInteger(+val(k))||Math.abs(+val(k))>1000)||+val('ruleEvery')<1)throw Error('Use whole numbers. Level interval must be positive.');
-  const flat=+val('ruleAmount'),inc=+val('ruleExtra'),step=+val('ruleEvery');
-  const L=scale==='hd'?R.hd(ch):ch.d35.classes.find(c=>c.id===scale)?.level||0;
-  el('ruleSteps').style.display=scale?'':'none';
-  el('rulePreview').textContent='Current bonus when active '+E.signed(flat+Math.floor(L/step)*inc);
-  return {source:f.id,key:f.origin?.id||'',target:val('ruleTarget'),type:val('ruleType'),flat,scale,inc,step};
- }
- const update=()=>{try{read();el('ruleAdd').disabled=false}catch(e){el('rulePreview').textContent=e.message;el('ruleAdd').disabled=true;}};
- m.addEventListener('input',update);m.addEventListener('change',update);update();
- m.addEventListener('click',event=>{
-  if(root.App.ch!==ch)return;
-  const id=event.target.closest('[data-drop33]')?.dataset.drop33;
-  if(id){UI.closeModal();root.App.edit(c=>{c.d35.rules33=rules.filter(r=>r.id!==id)});editor(ch);}
- });
- el('ruleAdd').onclick=()=>{if(root.App.ch!==ch)return;const r=read();UI.closeModal();root.App.edit(c=>{c.d35.rules33=rules.concat({...r,id:E.uid('r')})});};
-}
-document.addEventListener('click',async event=>{
- const b=event.target.closest?.('[data-bind33],[data-links33]'),ch=root.App?.ch;if(!b||!ch?.d35)return;
- if(b.hasAttribute('data-links33'))return editor(ch);
- const f=ch.features.find(f=>f.id===b.dataset.bind33),entry=S.get('feats',f?.origin?.id);if(!entry)return;
- const value=await R.choice(ch,entry,f.origin.choice||'');if(!value||root.App.ch!==ch||!ch.features.includes(f))return;
- root.App.edit(()=>{
-  const fresh=R.makeFeat(ch,entry,value),old=FX.featFeature(entry,f.origin.choice||'');
-  const keep=f.mods.filter(m=>!m.r33&&!old.mods.some(o=>o.t===m.t&&o.v===m.v&&o.bt===m.bt));
-  f.mods=[...fresh.mods,...keep];f.origin.choice=value;f.origin.flags=fresh.origin.flags;f.name=fresh.name;
- });
-});
-})(window);

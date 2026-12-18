@@ -1,7 +1,7 @@
 /* Editors (modals) and popovers. Every editor works on a draft copy and commits once on Save. */
 (function () {
 'use strict';
-const E = window.Engine, UI = window.UI, PG=window.PG;
+const E = window.Engine, UI = window.UI;
 const esc = UI.esc, icon = UI.icon, glyph = UI.glyph, opt = (...a) => UI.opt(...a), nfmt = UI.nfmt;
 const setPath = (obj, path, val) => { const ks = path.split('.'); let o = obj; for (let i = 0; i < ks.length - 1; i++) { const k = ks[i]; if (o[k] == null || typeof o[k] !== 'object') o[k] = /^\d+$/.test(ks[i + 1]) ? [] : {}; o = o[k]; } o[ks[ks.length - 1]] = val; };
 const getPath = (obj, path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
@@ -458,12 +458,10 @@ UI.roster = () => {
   const root = document.getElementById('modalRoot');
   const list = App.roster();
   root.innerHTML = '<div class="drawer" role="dialog" aria-label="Characters"><header><h3>Characters</h3><button type="button" class="x-btn" data-close aria-label="Close">' + glyph('x') + '</button></header><div class="list">' +
-    list.map((c) => '<div class="char' + (App.ch && c.id === App.ch.id ? ' on' : '') + '" data-open="' + esc(c.id) + '" role="button" tabindex="0"><span class="mini-portrait" style="background-image:' + UI.cssUrl(c.portrait) + '">' + (c.portrait ? '' : esc((c.name || '?').charAt(0).toUpperCase())) + '</span><div><b>' + esc(c.name) + '</b><small>' + esc(c.subtitle || '') + '</small></div><button type="button" class="mini-btn" data-dup="' + esc(c.id) + '" aria-label="Duplicate">' + glyph('copy') + '</button><button type="button" class="mini-btn danger" data-del34="' + esc(c.id) + '" aria-label="Delete ' + esc(c.name) + '" title="Delete character">' + glyph('x') + '</button></div>').join('') +
-    '</div><footer><button type="button" class="btn primary" data-new>' + glyph('plus') + ' New character</button><button type="button" class="btn" data-pdf>' + glyph('upload') + ' Import a PDF sheet</button><button type="button" class="btn ghost" data-json>Import a saved .json</button>'+(PG.desktop?'<button type="button" class="btn ghost" data-restore34>Restore deleted character</button>':'')+'<p style="margin:0;font-size:12px;color:var(--ink3)">' + esc(App.storageNote()) + '</p></footer></div>';
+    list.map((c) => '<div class="char' + (App.ch && c.id === App.ch.id ? ' on' : '') + '" data-open="' + esc(c.id) + '" role="button" tabindex="0"><span class="mini-portrait" style="background-image:' + UI.cssUrl(c.portrait) + '">' + (c.portrait ? '' : esc((c.name || '?').charAt(0).toUpperCase())) + '</span><div><b>' + esc(c.name) + '</b><small>' + esc(c.subtitle || '') + '</small></div><button type="button" class="mini-btn" data-dup="' + esc(c.id) + '" aria-label="Duplicate">' + glyph('copy') + '</button></div>').join('') +
+    '</div><footer><button type="button" class="btn primary" data-new>' + glyph('plus') + ' New character</button><button type="button" class="btn" data-pdf>' + glyph('upload') + ' Import a PDF sheet</button><button type="button" class="btn ghost" data-json>Import a saved .json</button><p style="margin:0;font-size:12px;color:var(--ink3)">' + esc(App.storageNote()) + '</p></footer></div>';
   root.classList.add('open');
-  root.querySelector('.drawer').addEventListener('click', async (e) => {
-    const del=e.target.closest('[data-del34]');if(del){e.stopPropagation();UI.closeModal();await App.deleteChar(del.dataset.del34);return;}
-    if(e.target.closest('[data-restore34]')){UI.closeModal();if(await UI.confirm('Restore from Trash','In the file picker, open Documents > Pocket Gamemaster > Characters > Trash. Select the most recent character JSON, not its .bak.json unless you want the older backup.','Choose file',false))await App.restoreDeleted34();return;}
+  root.querySelector('.drawer').addEventListener('click', (e) => {
     const dup = e.target.closest('[data-dup]'); if (dup) { e.stopPropagation(); App.duplicateChar(dup.dataset.dup); UI.closeModal(); return; }
     const o = e.target.closest('[data-open]'); if (o) { App.openChar(o.dataset.open); UI.closeModal(); return; }
     if (e.target.closest('[data-new]')) { UI.closeModal(); UI.newCharacter(); }

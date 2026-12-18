@@ -1,0 +1,217 @@
+/* Sheet boxes: every card on the Sheet (Ability Scores, Defense, Race, Classes…)
+   can be dragged by its title and resized from its bottom-right corner, like the
+   old Field boxes. Until you move something, cards flow normally; the first drag
+   in a group pins that group's cards where they are. Lock and Reset sit at the top. */
+(() => {
+  const UI = window.UI, App = () => window.App;
+  const SB = {};
+  const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  const state = (ch) => (ch.sheetBoxes && typeof ch.sheetBoxes === 'object' ? ch.sheetBoxes : (ch.sheetBoxes = { lock: false, c: {} }));
+  // any card-like box on any page; its parent is the group it moves within
+  const BOX = 'section.s35-card, section.panel, section.set-card, section.rpg-panel, section.b-sheet, section.b-inv';
+  const headOf = (el) => el.querySelector(':scope > h3, :scope > h2, :scope > h4, :scope > header h3, :scope > header h2, :scope > .card-head h3');
+  // any titled section counts as a box, so new boxes added later work automatically (only the outermost one)
+  const isBox = (el) => {
+    if (!el || el.nodeType !== 1 || !el.matches) return false;
+    if (el.matches(BOX)) return true;
+    if (el.tagName !== 'SECTION' || !headOf(el)) return false;
+    const up = el.parentElement && el.parentElement.closest(BOX + ', section'); return !(up && isBox(up));
+  };
+  const boxesOf = (grid) => [...grid.children].filter(isBox);
+  // a stable name for a box: its id-like data attribute, or its title without counts, badges, scene names or buttons
+  const keyOf = (el, i) => {
+    const d = el.dataset || {}; const id = d.ip || d.panel || d.box || d.boxId; if (id) return 'b-' + slug(id);
+    const h = headOf(el) || el.querySelector('h3, h2, h4'); if (!h) return 'box' + (i || 0);
+    const c = h.cloneNode(true); c.querySelectorAll('small, b, button, .badge, .count, .pill, svg, kbd, i').forEach((x) => x.remove());
+    return slug(c.textContent.replace(/[0-9]+(\s*[\/:·–-]\s*[0-9]+)*/g, ' ')) || 'box' + (i || 0);
+  };
+  const oldKeyOf = (el) => { const h = el.querySelector('h3, h2, h4'); return h ? slug(h.textContent) : ''; };
+  const boxKey = keyOf;
+  const grids = () => {
+    const out = [];
+    for (const el of document.querySelectorAll('#board section, #board ' + BOX.split(', ').join(', #board '))) {
+      if (!isBox(el) || el.closest('.modal, .tt-surface, .lay-flow, #layFree')) continue;
+      const p = el.parentElement; if (p && !out.includes(p)) out.push(p);
+    }
+    return out;
+  };
+  const pageKey = () => { try { return (window.RPGNav && window.RPGNav.route()) || UI.state.tab; } catch (e) { return UI.state.tab; } };
+  const gridKey = (grid) => pageKey() + '|' + (grid.id || (grid.closest('[id]') || {}).id || 'main') + '|' + grids().indexOf(grid);
+  // pin a group's cards at the spots they currently occupy
+  const measure = (grid) => {
+    const base = grid.getBoundingClientRect(), b = {};
+    boxesOf(grid).forEach((el, i) => { const r = el.getBoundingClientRect(); b[boxKey(el, i)] = { x: Math.round(r.left - base.left), y: Math.round(r.top - base.top), w: Math.round(r.width) }; });
+    return b;
+  };
+
+  const place = (grid, rec) => {
+    const cw = grid.clientWidth || grid.getBoundingClientRect().width;
+    grid.classList.add('sb-free');
+    let bottom = 0;
+    const unplaced = [];
+    boxesOf(grid).forEach((el, i) => {
+      const k = boxKey(el, i), p = rec.b[k];
+      el.dataset.sbKey = k;
+      if (!p) { unplaced.push(el); return; }
+      const w = Math.min(Math.max(160, p.w || 320), cw);
+      const x = Math.max(0, Math.min(p.x || 0, cw - w));
+      el.style.left = x + 'px'; el.style.top = Math.max(0, p.y || 0) + 'px'; el.style.width = w + 'px';
+      el.style.height = p.h ? p.h + 'px' : '';
+      bottom = Math.max(bottom, (p.y || 0) + (p.h || el.offsetHeight));
+    });
+    // cards that appeared after the layout was saved go underneath
+    for (const el of unplaced) { el.style.left = '0px'; el.style.top = (bottom + 12) + 'px'; el.style.width = Math.min(cw, 360) + 'px'; bottom += 12 + el.offsetHeight; }
+    grid.style.height = (bottom + 4) + 'px';
+  };
+  const fitHeight = (grid) => { let bottom = 0; for (const el of boxesOf(grid)) bottom = Math.max(bottom, el.offsetTop + el.offsetHeight); grid.style.height = (bottom + 4) + 'px'; };
+
+  // flush packing: drop every card into the shortest column (no CSS columns, so inner layouts stay correct)
+  const PACK = [['.gl-grid', 360], ['.s35-grid.wide', 380], ['.s35-grid', 330], ['.ab-grid', 270], ['.gm-grid', 340], ['.dm-party', 280]];
+  const ro = new ResizeObserver(() => queue());
+  const pack = (box, minW) => {
+    const kids = [...box.children].filter((el) => el.nodeType === 1 && !el.classList.contains('sb-bar') && getComputedStyle(el).display !== 'none');
+    if (kids.length < 2) { box.classList.remove('sb-pack'); kids.forEach((k) => { k.classList.remove('sb-packed'); k.style.left = k.style.top = k.style.width = ''; }); box.style.height = ''; return; }
+    box.classList.add('sb-pack');
+    const gap = 12, cw = box.clientWidth; if (!cw) return;
+    const n = Math.max(1, Math.floor((cw + gap) / (minW + gap))), w = (cw - (n - 1) * gap) / n, cols = new Array(n).fill(0);
+    for (const el of kids) {
+      el.classList.add('sb-packed');
+      const span = el.classList.contains('span2') ? Math.min(2, n) : 1;
+      let best = 0, bestY = Infinity;
+      for (let c = 0; c + span <= n; c++) { const y = Math.max(...cols.slice(c, c + span)); if (y < bestY - 0.5) { bestY = y; best = c; } }
+      el.style.width = (w * span + gap * (span - 1)) + 'px'; el.style.left = (best * (w + gap)) + 'px'; el.style.top = bestY + 'px';
+      const h = el.offsetHeight; for (let c = best; c < best + span; c++) cols[c] = bestY + h + gap;
+      if (!el._sbObserved) { el._sbObserved = true; ro.observe(el); }
+    }
+    box.style.height = Math.max(0, Math.max(...cols) - gap) + 'px';
+  };
+  const hiddenKey = (el, i) => pageKey() + '|' + (el.dataset.sbKey || boxKey(el, i));
+  SB.boxMenu = (anchor) => {
+    const ch = App().ch; if (!ch) return; const st = state(ch); st.hidden = st.hidden || {};
+    document.querySelector('.sb-menu')?.remove();
+    const list = []; for (const g of grids()) boxesOf(g).forEach((el, i) => { const k = hiddenKey(el, i), h = el.querySelector('h3, h2, h4'); list.push({ k, name: (h ? h.textContent : 'Box').trim() }); });
+    const m = document.createElement('div'); m.className = 'sb-menu';
+    m.innerHTML = '<b>Boxes on this page</b>' + (list.length ? list.map((x) => '<label><input type="checkbox" data-sb-k="' + x.k.replace(/"/g, '&quot;') + '"' + (st.hidden[x.k] ? '' : ' checked') + '> ' + x.name.replace(/</g, '&lt;') + '</label>').join('') : '<p>No boxes here.</p>');
+    document.body.appendChild(m);
+    const r = anchor.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(window.innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth)) + 'px';
+    m.addEventListener('change', (e) => { const cb = e.target.closest('[data-sb-k]'); if (!cb) return; const k = cb.dataset.sbK; App().edit((c) => { const s2 = state(c); s2.hidden = s2.hidden || {}; if (cb.checked) delete s2.hidden[k]; else s2.hidden[k] = true; }, { undo: false }); });
+    setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (!m.contains(e.target) && !e.target.closest('[data-sb="boxes"]')) { m.remove(); document.removeEventListener('pointerdown', off, true); } }, true), 0);
+  };
+
+  SB.apply = () => {
+    const ch = App().ch; if (!ch) return;
+    const board = document.getElementById('board'); if (!board) return;
+    const gs = grids();
+    const st = state(ch);
+    if (!board.querySelector('.sb-bar')) {
+      const bar = document.createElement('div'); bar.className = 'sb-bar';
+      bar.innerHTML = '<span class="sb-tip">Drag a box by its title · resize from its corner</span><button type="button" class="btn sm ghost" data-sb="lock">' + UI.icon(st.lock ? 'padlock' : 'padlock-open') + (st.lock ? ' Unlock boxes' : ' Lock boxes') + '</button><button type="button" class="btn sm ghost" data-sb="boxes">' + UI.icon('stack') + ' Show / hide boxes</button><button type="button" class="btn sm ghost" data-sb="reset">Reset this page</button>';
+      const host = board.querySelector('.s35-body') || board.firstElementChild || board; if (gs.length) host.prepend(bar);
+    }
+    document.body.classList.toggle('sb-locked', !!st.lock);
+    for (const grid of gs) {
+      for (const el of boxesOf(grid)) { el.classList.add('sb-box'); } for (const el of boxesOf(grid)) if (!el.querySelector(':scope > .sb-rs')) { const r = document.createElement('i'); r.className = 'sb-rs'; r.setAttribute('aria-hidden', 'true'); el.appendChild(r); }
+      st.hidden = st.hidden || {};
+      boxesOf(grid).forEach((el, i) => {
+        el.dataset.sbKey = el.dataset.sbKey || boxKey(el, i);
+        el.classList.toggle('sb-hidden', !!st.hidden[hiddenKey(el, i)]);
+        // 📌 put this box on the home screen (or take it off)
+        { const route = pageKey(), onHome = route === 'glance', pk = onHome ? el.dataset.pinKey : (el.dataset.sbKey || boxKey(el, i)), pr = onHome ? el.dataset.pinRoute : route;
+          if (pk && pr && pr !== 'glance' && !el.querySelector(':scope > .sb-pin')) { const pins = App().ch.homePins || []; const on = pins.some((x) => x.route === pr && x.key === pk); const pb = document.createElement('button'); pb.type = 'button'; pb.className = 'sb-pin' + (on ? ' on' : ''); pb.dataset.pinR = pr; pb.dataset.pinK = pk; pb.title = on ? 'Take this box off the home screen' : 'Pin this box to the home screen'; pb.setAttribute('aria-label', pb.title); pb.textContent = '📌'; el.appendChild(pb); } }
+        if (!el.querySelector(':scope > .sb-hide')) { const hb = document.createElement('button'); hb.type = 'button'; hb.className = 'sb-hide'; hb.title = 'Hide this box (bring it back with Show / hide boxes)'; hb.setAttribute('aria-label', 'Hide this box'); hb.textContent = '×'; hb.dataset.sbHide = hiddenKey(el, i); el.appendChild(hb); }
+      });
+      const rec = st.c[gridKey(grid)];
+      if (rec && rec.b) place(grid, rec);
+    }
+    // pack every card wall that hasn't been arranged by hand
+    for (const [sel, w] of PACK) for (const box of document.querySelectorAll('#board ' + sel)) { if (box.classList.contains('sb-free') || box.closest('.modal')) continue; pack(box, w); }
+  };
+
+  const save = (grid) => {
+    const key = gridKey(grid), b = {};
+    boxesOf(grid).forEach((el, i) => { const k = el.dataset.sbKey || boxKey(el, i); b[k] = { x: parseInt(el.style.left, 10) || 0, y: parseInt(el.style.top, 10) || 0, w: parseInt(el.style.width, 10) || el.offsetWidth }; if (el.style.height) b[k].h = parseInt(el.style.height, 10); });
+    App().edit((c) => { state(c).c[key] = { b }; }, { undo: false });
+  };
+
+  const freeze = (grid) => {
+    if (grid.classList.contains('sb-free')) return;
+    const b = measure(grid);
+    place(grid, { b });
+  };
+
+  // dragging and resizing
+  let op = null, swallowClick = false;
+  document.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const ch = App().ch; if (!ch || state(ch).lock) return;
+    const t = e.target; if (!t.closest) return;
+    if (!t.closest('#board') || t.closest('.modal, .tt-surface')) return;
+    let box = t.closest('section, ' + BOX); while (box && !isBox(box)) box = box.parentElement && box.parentElement.closest('section, ' + BOX); if (!box || box.closest('.modal')) return;
+    const grid = box.parentElement; if (!grid) return;
+    if (t.closest('.sb-hide') || t.closest('.sb-pin')) return;
+    const rs = t.closest('.sb-rs');
+    const head = !rs && t.closest('h3, h2, h4, .gm-head');
+    if (!rs && !(head && box.contains(head))) return;
+    if (!rs && t.closest('button, input, select, textarea, a')) return; // buttons in a title still work
+    op = { kind: rs ? 'size' : 'move', grid, box, sx: e.clientX, sy: e.clientY, started: false };
+  }, true);
+  window.addEventListener('pointermove', (e) => {
+    if (!op) return;
+    const dx = e.clientX - op.sx, dy = e.clientY - op.sy;
+    if (!op.started) {
+      if (Math.hypot(dx, dy) < 5) return;
+      op.started = true; freeze(op.grid);
+      op.x0 = parseInt(op.box.style.left, 10) || 0; op.y0 = parseInt(op.box.style.top, 10) || 0;
+      op.w0 = op.box.offsetWidth; op.h0 = op.box.offsetHeight;
+      op.box.classList.add(op.kind === 'move' ? 'sb-moving' : 'sb-sizing');
+      document.body.classList.add('sb-busy');
+    }
+    e.preventDefault();
+    const cw = op.grid.clientWidth;
+    if (op.kind === 'move') {
+      const x = Math.max(0, Math.min(cw - op.box.offsetWidth, op.x0 + dx)), y = Math.max(0, op.y0 + dy);
+      op.box.style.left = x + 'px'; op.box.style.top = y + 'px';
+    } else {
+      const w = Math.max(180, Math.min(cw - (parseInt(op.box.style.left, 10) || 0), op.w0 + dx)), h = Math.max(80, op.h0 + dy);
+      op.box.style.width = w + 'px'; op.box.style.height = h + 'px';
+    }
+    fitHeight(op.grid);
+  });
+  window.addEventListener('pointerup', () => {
+    if (!op) return;
+    const o = op; op = null;
+    if (!o.started) return;
+    o.box.classList.remove('sb-moving', 'sb-sizing'); document.body.classList.remove('sb-busy');
+    swallowClick = true; setTimeout(() => { swallowClick = false; }, 0);
+    save(o.grid);
+  });
+  // a drag that ends on a title must not also click it (titles can fold a box)
+  document.addEventListener('click', (e) => { if (swallowClick) { e.stopPropagation(); e.preventDefault(); swallowClick = false; } }, true);
+
+  document.addEventListener('click', (e) => {
+    const pb = e.target.closest && e.target.closest('[data-pin-r]');
+    if (pb) { e.stopPropagation(); e.preventDefault(); const r = pb.dataset.pinR, k = pb.dataset.pinK; let added = false;
+      App().edit((c) => { c.homePins = Array.isArray(c.homePins) ? c.homePins : []; const i = c.homePins.findIndex((x) => x.route === r && x.key === k); if (i >= 0) c.homePins.splice(i, 1); else { c.homePins.push({ route: r, key: k }); added = true; } }, { undo: false });
+      UI.toast && UI.toast({ text: added ? 'Pinned to home' : 'Taken off home', sub: added ? 'Press Esc to see it on your home screen.' : '', kind: 'gold' }); return; }
+    const hb = e.target.closest && e.target.closest('[data-sb-hide]');
+    if (hb) { e.stopPropagation(); e.preventDefault(); const k = hb.dataset.sbHide; App().edit((c) => { const s2 = state(c); s2.hidden = s2.hidden || {}; s2.hidden[k] = true; }, { undo: false }); UI.toast && UI.toast({ text: 'Box hidden', sub: 'Bring it back with Show / hide boxes at the top.', kind: 'fade' }); return; }
+    const b = e.target.closest && e.target.closest('[data-sb]'); if (!b) return;
+    e.stopPropagation();
+    if (b.dataset.sb === 'boxes') { SB.boxMenu(b); return; }
+    if (b.dataset.sb === 'lock') { App().edit((c) => { const s = state(c); s.lock = !s.lock; }, { undo: false }); }
+    else if (b.dataset.sb === 'reset') { const pk = pageKey(); App().edit((c) => { const s = state(c); for (const k of Object.keys(s.c)) if (k.startsWith(pk + '|')) delete s.c[k]; }, { undo: false }); UI.toast && UI.toast({ text: 'Boxes back in their places', kind: 'gold' }); }
+  });
+
+  // re-apply after every board render
+  const prev = UI.renderBoard;
+  UI.renderBoard = function () { const r = prev.apply(this, arguments); try { SB.apply(); } catch (err) { console.warn('sheetboxes', err); } return r; };
+  window.addEventListener('resize', () => { try { SB.apply(); } catch (e) {} });
+  // the page can also be rebuilt by other modules: watch the board and re-apply once per frame
+  let queued = false;
+  const queue = () => { if (queued || op) return; queued = true; requestAnimationFrame(() => { queued = false; try { SB.apply(); } catch (e) { console.warn('sheetboxes', e); } }); };
+  const watch = () => { const board = document.getElementById('board'); if (!board) return setTimeout(watch, 200); new MutationObserver((muts) => { if (muts.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && !(n.classList && (n.classList.contains('sb-rs') || n.classList.contains('sb-bar')))))) queue(); }).observe(board, { childList: true, subtree: true }); queue(); };
+  watch();
+
+  SB.keyOf = keyOf; SB.oldKeyOf = oldKeyOf; SB.isBox = isBox;
+  window.SheetBoxes = SB;
+})();
