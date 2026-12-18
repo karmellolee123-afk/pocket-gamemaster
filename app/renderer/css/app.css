@@ -1167,3 +1167,26 @@ body.qol-compact #board .preview-line, body.qol-compact #board tr td { padding-t
 .qol-finder input { width: 220px; }
 .qol-finder .qol-count { font-size: 12px; opacity: .7; min-width: 52px; text-align: center; }
 .qol-view { margin-top: 0; }
+
+/* build planner and rules check (planner35.js) */
+.s35-lvbtns{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.s35-lvbtns .pl-next{color:var(--ink3);font-size:12px}
+.btn.warn{border-color:var(--warn);color:var(--warn)}
+.pl-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.pl-table{width:100%;border-collapse:collapse;font-size:14px}
+.pl-table th{text-align:left;color:var(--ink3);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}
+.pl-table td{padding:4px 6px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.pl-table select.in{min-width:0;width:100%;padding:3px 6px}
+.pl-table tr.pl-now td{color:var(--ink3)}
+.pl-table tr.bad>td:first-child{color:var(--warn);font-weight:700}
+.pl-table tr.pl-warn td{color:var(--warn);font-size:13px;border-bottom:1px solid var(--line)}
+.pl-table tr.pl-warn .ic,.pl-issues .ic{width:14px;height:14px;vertical-align:-2px}
+.pl-table .chip{margin:2px 4px 2px 0;padding:2px 4px 2px 8px;font-size:13px}
+.pl-issues{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pl-issues li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--warn);border-radius:var(--radius-sm)}
+.pl-issues li.ok{border-color:var(--line2);opacity:.7}
+.pl-issues li div{flex:1;display:flex;flex-direction:column}.pl-issues small{color:var(--ink3)}
+.pl-pres{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:8px;max-height:55vh;overflow:auto}
+.pl-pres .pk-i .btn{margin-top:4px}
+.pl-table tr.pl-warn .ic,.pl-issues .ic{display:inline-block}
+.pl-table tr.pl-warn td{line-height:1.6}

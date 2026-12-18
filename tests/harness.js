@@ -33,7 +33,10 @@ async function loadApp() {
       w.matchMedia = w.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }));
       w.ResizeObserver = w.ResizeObserver || class { observe() {} unobserve() {} disconnect() {} };
       w.IntersectionObserver = w.IntersectionObserver || class { observe() {} unobserve() {} disconnect() {} };
-      w.HTMLCanvasElement.prototype.getContext = () => null;
+      // a do-nothing drawing surface: every call works, nothing is drawn
+      const noop = new Proxy(function () {}, { get: (t, k) => (k === 'canvas' ? null : k === 'measureText' ? () => ({ width: 0 }) : k === 'getImageData' || k === 'createImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : noop), apply: () => noop, set: () => true });
+      w.HTMLCanvasElement.prototype.getContext = () => noop;
+      w.HTMLCanvasElement.prototype.toDataURL = () => 'data:image/png;base64,';
       w.scrollTo = () => {};
       w.AudioContext = undefined;
     },
