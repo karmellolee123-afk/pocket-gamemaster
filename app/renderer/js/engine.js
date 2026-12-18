@@ -714,6 +714,10 @@ E.activate = (ch, fid, events, opts = {}) => {
 
 E.deactivate = (ch, fid, events, reason) => {
   const f = feat(ch, fid); if (!f || !f.on) return;
+  const cr=window.CampaignRules35,stage=cr?.idStage(fid);
+  if(stage===4&&cr?.dead(ch))return;
+  if(cr?.enabled(ch)&&stage>0&&cr.stage(ch)===stage){cr.set(ch,0,events);return;}
+  if(f.origin?.type==='condition'){const list=ch.combat.pgmConditionClear32||[];ch.combat.pgmConditionClear32=[...new Set([...list,f.origin.id])];}
   f.on = false; f.left = null; f.src = null; f.warned = false;
   const V = E.compute(ch);
   if (f.cd && f.cd.after === 'end') { const cd = E.cdRounds(V, f); if (cd) f.cdLeft = cd; }
@@ -807,24 +811,60 @@ function applyRefresh(ch, V, p, rid, events) {
 }
 E.refresh = (ch, rid, events) => {
   const r = ch.refreshes.find((x) => x.id === rid); if (!r) return;
+  const fullNight = rid === 'rest' && r.endTemp && (Number(r.hours)||8) >= 8;
+  const rules=window.CampaignRules35;
+  if(fullNight && ch.d35){
+    const hp=E.healthPool(ch);
+    if(rules?.dead(ch)||(hp && num(hp.cur)<=rules.deathAt(ch,E.compute(ch)))){
+      T(events,'Rest cannot revive a dead character','warn'); return false;
+    }
+    ch.d35.flags=ch.d35.flags||{};
+    ch.d35.flags.house=rules.normalizeFullRest(ch.d35.flags.house);
+  }
+  const fullHeal=fullNight&&ch.d35&&ch.d35.flags.house.fullRest!==false;
+  // Only normal nightly/daily resources are filled. Do not refill dawn-only
+  // incremental resources (e.g. crafting XP), expendable items or combat meters.
+  const nightlyFull=p=>fullNight&&!p.progression&&!p.nonSpendable&&p.kind!=='health'&&(
+    p.refresh?.rest==='full'||(p.sys&&/^(slot_|pp_)/.test(p.id)&&!E.blank(p.refresh?.rest))||
+    (E.blank(p.refresh?.rest)&&p.refresh?.dawn==='full'));
   if (r.endTemp) {
     // effects longer than the rest keep running with the rest's time taken off (a 24-hour Mind Blank has 16 hours left)
     const restRounds = 600 * (Number(r.hours) || 8);
-    for (const f of ch.features) if (f.on && f.kind !== 'stance' && !(window.CampaignRules35?.enabled(ch)&&window.CampaignRules35.idStage(f.id)>0) && !(window.CampaignRules35?.dead(ch)&&window.CampaignRules35.idStage(f.id)===4)) {
+    for (const f of ch.features) if (f.on && (f.kind !== 'stance' || (fullNight && (typeof f.left==='number'||f.left==='enc'))) && !(window.CampaignRules35?.enabled(ch)&&window.CampaignRules35.idStage(f.id)>0) && !(window.CampaignRules35?.dead(ch)&&window.CampaignRules35.idStage(f.id)===4)) {
       if (typeof f.left === 'number' && f.left > restRounds) { f.left -= restRounds; continue; }
       E.deactivate(ch, f.id, events, r.name);
     }
     // meters that fill in a fight (Fighting Spirit) reset after a long rest, unless they are permanently full
-    for (const p of ch.pools) if (p.progression && !p.progression.permanent && p.kind !== 'health') p.cur = Number(p.progression.start) || 0;
-    ch.combat.inCombat = false; ch.combat.round = 0; ch.combat.used = {}; ch.combat.minions = [];
+    for (const p of ch.pools) if (p.progression && p.kind !== 'health') { if(!p.progression.permanent) p.cur = Number(p.progression.start) || 0; p.resourceState={idle:0}; }
+    ch.combat.inCombat = false; ch.combat.round = 0; ch.combat.used = {}; ch.combat.minions = []; ch.combat.carry={}; ch.combat.adj={}; ch.combat.ready=null; ch.combat.delayed=false;
   }
-  for (const f of ch.features) { if (f.uses && (f.uses.per === rid || (r.endTemp && f.uses.per === 'encounter'))) f.usesLeft = null; if (r.endTemp) f.cdLeft = 0; }
+  for (const f of ch.features) { if (f.uses && (f.uses.per === rid || (r.endTemp && f.uses.per === 'encounter') || (fullNight && ['dawn','round'].includes(f.uses.per)))) f.usesLeft = null; if (r.endTemp) f.cdLeft = 0; }
   const V = E.compute(ch);
-  for (const p of ch.pools) { if(!(p.kind==='health'&&window.CampaignRules35?.dead(ch)))applyRefresh(ch, V, p, rid, events); if (r.endTemp && p.kind === 'health') p.temp = 0; }
-  if(rid==='rest')window.CampaignRules35?.recover(ch,8,events);
+  for (const p of ch.pools) {
+    if(!(p.kind==='health'&&rules?.dead(ch))) {
+      if((fullHeal&&p.kind==='health')||nightlyFull(p)) {
+        const before=num(p.cur);p.cur=V.pools[p.id].max;
+        if(p.cur>before)events.push({type:'float',pool:p.id,text:'+'+(p.cur-before),kind:'gain'});
+      } else applyRefresh(ch, V, p, rid, events);
+    }
+    if (r.endTemp && p.kind === 'health') p.temp = 0;
+  }
+  if(rid==='rest')rules?.recover(ch,Number(r.hours)||8,events);
   for (const f of ch.features) if (isOn(f)) fire(ch, f, 'refresh', events, rid);
+  if(fullNight){
+    if(fullHeal&&ch.d35?.hp)ch.d35.hp.nonlethal=0;
+    // Settle expiring buffs, exhaustion and any rest triggers before final refill.
+    // This also prevents a later maximum-HP change from reducing the restored HP.
+    E.settle(ch,events); const final=E.compute(ch);
+    for(const p of ch.pools){
+      if((fullHeal&&p.kind==='health'&&!rules?.dead(ch))||nightlyFull(p)){
+        const before=num(p.cur);p.cur=final.pools[p.id].max;p.lastMax=p.cur;
+        if(p.cur>before)events.push({type:'float',pool:p.id,text:'+'+(p.cur-before),kind:'gain'});
+      }
+    }
+  }
   // A progression resource has its own explicit reset rule; encounter end alone is not a reset.
-  T(events, r.name, 'gold', { big: true, sub: 'Abilities refreshed' });
+  T(events, r.name, 'gold', { big: true, sub: fullHeal ? 'Full HP and nightly abilities restored' : 'Abilities refreshed' });
   S(events, 'rest');
   E.log(ch, r.name + ': abilities refreshed', 'gold');
 };
@@ -1018,6 +1058,7 @@ E.modText = (ch, m) => {
 /* Campaign rules: numeric conditions, deliberate rest and explicit DM resurrection. */
 (function(root){'use strict';
 const E=root.Engine, R=root.CampaignRules35={};
+R.normalizeFullRest=h=>{if(!h||typeof h!=='object')h={};if(h.fullRestRule30!==1){h.fullRest=true;h.fullRestRule30=1;}return h;};
 R.house=ch=>ch?.d35?.flags?.house||{};
 R.enabled=ch=>R.house(ch).progressiveExhaustion===true;
 const names=['Normal','Fatigued','Exhausted','Severely Exhausted','Fatal Exhaustion'];
@@ -1027,12 +1068,12 @@ R.name=n=>names[n]||names[0];
 R.idStage=id=>ids.indexOf(id);
 R.immune=ch=>[...(ch.immune||[]),...(ch.d35?.immune||[]),...(ch.d35?.auto?.immune||[])].some(v=>['fatigue','fatigued','exhaustion','exhausted'].includes(E.tagSlug(typeof v==='string'?v:v?.text||'')));
 R.sync=ch=>{if(!R.enabled(ch)&&R.stage(ch)!==4)return;const n=R.stage(ch);ch.d35.flags.exhaustionStage=n;for(const f of ch.features||[]){const i=R.idStage(f.id);if(i>0){f.on=i===n;f.left=null;}}};
-R.set=(ch,n,events=[],resurrect=false)=>{if((!R.enabled(ch)&&!(resurrect&&R.dead(ch)))||!Number.isInteger(n)||n<0||n>4)return false;const prior=R.stage(ch);if(prior===4&&n<4&&!resurrect)return false;if(n>prior&&R.immune(ch))return false;ch.d35.flags.exhaustionStage=n;ch.d35.flags.exhaustionRestHours=0;R.sync(ch);if(!R.enabled(ch)&&n===0){for(const f of ch.features||[])if(R.idStage(f.id)>0)f.on=false;}if(n!==prior){E.log(ch,'Exhaustion: '+names[prior]+' → '+names[n],n===4?'bad':'info');events.push({type:'toast',text:n===4?'Fatal exhaustion — dead':names[n],kind:n===4?'bad':'info'});}return true;};
+R.set=(ch,n,events=[],resurrect=false)=>{if((!R.enabled(ch)&&!(resurrect&&R.dead(ch)))||!Number.isInteger(n)||n<0||n>4)return false;const prior=R.stage(ch);if(prior===4&&n<4&&!resurrect)return false;if(n>prior&&R.immune(ch))return false;if(prior>n&&prior<4){ch.combat.pgmConditionClear32=[...new Set([...(ch.combat.pgmConditionClear32||[]),ids[prior].replace('sys_cond_','')])];}ch.d35.flags.exhaustionStage=n;ch.d35.flags.exhaustionRestHours=0;R.sync(ch);if(!R.enabled(ch)&&n===0){for(const f of ch.features||[])if(R.idStage(f.id)>0)f.on=false;}if(n!==prior){E.log(ch,'Exhaustion: '+names[prior]+' → '+names[n],n===4?'bad':'info');events.push({type:'toast',text:n===4?'Fatal exhaustion — dead':names[n],kind:n===4?'bad':'info'});}return true;};
 R.advance=(ch,n,ev)=>R.set(ch,Math.min(4,R.stage(ch)+n),ev);
 R.recover=(ch,hours,events=[])=>{if(!R.enabled(ch)||!Number.isFinite(hours)||hours<=0||R.stage(ch)===4)return false;let n=R.stage(ch),left=hours+Math.max(0,Number(ch.d35.flags.exhaustionRestHours)||0);const required=[0,8,1,12];while(n>0&&left>=required[n]){left-=required[n];n--;R.set(ch,n,events);}ch.d35.flags.exhaustionRestHours=n?left:0;return true;};
 R.deathAt=(ch,V)=>{const con=Math.max(0,Number(V?.stats?.con?.value)||10);if(ch?.d35?.race?.id==='campaign-viltrumite')return -10-Math.ceil(Math.max(0,Math.floor((con-10)/2))/2);const x=R.house(ch).deathAt;return x==='-con'?-con:x===0?0:-10;};
 R.dead=ch=>R.stage(ch)===4;
 R.fastHeal=(ch,ev)=>{if(R.house(ch).autoFastHealing!==true||R.dead(ch))return;const hp=E.healthPool(ch),n=Math.max(0,Math.floor(Number(ch.d35?.auto?.fastHealing)||0));if(hp&&n>0&&hp.cur>R.deathAt(ch,E.compute(ch)))E.adjustPool(ch,hp.id,n,ev);};
-R.preset=()=>({maxHp:true,fullRest:false,deathAt:-10,progressiveExhaustion:true,autoFastHealing:true,startingLevel:3,startingGold:6000,variants:{gestalt:true},stacking:{}});
-R.apply=(ch,h)=>{if(!ch?.d35||!h||typeof h!=='object')return;const old=R.stage(ch);ch.d35.flags.house=E.clone(h);if(R.enabled(ch))ch.d35.flags.exhaustionStage=old;else if(old!==4){delete ch.d35.flags.exhaustionStage;delete ch.d35.flags.exhaustionRestHours;}for(const b of ch.bonusTypes||[])if(typeof h.stacking?.[b.id]==='boolean')b.stack=h.stacking[b.id]?'stack':'highest';};
+R.preset=()=>({maxHp:true,fullRest:true,fullRestRule30:1,deathAt:-10,progressiveExhaustion:true,autoFastHealing:true,startingLevel:3,startingGold:6000,variants:{gestalt:true},stacking:{}});
+R.apply=(ch,h)=>{if(!ch?.d35||!h||typeof h!=='object')return;const old=R.stage(ch);ch.d35.flags.house=R.normalizeFullRest(E.clone(h));if(R.enabled(ch))ch.d35.flags.exhaustionStage=old;else if(old!==4){delete ch.d35.flags.exhaustionStage;delete ch.d35.flags.exhaustionRestHours;}for(const b of ch.bonusTypes||[])if(typeof h.stacking?.[b.id]==='boolean')b.stack=h.stacking[b.id]?'stack':'highest';};
 })(typeof window!=='undefined'?window:globalThis);

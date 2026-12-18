@@ -100,7 +100,9 @@ UI.splitAddPop = (anchor) => {
 UI.condPop = (fid, anchor) => {
   const ch = App().ch; const f = ch.features.find((x) => x.id === fid); if (!f) return;
   if (f.on) {
-    const items = [{ label: 'End ' + f.name, icon: 'cancel', go: () => App().act('End ' + f.name, (ev) => E.deactivate(ch, f.id, ev, 'ended')) }];
+    const sys=f.origin?.type==='condition',id=f.origin?.id,dead=sys&&['dead','fatal_exhaustion'].includes(id);
+    const items=dead?[]:[{label:'End '+f.name,icon:'cancel',go:async()=>{if(App().ch?.id!==ch.id)return;if(sys&&window.Condition32){if(await UI.confirm('Remove '+f.name+'?','Confirm that recovery requirements are met or the DM approved.','Remove',false)&&App().ch?.id===ch.id)App().act('End '+f.name,ev=>window.Condition32.clear(ch,id,ev));}else App().act('End '+f.name,ev=>E.deactivate(ch,f.id,ev,'ended'));}}];
+    if(sys&&!dead&&window.Foundry?.connected&&!window.Foundry.status.isGM)items.push({label:'Ask DM to remove',icon:'scroll-unfurled',go:()=>window.Condition32?.request(id)});
     if (f.ladder) { const nx = ch.features.find((x) => x.id === f.ladder); if (nx) items.push({ label: 'Gets worse: ' + nx.name, icon: 'terror', go: () => App().act(nx.name, (ev) => E.worsen(ch, f.id, ev)) }); }
     items.push({ label: 'Edit', icon: 'scroll-unfurled', go: () => UI.editFeature(f.id) });
     return UI.menuPop(f.name + (f.src && f.src.from ? ' · from ' + f.src.from : ''), items, anchor);

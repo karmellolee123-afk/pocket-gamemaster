@@ -15,8 +15,9 @@ let ws = null, linked = false, retry = 0, timer = null, warned = false, lastShee
 
 Hooks.once('init', () => {
   game.settings.register(MOD,'pgmPolicy',{scope:'world',config:false,type:Object,default:{},onChange:()=>{if(!game.ready)return;sendPolicy();sendParty();sendTarget();if(pendingSheet)saveSheetSoon();if(game.combat?.started)sendCombat(game.combat);}});
+  game.settings.register(MOD,'pgmCalendar32',{scope:'world',config:false,type:Object,default:{},onChange:sendCalendar32});
   game.settings.register(MOD,'pgmHouse',{scope:'world',config:false,type:Object,default:{},onChange:sendPolicy});
-  game.settings.register(MOD, 'updatePublisher', { name: 'Update publisher (optional)', hint: 'Player name allowed to publish Pocket Gamemaster updates besides the DM. Leave empty for DM only.', scope: 'world', config: true, type: String, default: '' });
+  game.settings.register(MOD, 'updatePublisher', { name: 'Update publisher (optional)', hint: 'Legacy setting; remote program updates disabled.', scope: 'world', config: false, type: String, default: '' });
   game.settings.register(MOD, 'token', { name: 'Link code', hint: 'The 6-digit code shown in Pocket Gamemaster (top bar → Foundry).', scope: 'client', config: true, type: String, default: '', onChange: () => connect(true) });
   game.settings.register(MOD, 'port', { name: 'Port', hint: 'Only change this if you changed it in the app too.', scope: 'client', config: true, type: Number, default: 47817, onChange: () => connect(true) });
   game.settings.register(MOD, 'syncHp', { name: 'Sync HP and conditions to my character', scope: 'client', config: true, type: Boolean, default: true });
@@ -39,7 +40,7 @@ Hooks.once('ready', () => {
     toApp({ type: 'actor-hp', value: Number(cur.value), max: Number(cur.max), temp: Number(cur.temp || 0) });
   });
   Hooks.on('createChatMessage', (msg) => {
-    if(game.user.isGM){relayPlayerAttack(msg);relayEffect(msg);}
+    if(game.user.isGM){relayPlayerAttack(msg);relayEffect(msg);relayCondition32(msg);}
     try{nativeIncoming(msg);}catch(e){console.warn('PGM native attack',e);}
     try{const inc=msg.flags?.[MOD]?.incoming;const me=myActor();if(inc&&me&&!game.user.isGM&&inc.targetActorId===me.id)toApp({type:'incoming',from:String(inc.from||'').slice(0,120),label:String(inc.label||'').slice(0,120),img:String(inc.img||'').slice(0,400),hits:Array.isArray(inc.hits)?inc.hits.slice(0,12).filter(h=>h&&[h.total,h.dmg].every(Number.isFinite)).map(h=>({total:h.total,dmg:h.dmg,d20:Number(h.d20)||0,crit:!!h.crit})):[],id:msg.id});}catch(e){console.warn('PGM incoming',e);}
     if (!msg.rolls || !msg.rolls.length || (msg.flags && msg.flags[MOD]) || msg.isContentVisible===false) return;
@@ -91,11 +92,13 @@ function actorSummary(a) {
 async function onApp(m) {
   if (['pgm-token-prepare','pgm-token-center','pgm-token-resize'].includes(m.type)) return tokenLibrary.handle(m);
   if (['pgm-scene-request','pgm-scene-hp','pgm-target-hp','pgm-scene-combat','pgm-scene-roll'].includes(m.type)) return sceneLink(m);
-  if (m.type === 'welcome') { tokenLibrary.reset(); linked = true; ui.notifications.info('Pocket Gamemaster linked.'); sendPolicy(); sendParty(); sceneLink(m); sendTarget(); sendMap(); checkUpdates(); const c = game.combat; if (c && c.started) sendCombat(c); return; }
+  if (m.type === 'welcome') { tokenLibrary.reset(); linked = true; ui.notifications.info('Pocket Gamemaster linked.'); sendPolicy(); sendParty(); sceneLink(m); sendTarget(); sendMap(); sendCalendar32(); sendStatuses(); const c = game.combat; if (c && c.started) sendCombat(c); return; }
   if (m.type === 'denied') { ui.notifications.error('Pocket Gamemaster: ' + m.reason); return; }
   if (m.type === 'roll' && (m.pgmEffect||game.settings.get(MOD, 'rollsToChat'))) {try{return await postRoll(m);}catch(e){if(m.pgmEffect)toApp({type:'pgm-effect-status',ok:false,error:String(e.message||e)});console.warn('PGM roll',e);return;}}
   if (m.type === 'hp' && game.settings.get(MOD, 'syncHp')) return setHp(m);
-  if (m.type === 'conditions' && game.settings.get(MOD, 'syncHp')) return setConditions(m.on || []);
+  if (m.type === 'conditions') {if(!game.settings.get(MOD,'syncHp'))return toApp({type:'pgm-condition-ack32',seq:m.seq,ok:false,error:'Condition sync is disabled'}); conditionWork=conditionWork.then(()=>applyConditions32(m)).catch(e=>console.warn('PGM conditions',e));return;}
+  if(m.type==='pgm-calendar32'){if(!game.user.isGM)return adminResult(m,false,'Foundry GM required');try{const c=cleanCalendar32(m.calendar),old=game.settings.get(MOD,'pgmCalendar32');if(old?.id&&(old.id!==c.id||old.rev>c.rev||Object.entries(old.members||{}).some(([id,v])=>c.members[id]&&c.members[id].days<v.days)))throw Error('Calendar differs from world or would rewind a player counter; reconcile manually.');if(old?.id&&old.rev===c.rev&&JSON.stringify(old)!==JSON.stringify(c))throw Error('Calendar revision collision; change calendar settings and retry.');await game.settings.set(MOD,'pgmCalendar32',c);sendCalendar32();adminResult(m,true);}catch(e){adminResult(m,false,String(e.message||e));}return;}
+  if(m.type==='pgm-condition-request32'){try{const a=myActor(),q=conditionRequest32(m);if(game.user.isGM||!a?.isOwner||!q)throw Error('An owned character and valid request are required');const gm=game.users.filter(u=>u.isGM&&u.active).map(u=>u.id);if(!gm.length)throw Error('No active GM');await ChatMessage.create({content:'Pocket GM condition removal request (see DM Requests).',whisper:gm,flags:{[MOD]:{conditionRequest32:q}}});}catch(e){ui.notifications.warn('Pocket GM: '+String(e.message||e));}return;}
   if (m.type === 'sheet') { if(!game.user.isGM){pendingSheet=publicSheet(m.summary);saveSheetSoon();} return; }
   if(m.type==='pgm-clear-snapshots'){if(!game.user.isGM)return adminResult(m,false,'Foundry GM required');try{for(const u of game.users)if(u.getFlag(MOD,'sheet'))await u.unsetFlag(MOD,'sheet');adminResult(m,true);}catch(e){adminResult(m,false,String(e.message||e));}return;}
   if(m.type==='pgm-policy-set'){if(!game.user.isGM)return adminResult(m,false,'Foundry GM required');try{await game.settings.set(MOD,'pgmPolicy',policy(m.policy));sendPolicy();adminResult(m,true);}catch(e){adminResult(m,false,String(e.message||e));}return;}
@@ -104,9 +107,7 @@ async function onApp(m) {
   if (m.type === 'share') { if(currentPolicy().playerSharing)game.socket.emit(SOCK, { kind: 'share', from: game.user.name, payload: m.payload }); return; }
   if (m.type === 'combat-cmd' && game.user.isGM) { const c = game.combat; if (!c) return; if (m.cmd === 'next') c.nextTurn(); if (m.cmd === 'round') c.nextRound(); if (m.cmd === 'start') c.startCombat(); return; }
   if (m.type === 'publish-update') return toApp({type:'publish-result',ok:false,error:'This app is too old to publish. Update it first.'});
-  if (m.type === 'publish-start') return pubStart(m);
-  if (m.type === 'publish-blob') return pubBlob(m);
-  if (m.type === 'publish-done') return pubDone(m);
+  if (['publish-start','publish-blob','publish-done'].includes(m.type)) return toApp({type:'publish-result',ok:false,error:'Remote program updates disabled; use verified local installer.'});
   if (m.type === 'party?') return sendParty();
   if (m.type === 'map?') return sendMap();
   if (m.type === 'target-token') { try { const layer=canvas?.tokens; if(!layer||m.sceneId&&m.sceneId!==canvas.scene?.id)return; if(!m.tokenId){for(const t of [...(game.user.targets||[])])t.setTarget(false,{releaseOthers:false,groupSelection:false});sendTarget();queueMap();return;} const t=layer.get(String(m.tokenId)); if(t&&(game.user.isGM||(!t.document.hidden&&t.visible!==false)))t.setTarget(!t.isTargeted,{releaseOthers:!m.multi,groupSelection:false});sendTarget();queueMap(); } catch(e){console.warn('PGM target',e);} return; }
@@ -134,11 +135,11 @@ async function postRoll(m) {
   }
   if (secret) data.whisper = ChatMessage.getWhisperRecipients('GM').map((u) => u.id);
   if (m.sound !== false) data.sound = CONFIG.sounds.dice;
-  await ChatMessage.create(data);if(m.pgmEffect)toApp({type:'pgm-effect-status',ok:true});
+  const created=await ChatMessage.create(data);if(m.pgmEffect&&game.user.isGM&&created)relayEffect(created);if(m.pgmEffect)toApp({type:'pgm-effect-status',ok:true});
 }
 const seenEffects=new Set();
 function validEffect(a){return !!a&&typeof a.id==='string'&&a.id.length<=100&&typeof a.sceneId==='string'&&Array.isArray(a.targetIds)&&a.targetIds.length>0&&a.targetIds.length<=80&&new Set(a.targetIds).size===a.targetIds.length&&a.targetIds.every(id=>typeof id==='string'&&id.length<=100)&&['attack','damage','heal'].includes(a.kind)&&typeof a.label==='string'&&a.label.length<=240&&(a.kind==='attack'?Number.isInteger(a.lo)&&a.lo>=2&&a.lo<=20&&Array.isArray(a.hits)&&a.hits.length>0&&a.hits.length<=40&&a.hits.every(h=>h&&[h.d20,h.total,h.damage,h.extra].every(Number.isSafeInteger)&&h.d20>=1&&h.d20<=20&&[h.total,h.damage,h.extra].every(n=>Math.abs(n)<=1000000)):Number.isSafeInteger(a.amount)&&a.amount>=0&&a.amount<=1000000);}
-function relayEffect(msg){const a=msg.flags?.[MOD]?.targetEffect;if(!validEffect(a)||!canvas?.ready||a.sceneId!==canvas.scene?.id||msg.speaker?.scene!==a.sceneId||msg.speaker?.token!==a.sourceId||seenEffects.has(a.id)||game.users.activeGM&&game.users.activeGM.id!==game.user.id)return;const author=msg.author||msg.user,u=typeof author==='string'?game.users.get(author):author,src=canvas.scene.tokens.get(a.sourceId);if(!u||!src||(!u.isGM&&!src.actor?.testUserPermission?.(u,'OWNER'))||!u.isGM&&src.hidden||a.targetIds.some(id=>{const t=canvas.scene.tokens.get(id);return !t||!u.isGM&&t.hidden;}))return;if(!linked)return;seenEffects.add(a.id);if(seenEffects.size>2000)seenEffects.delete(seenEffects.values().next().value);toApp({type:'pgm-scene-result',targetEffect:{id:a.id,world:window.location.origin+'|'+game.world.id,sceneId:a.sceneId,sourceId:a.sourceId,targetIds:a.targetIds,kind:a.kind,lo:a.lo,hits:a.hits,amount:a.amount,label:a.label,note:String(a.note||'').slice(0,500),gm:!!u.isGM,author:u.name}});}
+function relayEffect(msg){const a=msg.flags?.[MOD]?.targetEffect;if(!validEffect(a)||!canvas?.ready||a.sceneId!==canvas.scene?.id||msg.speaker?.scene!==a.sceneId||msg.speaker?.token!==a.sourceId||seenEffects.has(a.id)||game.users.activeGM&&game.users.activeGM.id!==game.user.id)return;const author=msg.author||msg.user,u=typeof author==='string'?game.users.get(author):author,src=canvas.scene.tokens.get(a.sourceId);if(!u||!src||(!u.isGM&&!src.actor?.testUserPermission?.(u,'OWNER'))||!u.isGM&&src.hidden||a.targetIds.some(id=>{const t=canvas.scene.tokens.get(id);return !t||!u.isGM&&t.hidden;}))return;if(!linked)return;seenEffects.add(a.id);if(seenEffects.size>2000)seenEffects.delete(seenEffects.values().next().value);sceneLink({type:'pgm-scene-request'});toApp({type:'pgm-scene-result',targetEffect:{id:a.id,world:window.location.origin+'|'+game.world.id,sceneId:a.sceneId,sourceId:a.sourceId,targetIds:a.targetIds,kind:a.kind,lo:a.lo,hits:a.hits,amount:a.amount,label:a.label,note:String(a.note||'').slice(0,500),gm:!!u.isGM,author:u.name}});}
 function relayPlayerAttack(msg){
   const a=msg.flags?.[MOD]?.playerAttack; if(!a||!msg.id||!canvas?.ready||a.sceneId!==canvas.scene?.id||msg.speaker?.scene!==a.sceneId||msg.speaker?.token!==a.sourceId)return;
   const author=msg.author||msg.user;const u=typeof author==='string'?game.users.get(author):author;
@@ -156,17 +157,17 @@ async function setHp(m) {
   if (Number.isFinite(m.nonlethal) && 'nonlethal' in cur && Number(cur.nonlethal || 0) !== m.nonlethal) upd['system.attributes.hp.nonlethal'] = m.nonlethal;
   if (Object.keys(upd).length) await a.update(upd, { pocketGamemaster: true });
 }
-async function setConditions(on) {
-  const a = myActor(); if (!a || !a.isOwner) return;
-  const want = new Set(on.map((x) => String(x).toLowerCase()));
+async function setConditions(on,remove=null) {
+  const a = myActor(); if(game.user.isGM)return; if (!a || !a.isOwner) throw Error('No owned actor');
+  const want = new Set(on.map((x) => conditionId32(String(x).toLowerCase()))),rem=remove===null?null:new Set(remove.map(x=>conditionId32(String(x).toLowerCase())));
   for (const se of CONFIG.statusEffects || []) {
     const id = String(se.id || '').toLowerCase(); if (!id) continue;
     const known = ['blinded', 'confused', 'cowering', 'dazed', 'dazzled', 'deafened', 'disabled', 'dying', 'stable', 'entangled', 'exhausted', 'fatigued', 'fascinated', 'flat-footed', 'frightened', 'grappling', 'pinned', 'helpless', 'invisible', 'nauseated', 'panicked', 'paralyzed', 'petrified', 'prone', 'shaken', 'sickened', 'staggered', 'stunned', 'turned', 'unconscious', 'incorporeal', 'energy-drained', 'dead'];
     if (!known.includes(id)) continue;
     const has = a.statuses ? a.statuses.has(se.id) : false;
     const should = want.has(id);
-    if (has === should) continue;
-    try { if (a.toggleStatusEffect) await a.toggleStatusEffect(se.id, { active: should }); else { const t = a.getActiveTokens()[0]; if (t) await t.toggleEffect(se, { active: should }); } } catch (e) { console.warn(MOD, 'condition', id, e); }
+    if (has === should || (!should&&rem&&!rem.has(id))) continue;
+    try { if (a.toggleStatusEffect) await a.toggleStatusEffect(se.id, { active: should }); else { const t = a.getActiveTokens()[0]; if (t) await t.toggleEffect(se, { active: should }); } } catch (e) { throw Error('Condition '+id+': '+String(e.message||e)); }
   }
 }
 function saveSheetSoon() {
@@ -197,53 +198,25 @@ function onSocket(m) {
   // Raw socket messages cannot authorize grants, house rules, or secret checks.
   if(m.kind==='share'&&currentPolicy().playerSharing)toApp({type:'share',from:'Unverified table share',payload:m.payload});
 }
-/* ---------- app updates published through Foundry ---------- */
-/* ---------- app updates: only the files that changed travel ----------
-   Each program file is stored once under its SHA-256 in Data/pocket-gamemaster/updates/files, so a new
-   version only uploads what's new, and players only download what differs from their copy. The list of
-   files is signed by the publisher's app and checked there; this module just stores and announces it. */
-const UPD = 'pocket-gamemaster/updates', FILES = UPD + '/files';
-const FPk = () => foundry.applications?.apps?.FilePicker?.implementation || FilePicker;
-const canPublish = (u) => !!u && (u.isGM || (String(game.settings.get(MOD, 'updatePublisher') || '').trim().toLowerCase() === String(u.name).toLowerCase() && !!u.name));
-async function updDirs() { for (const d of ['pocket-gamemaster', UPD, FILES]) { try { await FPk().createDirectory('data', d); } catch (e) { /* already there */ } } }
-async function pubStart(m) {
-  if (!canPublish(game.user)) return toApp({ type: 'publish-result', ok: false, error: 'Only the DM, or the player named as update publisher in the module settings, can publish updates.' });
-  try {
-    await updDirs();
-    const r = await FPk().browse('data', FILES);
-    const have = new Set((r.files || []).map((f) => decodeURIComponent(String(f).split('/').pop()).replace(/\.json$/, '')));
-    const need = (m.hashes || []).filter((h) => /^[0-9a-f]{64}$/.test(h) && !have.has(h));
-    toApp({ type: 'publish-need', version: m.version, need });
-  } catch (e) { toApp({ type: 'publish-result', ok: false, error: String(e.message || e) }); }
+/* Remote program publishing/download is deliberately disabled. */
+function checkUpdates(){}
+const integer32=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
+function cleanCalendar32(c){
+ const txt=(v,n=80)=>typeof v==='string'&&v.trim().length>0&&v.length<=n;
+ if(!c||!txt(c.id,100)||!txt(c.name)||!integer32(c.year,-1000000,1000000)||!integer32(c.elapsed,0,100000000)||!integer32(c.rev,0,100000000)||!integer32(c.minute,0,1439)||!integer32(c.weekdayOffset,-1000000,1000000))throw Error('Invalid calendar');
+ if(!Array.isArray(c.months)||c.months.length<1||c.months.length>48||c.months.some(m=>!txt(m?.name)||!integer32(m.days,1,400))||!integer32(c.month,0,c.months.length-1)||!integer32(c.day,1,c.months[c.month].days))throw Error('Invalid calendar months');
+ if(!Array.isArray(c.weekdays)||!c.weekdays.length||c.weekdays.length>20||c.weekdays.some(w=>!txt(w)))throw Error('Invalid weekdays');
+ if(!Array.isArray(c.moons)||c.moons.length>20||c.moons.some(m=>!txt(m?.name)||!integer32(m.cycle,1,10000)||!integer32(m.offset,-1000000,1000000)||!/^#[a-f0-9]{6}$/i.test(m.color)))throw Error('Invalid moons');
+ const members={};if(!c.members||typeof c.members!=='object'||Array.isArray(c.members)||Object.keys(c.members).length>200)throw Error('Invalid participants');
+ for(const [id,m] of Object.entries(c.members)){if(!/^[a-zA-Z0-9_-]{1,100}$/.test(id)||['__proto__','constructor','prototype'].includes(id)||!txt(m?.name,150)||!integer32(m.days,0,100000000))throw Error('Invalid participant');members[id]={name:m.name,days:m.days};}
+ return {id:c.id,name:c.name,year:c.year,month:c.month,day:c.day,minute:c.minute,elapsed:c.elapsed,weekdayOffset:c.weekdayOffset,months:c.months.map(m=>({name:m.name,days:m.days})),weekdays:c.weekdays.slice(),moons:c.moons.map(m=>({name:m.name,cycle:m.cycle,offset:m.offset,color:m.color})),members,rev:c.rev};
 }
-async function pubBlob(m) {
-  if (!canPublish(game.user) || !/^[0-9a-f]{64}$/.test(m.sha || '')) return;
-  try {
-    const f = new File([JSON.stringify({ d: m.data })], m.sha + '.json', { type: 'application/json' });
-    const res = await FPk().upload('data', FILES, f, {}, { notify: false });
-    toApp({ type: 'publish-blob-ok', sha: m.sha, ok: !!(res && (res.path || res.url)), error: res ? '' : 'Upload refused (does this account have permission to upload files?)' });
-  } catch (e) { toApp({ type: 'publish-blob-ok', sha: m.sha, ok: false, error: String(e.message || e) }); }
-}
-async function pubDone(m) {
-  if (!canPublish(game.user)) return;
-  try {
-    await updDirs();
-    const name = 'manifest-' + String(m.version).replace(/[^\w.\-]/g, '') + '.json';
-    const res = await FPk().upload('data', UPD, new File([m.manifest], name, { type: 'application/json' }), {}, { notify: false });
-    const p = res && (res.path || res.url); if (!p) throw new Error('Upload failed (does this account have permission to upload files?)');
-    await game.user.setFlag(MOD, 'update2', { version: m.version, path: p, sig: m.sig, pub: m.pub, at: Date.now(), changed: m.changed || 0, bytes: m.bytes || 0 });
-    ui.notifications.info('Pocket Gamemaster ' + m.version + ' is published to your group.');
-    toApp({ type: 'publish-result', ok: true, version: m.version, changed: m.changed || 0, bytes: m.bytes || 0 });
-  } catch (e) { ui.notifications.error('Pocket Gamemaster: ' + (e.message || e)); toApp({ type: 'publish-result', ok: false, error: String(e.message || e) }); }
-}
-function checkUpdates() {
-  let best = null;
-  for (const u of game.users) { if (!canPublish(u)) continue; const f = u.getFlag(MOD, 'update2'); if (f && f.version && f.path && (!best || cmp(f.version, best.version) > 0)) best = Object.assign({ from: u.name }, f); }
-  if (!best) return;
-  const manifestUrl = new URL(best.path, window.location.origin + '/').href;
-  toApp({ type: 'update-offer2', version: best.version, manifestUrl, filesUrl: new URL('files/', manifestUrl).href, sig: best.sig, pub: best.pub, from: best.from });
-}
-const cmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+function sendCalendar32(){try{const c=game.settings.get(MOD,'pgmCalendar32');if(!c?.id)return;const {members,...calendar}=cleanCalendar32(c);toApp({type:'pgm-calendar32',calendar,member:members[game.user.id]||null});}catch(e){console.warn('PGM calendar',e);}}
+function conditionRequest32(m){if(typeof m?.character!=='string'||!m.character.trim()||m.character.length>150||!/^[a-z][a-z_-]{0,79}$/.test(m.condition||'')||['dead','fatal_exhaustion'].includes(m.condition))return null;return {character:m.character,condition:m.condition,reason:String(m.reason||'').slice(0,400)};}
+function relayCondition32(msg){try{const q=conditionRequest32(msg.flags?.[MOD]?.conditionRequest32),id=msg.author?.id||msg.user?.id||msg.user;const u=game.users.get(id);if(!q||!u||u.isGM||!msg.whisper?.includes(game.user.id))return;const owned=game.actors.filter(a=>a.type==='character'&&a.testUserPermission(u,'OWNER'));const a=u.character||(owned.length===1?owned[0]:null);if(!a||!a.testUserPermission(u,'OWNER'))return;const ps=parseRecord(u.getFlag(MOD,'pgmPublicSheet'));if(q.character!==a.name&&q.character!==ps?.name)return;toApp({type:'pgm-condition-request32',id:msg.id,userId:u.id,...q});}catch(e){console.warn('PGM request',e);}}
+let conditionWork=Promise.resolve(),conditionBusy=false;
+const conditionId32=x=>({severe_exhaustion:'exhausted',fatal_exhaustion:'dead',flat_footed:'flat-footed',energy_drained:'energy-drained'})[x]||x;
+async function applyConditions32(m){conditionBusy=true;let ok=true,error='';try{await setConditions(m.on||[],m.seq?m.remove||[]:null);}catch(e){ok=false;error=String(e.message||e);}finally{conditionBusy=false;toApp({type:'pgm-condition-ack32',seq:m.seq,ok,error});sendStatuses();}}
 
 let mapT=null;
 function queueMap(){clearTimeout(mapT);mapT=setTimeout(sendMap,300);}
@@ -265,9 +238,10 @@ function sendMap(){
 let statT=null;
 function queueStatuses(){clearTimeout(statT);statT=setTimeout(sendStatuses,250);}
 function sendStatuses(){
+  if(conditionBusy)return;
   try{const me=myActor();if(!me||game.user.isGM)return;
     const list=new Set([...(me.statuses||[])].map(String));
-    for(const e of me.effects||[]){for(const st of e.statuses||[])list.add(String(st));if(e.name&&!e.disabled)list.add(String(e.name));}
+    for(const e of me.effects||[]){if(e.disabled||e.isSuppressed)continue;for(const st of e.statuses||[])list.add(String(st));if(e.name&&!e.disabled)list.add(String(e.name));}
     toApp({type:'statuses',list:[...list].slice(0,60)});
   }catch(e){console.warn('PGM statuses',e);}
 }

@@ -1,3 +1,4 @@
+import { numberedNames } from './token-library.mjs';
 /* PGM scene roster preview. Imported by link.mjs; never sends through the world socket. */
 // Only actual same-origin Foundry artwork; never emit active markup or external image URLs.
 export function artURL(src) {
@@ -117,6 +118,14 @@ export function installSceneLink(send) {
         if (target && isPC(target) && Array.isArray(m.hits) && m.hits.length) data.flags['pocket-gamemaster'].incoming={targetActorId:target.actorId,from:name,label,img:(()=>{try{return new URL(src.texture?.src||src.actor?.img||'',window.location.origin).href;}catch(e){return '';}})(),hits:m.hits.slice(0,12).filter(h=>h&&Number.isFinite(h.total)&&Number.isFinite(h.dmg)).map(h=>({total:Math.round(h.total),dmg:Math.max(0,Math.round(h.dmg)),d20:Number(h.d20)||0,crit:!!h.crit}))};
         if (src.hidden || target?.hidden || m.secret) data.whisper=ChatMessage.getWhisperRecipients('GM').map(u=>u.id);
         await ChatMessage.create(data);
+      } else if (m.cmd==='number-npcs') {
+        if(!Array.isArray(m.entries)||!m.entries.length||m.entries.length>300)throw Error('Select 1–300 NPC tokens.');
+        const ids=new Set(), rows=[];
+        for(const row of m.entries){const t=scene.tokens.get(row.id);if(!t||ids.has(t.id)||isPC(t)||t.name!==row.expectedName)throw Error('Token selection or name changed; refresh.');ids.add(t.id);rows.push(t);}
+        // Explicit bulk rename; leave all unselected tokens untouched. Existing numbers are not reused in this operation.
+        const names=numberedNames(m.name,rows.length,Array.from(scene.tokens,t=>t.name));
+        const changed=await scene.updateEmbeddedDocuments('Token',rows.map((t,i)=>({_id:t.id,name:names[i]})));
+        if(changed.length!==rows.length)throw Error('Partial rename; refresh before retrying.');
       } else if (m.cmd==='locate' || m.cmd==='rename') {
         const t=scene.tokens.get(m.tokenId);if(!t)throw Error('Token no longer exists.');
         if(m.cmd==='locate') {
@@ -149,10 +158,33 @@ export function installSceneLink(send) {
             const cb=c.combatants.find(x=>x.tokenId===t.id && (x.sceneId||x.token?.parent?.id||scene.id)===scene.id);
             if (!cb) throw Error('Could not add '+t.name+' to initiative.');
             if (Number.isFinite(cb.initiative)) continue; // never reroll an existing initiative
-            if(t.hidden && CONFIG.ChatMessage?.modes && !CONFIG.ChatMessage.modes.gmroll)throw Error('Hidden initiative roll mode unavailable; use Foundry GM roll.');
-            const opts={messageMode:t.hidden?'gmroll':'publicroll'};
-            if(mod!==null)opts.formula='1d20'+(mod>=0?'+':'')+mod;
-            await c.rollInitiative([cb.id],opts);
+            // Local Pocket templates supply their own initiative modifier. Never ask
+            // D35E to build actor roll context for an artwork-only combatant.
+            const modern=Number(game.release?.generation)>=14 || !!CONFIG.ChatMessage?.modes?.gm;
+            const mode=t.hidden?(modern?'gm':'gmroll'):(modern?'public':'publicroll');
+            const opts=modern?{messageMode:mode}:{rollMode:mode};
+            if(mod!==null){
+              const roll=await new Roll('1d20'+(mod>=0?'+':'')+mod).evaluate();
+              if(!Number.isFinite(roll.total))throw Error('Invalid initiative result for '+t.name+'.');
+              if(!gm()||!canvas.ready||canvas.scene?.id!==scene.id||game.combat?.id!==c.id||scene.tokens.get(t.id)!==t)throw Error('Scene or combat changed while rolling initiative; refresh.');
+              const current=c.combatants.find(x=>x.id===cb.id);
+              if(!current)throw Error('Combatant removed while rolling initiative.');
+              if(Number.isFinite(current.initiative))continue;
+              // Core API preserves the current combatant when resorting turns.
+              await c.setInitiative(current.id,roll.total);
+              if(c.combatants.find(x=>x.id===current.id)?.initiative!==roll.total)throw Error('Foundry rejected the initiative value; inspect the combat tracker.');
+              // Chat is optional after a successful tracker write: never retry or reroll
+              // because a chat message failed. Do not post a public fallback for hidden NPCs.
+              try {
+                if(!t.hidden || (modern?!!CONFIG.ChatMessage?.modes?.gm:!!CONFIG.Dice?.rollModes?.gmroll)){
+                  await roll.toMessage({speaker:{scene:scene.id,token:t.id,alias:t.name},flavor:'Initiative (Pocket GM)',flags:{'pocket-gamemaster':{roll:true}}},opts);
+                }
+              } catch(e){console.warn('PGM initiative saved; chat message failed',e);}
+            }else{
+              if(!t.actor)throw Error('Assign a local initiative modifier to artwork-only tokens.');
+              if(t.hidden && modern && !CONFIG.ChatMessage?.modes?.gm)throw Error('Hidden initiative roll mode unavailable.');
+              await c.rollInitiative([cb.id],modern?opts:{messageOptions:{rollMode:mode,...(t.hidden?{whisper:game.users.filter(u=>u.isGM).map(u=>u.id)}:{})}});
+            }
           }
         } else {
           if (!c || c.id!==m.combatId) throw Error('Combat changed; refresh.');
