@@ -10,20 +10,28 @@ on:
     tags:
       - "foundry-v*"
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Rebuild this release from the latest code (for example v0.3.34)"
+        required: true
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 permissions:
   contents: write
 
 jobs:
   foundry:
-    if: startsWith(github.ref_name, 'foundry-v')
+    if: startsWith(inputs.tag || github.ref_name, 'foundry-v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - name: Check the tag matches module.json
         run: |
-          TAG_VERSION="${GITHUB_REF_NAME#foundry-v}"
+          TAG_VERSION="${TAG#foundry-v}"
           FILE_VERSION=$(node -p "require('./foundry-module/pocket-gamemaster/module.json').version")
           if [ "$TAG_VERSION" != "$FILE_VERSION" ]; then
             echo "Tag says $TAG_VERSION but module.json says $FILE_VERSION. Fix one of them."
@@ -43,20 +51,21 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          name: Foundry Link ${{ github.ref_name }}
+          name: Foundry Link ${{ env.TAG }}
+          tag_name: ${{ env.TAG }}
           make_latest: "false"   # "latest" is kept for the desktop app's updater
           files: |
             pocket-gamemaster.zip
             module.json
 
   check:
-    if: ${{ !startsWith(github.ref_name, 'foundry-v') }}
+    if: ${{ !startsWith(inputs.tag || github.ref_name, 'foundry-v') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Check the tag matches package.json
         run: |
-          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          TAG_VERSION="${TAG#v}"
           FILE_VERSION=$(node -p "require('./app/package.json').version")
           if [ "$TAG_VERSION" != "$FILE_VERSION" ]; then
             echo "Tag says $TAG_VERSION but app/package.json says $FILE_VERSION. Fix one of them."
@@ -84,7 +93,8 @@ jobs:
         run: npx --yes electron-builder@26 --win --publish never
       - uses: softprops/action-gh-release@v2
         with:
-          name: Pocket Gamemaster ${{ github.ref_name }}
+          name: Pocket Gamemaster ${{ env.TAG }}
+          tag_name: ${{ env.TAG }}
           make_latest: "true"
           files: |
             dist/*.exe
@@ -98,7 +108,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build the Install-Update.bat zip (only the files the updater replaces)
         run: |
-          NAME="Pocket-Gamemaster-${GITHUB_REF_NAME#v}-Update"
+          NAME="Pocket-Gamemaster-${TAG#v}-Update"
           mkdir -p "build/$NAME/payload"
           grep -oE 'set "REL[0-9]+=[^"]+"' patch/Install-Update.bat | sed -E 's/set "REL[0-9]+=([^"]+)"/\1/' | tr '\\' '/' | while read -r f; do
             mkdir -p "build/$NAME/payload/$(dirname "$f")"
@@ -108,5 +118,6 @@ jobs:
           cd build && zip -r "../$NAME.zip" "$NAME"
       - uses: softprops/action-gh-release@v2
         with:
-          name: Pocket Gamemaster ${{ github.ref_name }}
+          name: Pocket Gamemaster ${{ env.TAG }}
+          tag_name: ${{ env.TAG }}
           files: Pocket-Gamemaster-*-Update.zip
