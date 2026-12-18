@@ -1,7 +1,7 @@
 {
   "name": "pocket-gamemaster",
   "productName": "Pocket Gamemaster",
-  "version": "0.3.37",
+  "version": "0.3.38",
   "description": "A video-game style D&D character HUD with its own local AI gamemaster.",
   "main": "main/main.js",
   "author": {

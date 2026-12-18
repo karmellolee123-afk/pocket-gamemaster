@@ -70,7 +70,8 @@ S35.view = (ch, V) => {
   let h = '<div class="s35"><nav class="s35-nav">' + SUBS.map(([k, n, ic]) => '<button type="button" class="' + (k === sub ? 'on' : '') + '" data-s35="sub" data-v="' + k + '">' + icon(ic) + '<span>' + esc(n) + '</span></button>').join('') + '</nav><div class="s35-body">';
   // the old Field's boxes (vitals, attacks, effects, conditions, tactics, gamemaster…), still draggable and resizable
   // effects and conditions stay reachable as normal Sheet boxes
-  if (sub === 'overview') h += inPlay(ch, V)+(window.Calendar32?.sheetView(ch)||'')+(window.Condition32?.sheet(ch)||'')+(window.Foundry?.bindingHtml34?.(ch)||'');
+  // rations and water live with the rest of what you carry (Gear → Inventory)
+  if (sub === 'overview') h += inPlay(ch, V)+(window.Condition32?.sheet(ch)||'')+(window.Foundry?.bindingHtml34?.(ch)||'');
   if (sub !== 'table') h += (VIEWS[sub] || VIEWS.overview)(ch, V);
   if (sub === 'table' && window.Tabletop) h += window.Tabletop.html(ch);
   h += '</div></div>';

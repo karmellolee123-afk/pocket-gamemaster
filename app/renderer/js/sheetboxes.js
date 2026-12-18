@@ -105,10 +105,13 @@
     const st = state(ch);
     if (!board.querySelector('.sb-bar')) {
       const bar = document.createElement('div'); bar.className = 'sb-bar';
-      bar.innerHTML = '<span class="sb-tip">Drag a box by its title · resize from its corner</span><button type="button" class="btn sm ghost" data-sb="lock">' + UI.icon(st.lock ? 'padlock' : 'padlock-open') + (st.lock ? ' Unlock boxes' : ' Lock boxes') + '</button><button type="button" class="btn sm ghost" data-sb="boxes">' + UI.icon('stack') + ' Show / hide boxes</button><button type="button" class="btn sm ghost" data-sb="reset">Reset this page</button>';
+      // one quiet button until you choose to rearrange; then the tools (and the drag handles, pins and ×) appear
+      bar.innerHTML = SB.editing
+        ? '<span class="sb-tip">Drag a box by its title · resize from its corner · 📌 puts a box on the Combat screen</span><button type="button" class="btn sm ghost" data-sb="boxes">' + UI.icon('stack') + ' Show / hide boxes</button><button type="button" class="btn sm ghost" data-sb="reset">Reset this page</button><button type="button" class="btn sm" data-sb="edit">Done</button>'
+        : '<button type="button" class="btn sm ghost sb-custom" data-sb="edit" title="Move, resize, hide or pin the boxes on this page">' + UI.icon('stack') + ' Customize layout</button>';
       const host = board.querySelector('.s35-body') || board.firstElementChild || board; if (gs.length) host.prepend(bar);
     }
-    document.body.classList.toggle('sb-locked', !!st.lock);
+    document.body.classList.toggle('sb-locked', !SB.editing);
     for (const grid of gs) {
       for (const el of boxesOf(grid)) { el.classList.add('sb-box'); } for (const el of boxesOf(grid)) if (!el.querySelector(':scope > .sb-rs')) { const r = document.createElement('i'); r.className = 'sb-rs'; r.setAttribute('aria-hidden', 'true'); el.appendChild(r); }
       st.hidden = st.hidden || {};
@@ -143,7 +146,7 @@
   let op = null, swallowClick = false;
   document.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
-    const ch = App().ch; if (!ch || state(ch).lock) return;
+    const ch = App().ch; if (!ch || !SB.editing) return;
     const t = e.target; if (!t.closest) return;
     if (!t.closest('#board') || t.closest('.modal, .tt-surface')) return;
     let box = t.closest('section, ' + BOX); while (box && !isBox(box)) box = box.parentElement && box.parentElement.closest('section, ' + BOX); if (!box || box.closest('.modal')) return;
@@ -194,10 +197,11 @@
       App().edit((c) => { c.homePins = Array.isArray(c.homePins) ? c.homePins : []; const i = c.homePins.findIndex((x) => x.route === r && x.key === k); if (i >= 0) c.homePins.splice(i, 1); else { c.homePins.push({ route: r, key: k }); added = true; } }, { undo: false });
       UI.toast && UI.toast({ text: added ? 'Pinned to home' : 'Taken off home', sub: added ? 'Press Esc to see it on your home screen.' : '', kind: 'gold' }); return; }
     const hb = e.target.closest && e.target.closest('[data-sb-hide]');
-    if (hb) { e.stopPropagation(); e.preventDefault(); const k = hb.dataset.sbHide; App().edit((c) => { const s2 = state(c); s2.hidden = s2.hidden || {}; s2.hidden[k] = true; }, { undo: false }); UI.toast && UI.toast({ text: 'Box hidden', sub: 'Bring it back with Show / hide boxes at the top.', kind: 'fade' }); return; }
+    if (hb) { e.stopPropagation(); e.preventDefault(); const k = hb.dataset.sbHide; App().edit((c) => { const s2 = state(c); s2.hidden = s2.hidden || {}; s2.hidden[k] = true; }, { undo: false }); UI.toast && UI.toast({ text: 'Box hidden', sub: 'Bring it back with Customize layout → Show / hide boxes.', kind: 'fade' }); return; }
     const b = e.target.closest && e.target.closest('[data-sb]'); if (!b) return;
     e.stopPropagation();
     if (b.dataset.sb === 'boxes') { SB.boxMenu(b); return; }
+    if (b.dataset.sb === 'edit') { SB.editing = !SB.editing; UI.renderBoard(); return; }
     if (b.dataset.sb === 'lock') { App().edit((c) => { const s = state(c); s.lock = !s.lock; }, { undo: false }); }
     else if (b.dataset.sb === 'reset') { const pk = pageKey(); App().edit((c) => { const s = state(c); for (const k of Object.keys(s.c)) if (k.startsWith(pk + '|')) delete s.c[k]; }, { undo: false }); UI.toast && UI.toast({ text: 'Boxes back in their places', kind: 'gold' }); }
   });

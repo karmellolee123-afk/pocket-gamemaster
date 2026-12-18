@@ -139,7 +139,7 @@ LU.open = async () => {
       D.sync(c);
     });
     const needChoice = picked.filter((id) => (window.FX35.FEATS[id] && (window.FX35.FEATS[id]('') || {}).needsChoice));
-    UI.toast({ text: 'Level ' + p.next + '!', kind: 'gold', icon: 'upgrade', sub: needChoice.length ? 'Use the choice buttons in Arts → Feats & abilities for ' + needChoice.map((id) => window.SRD.get('feats', id).name).join(', ') + ' on the Sheet.' : 'Everything has been added up.' });
+    UI.toast({ text: 'Level ' + p.next + '!', kind: 'gold', icon: 'upgrade', sub: needChoice.length ? 'Use the choice buttons in Abilities → Feats & abilities for ' + needChoice.map((id) => window.SRD.get('feats', id).name).join(', ') + ' on the Sheet.' : 'Everything has been added up.' });
     if (window.Chibi && window.Chibi.react) try { window.Chibi.react('levelup'); } catch (e2) { /* fine */ }
   };
 };

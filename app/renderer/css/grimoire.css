@@ -341,3 +341,28 @@ body.sb-locked .sb-pin { display: none; }
 .inc-dmg { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; font-size: 13px; }
 .inc-dmg input { max-width: 160px; }
 .inc-dr { justify-content: flex-end; } .gl-params { margin-top: 10px; }
+
+/* key hints sit on their own strip and the page leaves room for them, so they never cover a button */
+.gm-hints { background: rgba(10,12,14,.85); padding: 4px 10px; border: 1px solid var(--line2); border-radius: 6px; }
+body.gm-in-menu #board { padding-bottom: 48px; }
+body.sb-locked .sb-pin { display: none; }
+.sb-bar .sb-custom { opacity: .7; } .sb-bar .sb-custom:hover { opacity: 1; }
+
+/* Combat screen: quick conditions and the jump row */
+.gl-qcond { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.gl-qc { font: 500 12px var(--font-body); padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line2); background: rgba(0,0,0,.2); color: var(--ink2); cursor: pointer; }
+.gl-qc:hover { border-color: var(--gold); color: var(--ink); }
+.gl-qc.on { background: rgba(181,72,59,.35); border-color: #b5483b; color: #fff; }
+.gl-jump { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin: 14px auto 0; }
+.gl-jump button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line2); background: rgba(0,0,0,.25); color: var(--ink2); font: 500 13px var(--font-body); cursor: pointer; }
+.gl-jump button:hover { border-color: var(--gold); color: var(--gold2); }
+.gl-jump button svg, .gl-jump button .gi { width: 16px; height: 16px; }
+.gl-jump-esc { font-size: 12px; color: var(--ink3); margin-left: 6px; } .gl-jump-esc kbd { font: 600 10px var(--font-body); padding: 1px 5px; border: 1px solid var(--line2); border-radius: 3px; }
+/* feat rows: the name gets the whole width; the kind ("Sheet modifier") sits under it instead of squeezing it */
+.ft35 li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; column-gap: 8px; }
+.ft35 li > .ft-ic { grid-row: span 2; }
+.ft35 li > .ft-n { grid-column: 2; min-width: 0; }
+.ft35 li > small { grid-column: 2; grid-row: 2; font-size: 11px; color: var(--ink3); }
+.ft35 li > .ft-n b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; max-width: 100%; vertical-align: bottom; }
+/* the keys are shown where they work (Q/E on the tab bar, Esc on Close, Ctrl+K on the command box), so no floating strip */
+body.gm-in-menu .gm-hints { display: none !important; }

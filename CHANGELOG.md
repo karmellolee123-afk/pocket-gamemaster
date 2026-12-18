@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.38
+
+Layout and navigation, from the fourth review round (ChatGPT, Gemini, Copilot). All three said the same thing: players find things faster with plain names and fewer clicks.
+
+- **Plain section names.** Path → **Character**, Arts → **Abilities**, Chronicle → **Journal**, Workshop → **Homebrew**. The old names stay in each section's description.
+- **Arms and Satchel are one section: Gear**, with **Equipped** (the paper doll) and **Inventory** (bags, coins, weight) in its side list.
+- **Jump row on the Combat screen:** Sheet · Skills · Abilities · Spells · Equipped · Inventory · Notes, one click each. Esc still opens everything.
+- **Quick conditions on the Combat screen:** Prone, Flat-footed, Grappling, Stunned, Blinded, Shaken, Entangled and Invisible, one click on or off, lit while on.
+- **Customize layout.** The drag hint and Lock / Show-hide / Reset buttons on every page are now one quiet button. Boxes only move, resize, hide or pin while you're customizing; Done puts them back.
+- **Bestiary** is in the Journal's side list.
+- **Campaign supplies** (rations and water) moved from the Sheet to Gear → Inventory.
+- **Level up / Plan / Export** sit in one row instead of a tall stack.
+- **Feat names** get the full row width; the kind ("Sheet modifier") sits under the name instead of squeezing it.
+- The floating key-hint strip no longer covers buttons (the keys are shown on the tab bar, the Close button and the command box).
+
 ## 0.3.37
 
 Fixes from the third review round (ChatGPT, Gemini, Copilot).

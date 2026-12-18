@@ -66,21 +66,21 @@ P.issues = (ch, V) => {
     if (!f.origin || f.origin.type !== 'feat' || f.origin.story || f.origin.sys || free.has(f.origin.id)) continue;
     const e = window.SRD.get('feats', f.origin.id); if (!e || !e.prereq) continue;
     const s = window.Sheet35.featStatus(ch, V, e);
-    if (!s.ok) push('feat:' + f.origin.id, e.name + ' needs ' + s.missing.join(', '), 'Arts → Feats & abilities');
+    if (!s.ok) push('feat:' + f.origin.id, e.name + ' needs ' + s.missing.join(', '), 'Abilities → Feats & abilities');
   }
   // skills: class skill max = level + 3, cross-class = half that
   for (const s of D.skillDefs(d)) {
     const r = num((d.skills[s.key] || {}).ranks); if (!r) continue;
     const cs = D.isClassSkill(d, s), max = cs ? lv + 3 : (lv + 3) / 2;
-    if (r > max) push('skill:' + s.key, s.label + ' has ' + r + ' ranks; the most at level ' + lv + ' is ' + max + (cs ? '' : ' (cross-class)'), 'Path → Sheet → Skills');
+    if (r > max) push('skill:' + s.key, s.label + ' has ' + r + ' ranks; the most at level ' + lv + ' is ' + max + (cs ? '' : ' (cross-class)'), 'Character → Skills');
   }
   // prestige classes (checked against the sheet today: these numbers only grow, so a miss now was a miss then)
   for (const c of d.classes) {
     const e = c.def && c.def.srdId ? window.SRD.get('classes', c.def.srdId) : null;
     if (!P.isPrestige(e)) continue;
     const s = reqStatus(ch, V, e);
-    if (!s.ok) push('class:' + e.id, e.name + ' needs ' + s.missing.join(', '), 'Path → Sheet → Classes');
-    else if (s.manual.length) push('classcheck:' + e.id, e.name + ': check by hand — ' + s.manual.join(' · '), 'Path → Sheet → Classes');
+    if (!s.ok) push('class:' + e.id, e.name + ' needs ' + s.missing.join(', '), 'Character → Progression');
+    else if (s.manual.length) push('classcheck:' + e.id, e.name + ': check by hand — ' + s.manual.join(' · '), 'Character → Progression');
   }
   return out;
 };

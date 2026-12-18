@@ -1,6 +1,6 @@
 /* The Field and the Grimoire.
    The Field (the battle dashboard with the HUD) is the main screen. The Grimoire is the menu that opens over it:
-   Path · Arms · Satchel · Chronicle · Settings (· Game Master). Esc opens and closes it, Q / E flip tabs.
+   Character · Abilities · Gear · Journal · Homebrew · Settings (· Game Master). Esc opens and closes it, Q / E flip tabs.
    The Campfire (rest, level up, travel, crafting, downtime) opens from the HUD. */
 (function () {
   'use strict';
@@ -122,9 +122,9 @@
     const notes = (ch.notes || []).length;
     const comps = ch.d35 && ch.d35.companions ? ch.d35.companions.length : 0;
     const linked = !!window.Foundry?.connected;
-    return '<div class="gm-page"><header class="gm-head"><span class="gm-kicker">Chronicle</span><h1>Your story and the world’s rules</h1></header><div class="gm-grid">' +
-      card('Your story', go('notes', 'Journal', notes ? notes + ' note' + (notes === 1 ? '' : 's') : 'Notes, objectives and reminders', 'scroll-unfurled') + (ch.d35 ? go('sheet:companions', 'Companions', comps ? comps + ' with you' : 'Animal companions, familiars, mounts', 'paw') : '') + (linked ? go('party', 'Party', 'Your table, from Foundry', 'three-friends') : '')) +
-      card('The world', '<button type="button" class="gm-branch" data-gm-codex="monsters">' + icon('dragon-head') + '<span><b>Bestiary</b><small>Every SRD monster, ready to look up</small></span><span class="gm-arrow" aria-hidden="true">›</span></button>' + go('srd', 'Compendium', 'Spells, feats, items, classes and rules', 'spell-book') + go('library', 'Workshop', 'Make or import your own rules', 'quill-ink')) +
+    return '<div class="gm-page"><header class="gm-head"><span class="gm-kicker">Journal</span><h1>Your story and the world’s rules</h1></header><div class="gm-grid">' +
+      card('Your story', go('notes', 'Notes', notes ? notes + ' note' + (notes === 1 ? '' : 's') : 'Notes, objectives and reminders', 'scroll-unfurled') + (ch.d35 ? go('sheet:companions', 'Companions', comps ? comps + ' with you' : 'Animal companions, familiars, mounts', 'paw') : '') + (linked ? go('party', 'Party', 'Your table, from Foundry', 'three-friends') : '')) +
+      card('The world', '<button type="button" class="gm-branch" data-gm-codex="monsters">' + icon('dragon-head') + '<span><b>Bestiary</b><small>Every SRD monster, ready to look up</small></span><span class="gm-arrow" aria-hidden="true">›</span></button>' + go('srd', 'Compendium', 'Spells, feats, items, classes and rules', 'spell-book') + go('library', 'Homebrew', 'Make or import your own rules', 'quill-ink')) +
       '</div></div>';
   };
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-gm-codex]'); if (!b) return; N()?.go('srd'); window.SRDCompendium?.open(b.dataset.gmCodex); });

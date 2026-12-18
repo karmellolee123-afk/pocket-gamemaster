@@ -1169,7 +1169,7 @@ body.qol-compact #board .preview-line, body.qol-compact #board tr td { padding-t
 .qol-view { margin-top: 0; }
 
 /* build planner and rules check (planner35.js) */
-.s35-lvbtns{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.s35-lvbtns{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px}
 .s35-lvbtns .pl-next{color:var(--ink3);font-size:12px}
 .btn.warn{border-color:var(--warn);color:var(--warn)}
 .pl-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}

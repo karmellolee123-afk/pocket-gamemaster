@@ -3,23 +3,24 @@
 const UI=window.UI, A=window.App, E=window.Engine, esc=UI.esc, icon=UI.icon;
 const $=s=>document.querySelector(s);
 const nav=[
- {id:'path',name:'Path',hint:'Character & growth',icon:'upgrade',desc:'Who you are and how you grow.',links:[['sheet:overview','Sheet'],['sheet:table','Table'],['sheet:classes','Progression'],['sheet:skills','Skills'],['sheet:story','Background'],['home','Overview','merged:sheet:overview'],['path','Crest','dup']]},
- {id:'arts',name:'Arts',hint:'Abilities & spells',icon:'spell-book',desc:'Everything you can do: feats, techniques, class powers and spells.',links:[['sheet:feats','Feats & abilities'],['sheet:spells','Spells'],['abilities','Ability editor','merged:sheet:feats']]},
- {id:'arms',name:'Arms',hint:'Gear & loadout',icon:'checked-shield',desc:'What you wear and wield, and what it gives you.',links:[['body:gear','Loadout']]},
- {id:'satchel',name:'Satchel',hint:'Bags & coins',icon:'swap-bag',desc:'Everything you carry, its weight and your coin.',links:[['body:bag','Bags & items']]},
- {id:'chronicle',name:'Chronicle',hint:'Journal & codex',icon:'scroll-unfurled',desc:'Your story, your allies and the rules of the world.',links:[['chronicle','Index'],['notes','Journal'],['sheet:companions','Companions'],['party','Party','foundry'],['srd','Compendium'],['find','Search character','dup']]},
- {id:'workshop',name:'Workshop',hint:'Homebrew & imports',icon:'quill-ink',desc:'Make and import your own classes, feats, spells and items.',links:[['library','Homebrew studio'],['import','Import a character']]},
+ {id:'path',name:'Character',hint:'Sheet, skills & growth',icon:'upgrade',desc:'Your path: who you are and how you grow.',links:[['sheet:overview','Sheet'],['sheet:table','Table'],['sheet:classes','Progression'],['sheet:skills','Skills'],['sheet:story','Background'],['home','Overview','merged:sheet:overview'],['path','Crest','dup']]},
+ {id:'arts',name:'Abilities',hint:'Feats, powers & spells',icon:'spell-book',desc:'Your arts: feats, techniques, class powers and spells.',links:[['sheet:feats','Feats & abilities'],['sheet:spells','Spells'],['abilities','Ability editor','merged:sheet:feats']]},
+ // Gear: what you wear (the paper doll) and everything you carry (bags, coins, weight), side by side
+ {id:'arms',name:'Gear',hint:'Equipped & inventory',icon:'checked-shield',desc:'Your arms and satchel: what you wear and wield, what you carry and your coin.',links:[['body:gear','Equipped'],['body:bag','Inventory']]},
+ {id:'chronicle',name:'Journal',hint:'Notes, allies & rules',icon:'scroll-unfurled',desc:'Your chronicle: your story, your allies and the rules of the world.',links:[['chronicle','Index'],['notes','Notes'],['sheet:companions','Companions'],['party','Party','foundry'],['srd','Compendium'],['codex:monsters','Bestiary'],['find','Search character','dup']]},
+ {id:'workshop',name:'Homebrew',hint:'Make & import content',icon:'quill-ink',desc:'Make and import your own classes, feats, spells and items.',links:[['library','Homebrew studio'],['import','Import a character']]},
  {id:'settings',name:'Settings',hint:'Look, sound & data',icon:'cog',desc:'Appearance, accessibility, AI, integration and recovery.',links:[['settings','Preferences']]},
  {id:'dm',name:'Game Master',hint:'Run the table',icon:'dragon-head',desc:'Encounters, monsters and game-master tools.',links:[['dm:encounter','Encounters'],['dm:monsters','Monsters'],['dm:party','Party'],['dm:rewards','Rewards'],['dm:house','House rules','merged:settings'],['dm:permissions','Permissions','merged:settings'],['dm:secrets','Secrets'],['dm:tokens','Tokens'],['dm:calendar','Calendar'],['dm:requests','Requests']]},
  // not menu tabs: the Field is the main screen, the Campfire opens from the HUD
  {id:'field',field:true,name:'The Field',icon:'crossed-swords',desc:'Your turn, resources, attacks and conditions.',links:[['glance','At a glance'],['battle','The Field','merged:glance'],['sheet:combat','Combat statistics','merged:battle']]},
  {id:'camp',field:true,name:'Campfire',icon:'campfire',desc:'Rest, level up, travel, craft and pass time.',links:[['adventure','Campfire']]}
 ];
-const btn=(route,text,cls='')=>'<button type="button" class="'+cls+'" data-rpg-route="'+esc(route)+'">'+esc(text)+'</button>';
+// a 'codex:<shelf>' link opens a shelf of the Compendium (the Bestiary is the monsters shelf)
+const btn=(route,text,cls='')=>'<button type="button" class="'+cls+'" '+(route.startsWith('codex:')?'data-gm-codex="'+esc(route.slice(6)):'data-rpg-route="'+esc(route))+'">'+esc(text)+'</button>';
 const launch=(action,title,desc,ic,attr='data-rpg-route')=>'<button type="button" class="rpg-launch" '+attr+'="'+esc(action)+'">'+icon(ic)+'<span><b>'+esc(title)+'</b><small>'+esc(desc)+'</small></span><span aria-hidden="true" class="rpg-arrow">›</span></button>';
 const panel=(title,body)=>'<section class="rpg-panel"><h2>'+esc(title)+'</h2>'+body+'</section>';
 function dmAccess(){return !!A.settings.dm&&window.Foundry?.dmAllowed?.()===true;}
-function allowed(){return nav.filter(g=>(g.id!=='dm'||dmAccess())&&(A.ch?.d35||!['arms','satchel','arts'].includes(g.id)));}
+function allowed(){return nav.filter(g=>(g.id!=='dm'||dmAccess())&&(A.ch?.d35||!['arms','arts'].includes(g.id)));}
 function visible(){return allowed().filter(g=>!g.field);}
 const merged=(x)=>String(x[2]).startsWith('merged:')&&(!!A.ch?.d35||x[2]==='merged:settings'||x[2]==='merged:path');
 const shown=(x)=>!merged(x)&&(!x[2]||String(x[2]).startsWith('merged:')||(x[2]==='d35dup'&&!A.ch?.d35)||(x[2]==='foundry'&&!!window.Foundry?.connected)||x[0]===route());

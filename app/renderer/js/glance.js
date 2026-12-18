@@ -31,6 +31,8 @@
     return out;
   };
   window.Glance = { pinned, viewHtml, slug };
+  const QUICK = ['prone', 'flat-footed', 'grappling', 'stunned', 'blinded', 'shaken', 'entangled', 'invisible'];
+  const JUMP = [['sheet:overview', 'Sheet', 'scroll-unfurled'], ['sheet:skills', 'Skills', 'juggler'], ['sheet:feats', 'Abilities', 'spell-book'], ['sheet:spells', 'Spells', 'magic-swirl'], ['body:gear', 'Equipped', 'checked-shield'], ['body:bag', 'Inventory', 'swap-bag'], ['notes', 'Notes', 'quill-ink']];
   UI.views = UI.views || {};
   UI.views.glance = (ch, V) => {
     const st = V.stats || {}, v = (k) => (st[k] ? st[k].value : null), d = ch.d35;
@@ -52,19 +54,26 @@
     const ready = '<section class="s35-card gl-box gl-col gl-ready"><h3>Ready to use</h3>' + (atks.length ? atks.map(({ a, w }) => { const av = V.attacks[a.id]; return '<button type="button" class="gl-atk' + (w ? ' off' : '') + '" data-gl-atk="' + esc(a.id) + '" title="' + esc(w ? 'Can’t use right now: ' + w : 'Click to roll') + '"><span class="gl-ic">' + UI.icon(a.icon || 'broadsword') + '</span><span class="gl-atk-b"><b>' + esc(a.name) + '</b><small>' + (w ? '<em>' + esc(w) + '</em>' : esc((av.hits || []).map(sgn).join(' / ')) + ' · ' + esc(av.text || '')) + '</small></span></button>'; }).join('') : '<p class="gl-none">No attacks yet.</p>') + '</section>';
     // right now
     const fx = ch.features.filter((f) => f.on && f.kind !== 'condition' && f.mode === 'toggle');
-    const cond = ch.features.filter((f) => f.on && f.kind === 'condition');
+    // conditions with a quick button below show there (lit up), so they aren't listed twice
+    const cond = ch.features.filter((f) => f.on && f.kind === 'condition' && !(d && QUICK.includes(String(f.id).replace(/^sys_cond_/, ''))));
     const now = '<section class="s35-card gl-box gl-col"><h3>Right now</h3>' +
       (fx.length ? fx.map((f) => '<div class="gl-fx"><span class="gl-ic">' + UI.icon(f.icon || 'magic-swirl') + '</span><b>' + esc(f.name) + '</b>' + (typeof f.left === 'number' ? '<small>' + esc(E.fmtRounds ? E.fmtRounds(f.left) : f.left + ' rd') + '</small>' : '') + '</div>').join('') : '<p class="gl-none">Nothing active.</p>') +
-      (cond.length ? '<div class="gl-conds">' + cond.map((f) => '<span>' + esc(f.name) + '</span>').join('') + '</div>' : '') + '</section>';
+      (cond.length ? '<div class="gl-conds">' + cond.map((f) => '<span>' + esc(f.name) + '</span>').join('') + '</div>' : '') +
+      // the conditions that come up most in a fight, one click on or off (the full list is on the Sheet)
+      (d ? '<div class="gl-qcond" aria-label="Quick conditions">' + QUICK.map((id) => { const f = ch.features.find((x) => x.id === 'sys_cond_' + id); return f ? '<button type="button" class="gl-qc' + (f.on ? ' on' : '') + '" data-gl-cond="' + id + '" aria-pressed="' + !!f.on + '" title="' + esc(f.desc || f.name) + '">' + esc(f.name) + '</button>' : ''; }).join('') + '</div>' : '') + '</section>';
     const map = window.MapList ? window.MapList.html() : '';
     h += ready + now + map + (window.Condition32?.sheet(ch)||'')+(window.Foundry?.bindingHtml34?.(ch)||'') +
       (ch.d35?'<section class="s35-card gl-box"><h3>Combat tools</h3><div class="chips"><button type="button" class="btn sm" data-ws="combat-tools">Combat &amp; rules tools</button><button type="button" class="btn sm" data-tools34="target">Select targets</button><button type="button" class="btn sm" data-a="reset-combat">Reset combat</button><button type="button" class="btn sm" data-tools34="log">Combat log</button></div></section>':'')+pinned(ch,V)+'</div>';
-    h += '<p class="gl-hint"><kbd>Esc</kbd> opens the full menu: Sheet, abilities, gear, journal and settings.</p></div>';
+    // straight to the pages you need mid-session, without going through the menu (Esc still opens all of it)
+    h += '<nav class="gl-jump" aria-label="Go to">' + JUMP.filter(([r]) => d || !/^sheet:(skills|feats|spells)$/.test(r)).map(([r, t, ic]) => '<button type="button" data-rpg-route="' + r + '">' + UI.icon(ic) + '<span>' + t + '</span></button>').join('') + '<span class="gl-jump-esc"><kbd>Esc</kbd> everything else</span></nav></div>';
     return h;
   };
   document.addEventListener('click', (e) => {
     const t=e.target.closest?.('[data-tools34]');
     if(t){if(t.getAttribute('data-tools34')==='target'){if(window.Foundry?.connected)window.MapList?.openTargetPicker?.();else window.Extras35?.target?.();}else if(t.getAttribute('data-tools34')==='log'){const ch=App().ch;if(!ch)return;const m=UI.modal({title:'Combat log',body:UI.Layout.panels.log.render(ch,App().V),footer:'<button class="btn sm danger" id="logClear34">Clear log</button><button class="btn primary" data-close>Done</button>'});m.querySelector('#logClear34').onclick=async()=>{UI.closeModal();if(await UI.confirm('Clear combat log?','Remove only the current character log entries.','Clear',true)&&App().ch?.id===ch.id)App().edit(c=>{c.log=[];});};}return;}
+    const qc = e.target.closest && e.target.closest('[data-gl-cond]');
+    if (qc) { const id = 'sys_cond_' + qc.dataset.glCond, A = App(), f = A.ch && A.ch.features.find((x) => x.id === id); if (!f) return;
+      A.act((f.on ? 'Removed ' : '') + f.name, (ev, c) => { if (f.on) E.deactivate(c, id, ev, 'removed'); else E.activate(c, id, ev, { force: true, free: true }); }); return; }
     const b = e.target.closest && e.target.closest('[data-gl-atk]'); if (!b) return;
     e.preventDefault(); const ch = App().ch; if (!ch) return;
     if (ch.d35 && window.Dice) window.Dice.attack(ch, App().V, b.dataset.glAtk); else if (UI.rollCard) UI.rollCard(b.dataset.glAtk, b);
