@@ -52,7 +52,19 @@ function createWindow() {
     const max = win.isMaximized(); const r = win.getNormalBounds();
     store.setSettings({ window: { x: r.x, y: r.y, width: r.width, height: r.height, maximized: max } });
   };
-  win.on('close', remember);
+  // before the window closes (including a restart to install an update), let the page finish saving characters
+  let saved = false;
+  win.on('close', (e) => {
+    remember();
+    if (saved) return;
+    e.preventDefault();
+    const w = win;
+    const done = () => { saved = true; if (w && !w.isDestroyed()) w.close(); };
+    Promise.race([
+      w.webContents.executeJavaScript('(window.App && window.App.flushAll) ? window.App.flushAll().then(() => true) : true'),
+      new Promise((r) => setTimeout(r, 5000)),
+    ]).catch(() => {}).then(done);
+  });
   win.on('closed', () => { win = null; });
   ai.attach(win);
 }

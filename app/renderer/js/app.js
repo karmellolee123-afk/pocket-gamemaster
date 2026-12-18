@@ -129,6 +129,15 @@ async function flush() {
     if (pending.size) { clearTimeout(App._saveT); App._saveT = setTimeout(flush, 650); }
   }
 }
+/* Save everything still waiting, and wait until it is written. Used before closing or restarting for an update. */
+App.flushAll = async () => {
+  clearTimeout(App._saveT);
+  for (let i = 0; i < 3 && (flushing || pending.size); i++) {
+    while (flushing) await new Promise(r => setTimeout(r, 20));
+    if (pending.size) await flush();
+  }
+  return !pending.size && !failedSaves.size;
+};
 function setDot(state) { const d = $('#saveDot'); if (!d) return; d.className = 'save-dot' + (state === 'error' ? ' save-error' : state === 'dirty' ? ' dirty' : PG.desktop ? '' : ' local'); d.title = state === 'error' ? 'Save failed — use Retry save in the notification' : state === 'dirty' ? 'Saving…' : PG.desktop ? 'Saved on this computer' : 'Saved in this browser'; }
 App.saveSettings = () => { PG.settings.set({ motion: App.settings.motion !== false, sound: Sfx.on, vol: Sfx.vol, gmName: App.settings.gmName || '', diceSize: App.settings.diceSize || 'both', dm: !!App.settings.dm, otherSystems: !!App.settings.otherSystems, bodyChain: App.settings.bodyChain !== false, pinDelay: App.settings.pinDelay === undefined ? 1000 : Number(App.settings.pinDelay), atkClick: App.settings.atkClick || 'roll', rulings: App.settings.rulings || {}, expect: App.settings.expect || {}, knownTargets: App.settings.knownTargets || {}, campaignDay: Number(App.settings.campaignDay) || 0, fractional: !!App.settings.fractional, laBuyoff: !!App.settings.laBuyoff, uaFeats: !!App.settings.uaFeats, hbTemplates: App.settings.hbTemplates || [], uiMode: App.settings.uiMode === 'adventure' ? 'adventure' : 'classic' }); };
 
@@ -776,7 +785,7 @@ async function boot(skipWelcome) {
   setDot('saved');
   if (window.Chibi) window.Chibi.start();
   if (window.PG.updates) window.PG.updates.onEvent((u) => {
-    if (u.state === 'ready') UI.toast({ text: 'Update ready' + (u.version ? ' (v' + u.version + ')' : ''), sub: 'Restart now, or it installs next time you close the app.', icon: 'cycle', kind: 'gold', sticky: true, actions: [{ label: 'Restart now', fn: () => window.PG.updates.install() }, { label: 'Later' }] });
+    if (u.state === 'ready') UI.toast({ text: 'Update ready' + (u.version ? ' (v' + u.version + ')' : ''), sub: 'Restart now, or it installs next time you close the app.', icon: 'cycle', kind: 'gold', sticky: true, actions: [{ label: 'Restart now', fn: async () => { try { await App.flushAll(); } catch (e) { /* the window close guard saves again */ } window.PG.updates.install(); } }, { label: 'Later' }] });
   });
   if (App.ai) App.ai.status().then((st) => { const b = $('#aiBtn'); if (b && st && !st.unavailable && !st.ready) b.classList.add('attn'); }).catch(() => {});
 })();

@@ -4,7 +4,7 @@ A video-game style D&D 3.5e character HUD with its own local AI gamemaster, plus
 
 | Part | Folder | Version |
 |---|---|---|
-| Desktop app (full program) | `app/` | 0.3.34 |
+| Desktop app (full program) | `app/` | 0.3.35 |
 | Foundry module | `foundry-module/pocket-gamemaster/` | 1.8.9 |
 | Old-style update installer (`Install-Update.bat`) and notes | `patch/` | 0.3.34 |
 | Backup folders copied from the PC's install folder, unchanged | `pc-install-backups/` | |
@@ -36,9 +36,9 @@ After that, Foundry's **Check for Updates** button finds new versions by itself.
 GitHub Actions builds everything (`.github/workflows/release.yml`). Each release is syntax-checked first and stops if a version number doesn't match.
 
 **Desktop app**
-1. Change files in `app/` and bump `version` in `app/package.json`, for example to 0.3.35.
-2. Make a release with the tag `v0.3.35`. GitHub builds the Setup .exe and the update files. Installed apps pick it up within a few hours.
+1. Change files in `app/` and bump `version` in `app/package.json` (and `app/package-lock.json`), for example to 0.3.36.
+2. Go to Actions → Release → **Run workflow** and type the tag, for example `v0.3.36`. GitHub syntax-checks the app, builds the Setup .exe into a hidden draft, checks every file is there, then publishes it as Latest. Installed apps pick it up within a few hours.
 
 **Foundry module**
 1. Bump `version` in `foundry-module/pocket-gamemaster/module.json` and change the version in its `download` link to match.
-2. Make a release with the tag `foundry-v1.8.10`.
+2. Go to Actions → Release → **Run workflow** and type `foundry-v1.8.10`, or make a release with that tag. The bundled copy in `app/foundry-module/` should be kept the same.

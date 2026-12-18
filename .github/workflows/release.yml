@@ -3,7 +3,6 @@ name: Release
 # Make a release (or push a tag) and GitHub builds everything by itself:
 #   foundry-v1.8.9  -> Foundry module zip. Foundry's "Check for Updates" picks it up.
 #   v0.3.35         -> Windows installer + update files. Installed apps update themselves.
-#                      Also builds the old-style Install-Update.bat zip.
 
 on:
   push:
@@ -58,6 +57,14 @@ jobs:
             pocket-gamemaster.zip
             module.json
 
+      - name: Make sure the desktop app's updater still sees a desktop release as Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LATEST=$(gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name 2>/dev/null || true)
+          echo "Latest release: $LATEST"
+          case "$LATEST" in foundry-v*) echo "A Foundry release became Latest - this would break desktop updates"; exit 1;; esac
+
   check:
     if: ${{ !startsWith(inputs.tag || github.ref_name, 'foundry-v') }}
     runs-on: ubuntu-latest
@@ -87,7 +94,7 @@ jobs:
           node-version: 22
       - name: Install the app's packages
         working-directory: app
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Build the Windows installer
         working-directory: app
         run: npx --yes electron-builder@26 --win --publish never
@@ -95,29 +102,29 @@ jobs:
         with:
           name: Pocket Gamemaster ${{ env.TAG }}
           tag_name: ${{ env.TAG }}
-          make_latest: "true"
+          target_commitish: ${{ github.sha }}
+          draft: true   # stays hidden until the publish job has checked every file
           files: |
             dist/*.exe
             dist/*.blockmap
             dist/latest.yml
 
-  patch-zip:
-    needs: check
+  publish:
+    needs: [installer]
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
-      - name: Build the Install-Update.bat zip (only the files the updater replaces)
+      - name: Check every file is there, then publish and mark as Latest
         run: |
-          NAME="Pocket-Gamemaster-${TAG#v}-Update"
-          mkdir -p "build/$NAME/payload"
-          grep -oE 'set "REL[0-9]+=[^"]+"' patch/Install-Update.bat | sed -E 's/set "REL[0-9]+=([^"]+)"/\1/' | tr '\\' '/' | while read -r f; do
-            mkdir -p "build/$NAME/payload/$(dirname "$f")"
-            cp "app/$f" "build/$NAME/payload/$f"
+          R="${{ github.repository }}"
+          ASSETS=$(gh release view "$TAG" -R "$R" --json assets --jq '.assets[].name')
+          echo "$ASSETS"
+          for need in latest.yml "Pocket-Gamemaster-Setup-${TAG#v}.exe" "Pocket-Gamemaster-Setup-${TAG#v}.exe.blockmap"; do
+            echo "$ASSETS" | grep -qx "$need" || { echo "Missing $need - not publishing"; exit 1; }
           done
-          cp patch/* "build/$NAME/"
-          cd build && zip -r "../$NAME.zip" "$NAME"
-      - uses: softprops/action-gh-release@v2
-        with:
-          name: Pocket Gamemaster ${{ env.TAG }}
-          tag_name: ${{ env.TAG }}
-          files: Pocket-Gamemaster-*-Update.zip
+          gh release edit "$TAG" -R "$R" --draft=false --latest
+          sleep 5
+          LATEST=$(gh api "repos/$R/releases/latest" --jq .tag_name)
+          [ "$LATEST" = "$TAG" ] || { echo "Latest is $LATEST, expected $TAG"; exit 1; }
+          echo "Published $TAG and it is Latest"

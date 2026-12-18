@@ -27,6 +27,16 @@ export function placements(c,o,x,y){
  if(c.grid?.isSquare){const ax=Math.ceil(r.x/g)*g,ay=Math.ceil(r.y/g)*g,bx=Math.floor((r.x+r.width-w*cols)/g)*g,by=Math.floor((r.y+r.height-h*rows)/g)*g;if(ax<=bx)left=clamp(Math.round(left/g)*g,ax,bx);if(ay<=by)top=clamp(Math.round(top/g)*g,ay,by);}
  return Array.from({length:o.quantity},(_,i)=>({x:Math.round(left+i%cols*w),y:Math.round(top+Math.floor(i/cols)*h)}));
 }
+// Scene-wide numbering is independent of art and template identity. Never rename existing tokens on placement.
+export function numberedNames(base, quantity, existing) {
+ const name=String(base??'').trim();
+ if(!name||name.length>100||!Number.isInteger(quantity)||quantity<1||quantity>300)throw Error('Invalid numbering request.');
+ const norm=x=>String(x??'').trim().toLowerCase(); const prefix=norm(name)+' ';
+ const used=new Set(Array.from(existing,norm));let max=0;
+ for(const v of used){if(!v.startsWith(prefix))continue;const suffix=v.slice(prefix.length);if(!/^[1-9]\d*$/.test(suffix))continue;const n=Number(suffix);if(Number.isSafeInteger(n))max=Math.max(max,n);}
+ if(max>Number.MAX_SAFE_INTEGER-quantity)throw Error('Token numbering limit reached. Choose a different base name.');
+ return Array.from({length:quantity},()=>`${name} ${++max}`);
+}
 export function installTokenLibrary(send,isLinked){
  const tickets=new Map(),uploads=new Map(),processed=new Map();let queue=Promise.resolve(),generation=0;
  const gm=()=>!!game.user?.isGM&&isLinked();
@@ -50,7 +60,8 @@ export function installTokenLibrary(send,isLinked){
  async function place(ticket,x,y,g){
   if(!gm())throw Error('Foundry GM link required.');const t=tickets.get(ticket);if(!t||t.expires<Date.now()||t.g!==g)throw Error('Placement expired; prepare the artwork again.');const s=check(t,g);
   const points=placements(canvas,t,x,y);tickets.delete(ticket); // one use even if server result is uncertain
-  const data=points.map((p,i)=>({...p,name:t.quantity===1?t.name:`${t.name} ${i+1}`,width:t.width,height:t.height,hidden:t.hidden,displayName:t.hideName?0:50,actorId:null,actorLink:false,texture:{src:t.path,scaleX:t.scale,scaleY:t.scale}}));
+  const names=numberedNames(t.name,t.quantity,Array.from(s.tokens,x=>x.name));
+  const data=points.map((p,i)=>({...p,name:names[i],width:t.width,height:t.height,hidden:t.hidden,displayName:t.hideName?0:50,actorId:null,actorLink:false,texture:{src:t.path,scaleX:t.scale,scaleY:t.scale}}));
   const created=await s.createEmbeddedDocuments('Token',data);return {ok:created.length===data.length,count:created.length,error:created.length===data.length?'':'Partial placement; check scene before retrying.'};
  }
  async function resize(m,g){
