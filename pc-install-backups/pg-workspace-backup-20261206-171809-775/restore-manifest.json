@@ -1,0 +1,12 @@
+﻿[
+    {
+        "path":  "renderer/css/rpg-interface.css",
+        "sha256":  "e1f0e45b99c431dc6daaa262c049a80bf88a392cbf4e3b56b7e5eafbf5915e70",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/rpg-interface.js",
+        "sha256":  "f6ae5e97f78f67ace76fda1ab6d18facccac52151e66cfd474ef8a996857a176",
+        "existed":  true
+    }
+]

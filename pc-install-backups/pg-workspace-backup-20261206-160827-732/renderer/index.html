@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Pocket Gamemaster</title>
+<link id="font-base" rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/pg.css">
+<link rel="stylesheet" href="css/chibi.css">
+<link rel="stylesheet" href="css/skins.css">
+<link rel="stylesheet" href="css/workspace.css">
+</head>
+<body>
+<div id="app" class="skin-gilded">
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="bgimg" aria-hidden="true"></div>
+  <header class="topbar">
+    <button class="roster-btn" id="rosterBtn" type="button" aria-label="Characters">
+      <span class="mini-portrait" id="miniPortrait"></span>
+      <span class="rb-text"><b id="charName">Pocket Gamemaster</b><small id="charSub">Loading…</small></span>
+    </button>
+
+    <form class="cmd" id="cmdForm" autocomplete="off">
+      <span class="cmd-glyph" aria-hidden="true">›</span>
+      <input id="cmd" type="text" placeholder="Type a command: next round · rage · take 12 · show me #fire · ask a question?" aria-label="Command">
+      <button type="button" class="mic" id="micBtn" aria-label="Voice command" hidden></button>
+      <div class="cmd-suggest" id="cmdSuggest" hidden></div>
+    </form>
+    <div class="tb-right">
+      <span class="save-dot" id="saveDot" title="Saved"></span>
+      <button type="button" class="icon-btn" id="undoBtn" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)"></button>
+      <button type="button" class="icon-btn" id="soundBtn" aria-label="Sound" title="Sound on/off"></button>
+      <button type="button" class="icon-btn" id="aiBtn" aria-label="AI settings" title="Your gamemaster’s brain (AI)"></button>
+      <button type="button" class="icon-btn" id="tgtBtn" aria-label="What can I do to this target?" title="What can I do to this target? (T)"></button>
+      <button type="button" class="icon-btn" id="skinBtn" aria-label="Settings" title="Settings"></button>
+    </div>
+  </header>
+    <nav class="tabs" id="tabs" aria-label="Views">
+      <button type="button" data-tab="home">Overview</button>
+      <button type="button" data-tab="battle" class="on">Combat</button>
+      <button type="button" data-tab="sheet">Sheet</button>
+      <button type="button" data-tab="body">Body</button>
+      <button type="button" data-tab="abilities">Abilities</button>
+      <button type="button" data-tab="find">Find</button>
+      <button type="button" data-tab="notes">Notes</button>
+      <button type="button" data-tab="library">Homebrew studio</button>
+      <button type="button" data-tab="import">Character import</button>
+      <button type="button" data-tab="dm" hidden>DM</button>
+    </nav>
+  <main class="board" id="board" tabindex="-1"></main>
+  <footer class="dock" id="dock"></footer>
+  <div class="banner" id="banner" aria-live="polite"></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+  <div class="pop" id="pop" hidden></div>
+  <div class="modal-root" id="modalRoot"></div>
+</div>
+<script src="vendor/game-icons.js"></script>
+<script src="vendor/fflate.js"></script>
+<script src="mascots/index.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/table-rules.js"></script>
+<script src="js/kits.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/aiclient.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/hotbars.js"></script>
+<script src="js/views.js"></script>
+<script src="js/editors.js"></script>
+<script src="js/menus.js"></script>
+<script src="js/srd.js"></script>
+<script src="js/d35.js"></script>
+<script src="js/effects35.js"></script>
+<script src="js/dice.js"></script>
+<script src="js/sheet35.js"></script>
+<script src="js/items35.js"></script>
+<script src="js/bodyfig35.js"></script>
+<script src="js/body35.js"></script>
+<script src="js/levelup35.js"></script>
+<script src="js/templates35.js"></script>
+<script src="js/foundry35.js"></script>
+<script src="js/dm35.js"></script>
+<script src="js/hblib35.js"></script>
+<script src="js/doubles35.js"></script>
+<script src="js/monadv35.js"></script>
+<script src="js/monui35.js"></script>
+<script src="js/importer.js"></script>
+<script src="js/import35.js"></script>
+<script src="js/classdoc.js"></script>
+<script src="js/library-revisions.js"></script>
+<script src="js/source-studio.js"></script>
+<script src="js/gm.js"></script>
+<script src="js/chibi-art.js"></script>
+<script src="js/chibi-lines.js"></script>
+<script src="js/chibi-lines2.js"></script>
+<script src="js/chibi-lines3.js"></script>
+<script src="js/mascots.js"></script>
+<script src="js/chibi.js"></script>
+<script src="js/chibi-life.js"></script>
+<script src="js/games.js"></script>
+<script src="js/app.js"></script>
+<script src="js/spells35.js"></script>
+<script src="js/settings35.js"></script>
+<script src="js/adventure35.js"></script>
+<script src="js/atkprev35.js"></script>
+<script src="js/triggers35.js"></script>
+<script src="js/extras35.js"></script>
+<script src="js/campaign35.js"></script>
+<script src="js/companions35.js"></script>
+<script src="js/combat-tools35.js"></script>
+<script src="js/crafting35.js"></script>
+<script src="js/travel35.js"></script>
+<script src="js/workspace.js"></script>
+<script src="js/recovery.js"></script>
+</body>
+</html>

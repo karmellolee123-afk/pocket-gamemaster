@@ -1,0 +1,566 @@
+/* The 3.5 Sheet tab: a game-style character menu with sub-tabs. Every number shows what adds up to it on hover;
+   click (or right-click for rollable numbers) to change Misc, Temp and the other boxes. */
+(function () {
+'use strict';
+const E = window.Engine, UI = window.UI, D = window.D35;
+const esc = UI.esc, icon = UI.icon, glyph = UI.glyph;
+const S35 = (window.Sheet35 = {});
+const sgn = (v) => (v >= 0 ? '+' : '−') + Math.abs(Math.round(v * 100) / 100);
+const num = E.num;
+const SUBS = [['overview', 'Overview', 'scroll-unfurled'], ['combat', 'Combat', 'crossed-swords'], ['skills', 'Skills', 'skills'], ['classes', 'Classes', 'crown'], ['feats', 'Feats & features', 'upgrade'], ['spells', 'Spells', 'spell-book'], ['story', 'Story', 'quill-ink']];
+S35.SUBS = SUBS;
+const ROLLABLE = (id) => /^(fort|ref|will|init|sk_.+|str|dex|con|int|wis|cha|grapple|melee|ranged|finesse)$/.test(id);
+
+/* ---------- breakdowns ---------- */
+S35.parts = (V, id) => {
+  const sv = V.stats[id]; if (!sv) return null;
+  const terms = (sv.terms || []).filter((t) => t.v || t.edit);
+  const applied = (sv.parts || []).filter((p) => p.applied && !p.sit);
+  const off = (sv.parts || []).filter((p) => !p.applied && !p.sit);
+  const sit = (sv.parts || []).filter((p) => p.sit);
+  return { sv, terms, applied, off, sit };
+};
+const BT_NAME = Object.fromEntries(D.BONUS_TYPES.map((b) => [b.id, b.name]));
+function breakdownHtml(ch, V, id, hint) {
+  const st = ch.stats.find((s) => s.id === id); const b = S35.parts(V, id); if (!st || !b) return '';
+  const sv = b.sv;
+  let h = '<h4>' + esc(st.name) + '</h4>';
+  const tot = st.display === 'score' ? sv.value + ' (' + sgn(sv.mod) + ')' : st.display === 'ft' ? sv.value + ' ft.' : st.display === 'signed' ? sgn(sv.value) : sv.value;
+  for (const t of b.terms) if (t.v) h += '<div class="row' + (t.temp ? ' tmp' : '') + (t.hb ? ' hb' : '') + '"><span>' + esc(t.label) + (t.hint ? ' <small>' + esc(t.hint) + '</small>' : '') + '</span><b>' + (st.display === 'score' && /base/i.test(t.label) ? t.v : sgn(t.v)) + '</b></div>';
+  for (const p of b.applied) h += '<div class="row' + (p.temp ? ' tmp' : '') + '"><span>' + esc(p.src) + ' <small>' + esc(BT_NAME[p.bt] || p.bt) + (p.note ? ' · ' + esc(p.note) : '') + '</small></span><b>' + (p.op === 'mul' ? '×' + p.v : p.op === 'set' ? '= ' + p.v : p.op === 'max' ? '≥ ' + p.v : sgn(p.v)) + '</b></div>';
+  for (const p of b.off) h += '<div class="row off"><span>' + esc(p.src) + ' <small>' + esc(p.why || 'not counted') + '</small></span><b>' + sgn(p.v) + '</b></div>';
+  h += '<hr><div class="row"><span>Total</span><b>' + tot + '</b></div>';
+  if (sv.value !== sv.perm) h += '<div class="row"><span>Without temporary effects</span><b>' + (st.display === 'signed' ? sgn(sv.perm) : sv.perm) + '</b></div>';
+  if (b.sit.length) h += '<div class="sub">Sometimes: ' + b.sit.map((p) => esc(sgn(p.v) + ' ' + (p.note || '') + ' (' + p.src + ')')).join('; ') + '</div>';
+  if (st.desc) h += '<p>' + esc(st.desc) + '</p>';
+  h += '<div class="sub">' + (hint || (ROLLABLE(id) ? 'Click to roll · right-click to change' : 'Click to change')) + '</div>';
+  return h;
+}
+S35.breakdownHtml = breakdownHtml;
+if (UI.TT) {
+  UI.TT.b35 = (ch, V, id) => breakdownHtml(ch, V, id);
+  const oldStat = UI.TT.stat;
+  UI.TT.stat = (ch, V, id) => (ch.d35 && V.stats[id] && V.stats[id].terms ? breakdownHtml(ch, V, id, 'Open the Sheet to change it') : oldStat(ch, V, id));
+}
+
+/* ---------- small pieces ---------- */
+const box = (V, id, label, opts = {}) => {
+  const sv = V.stats[id]; if (!sv) return '';
+  const val = opts.score ? sv.value : opts.ft ? sv.value + '<small> ft.</small>' : sgn(sv.value);
+  const d = sv.value - sv.perm;
+  return '<button type="button" class="b35 ' + (opts.cls || '') + (d > 0 ? ' up' : d < 0 ? ' down' : '') + '" data-tip="b35:' + esc(id) + '" data-s35="stat" data-v="' + esc(id) + '"><span class="b35-l">' + esc(label) + '</span><span class="b35-v">' + val + '</span>' + (opts.sub ? '<span class="b35-s">' + opts.sub + '</span>' : '') + '</button>';
+};
+const badge = (f) => {
+  const o = f.origin || {};
+  if (o.hb || (o.type && !o.srd && !o.sys && o.type !== 'condition' && o.type !== 'tactic')) return '<span class="badge hb" title="Homebrew (not in the SRD)">HB</span>';
+  if (o.srd) return '<span class="badge srd" title="From the 3.5 SRD">SRD</span>';
+  return '';
+};
+S35.badge = badge;
+const hotBtn = (ch, f) => {
+  const on = (ch.hotbar || []).some((s) => s && s.id === f.id) || (ch.hotbarPages || []).some((pg) => (pg || []).some((s) => s && s.id === f.id));
+  return '<button type="button" class="mini-btn hb-q' + (on ? ' on' : '') + '" data-s35="hot" data-v="' + esc(f.id) + '" title="' + (on ? 'Remove from your hotbar' : 'Add to your hotbar') + '">' + (on ? '×' : '+') + '</button>';
+};
+S35.hotBtn = hotBtn;
+
+/* ---------- the view ---------- */
+S35.view = (ch, V) => {
+  D.ensure(ch.d35);
+  const sub = UI.state.s35 || 'overview';
+  let h = '<div class="s35"><nav class="s35-nav">' + SUBS.map(([k, n, ic]) => '<button type="button" class="' + (k === sub ? 'on' : '') + '" data-s35="sub" data-v="' + k + '">' + icon(ic) + '<span>' + esc(n) + '</span></button>').join('') + '</nav><div class="s35-body">';
+  h += (VIEWS[sub] || VIEWS.overview)(ch, V);
+  h += '</div></div>';
+  return h;
+};
+const VIEWS = {};
+S35.VIEWS = VIEWS;
+S35.headCard = (ch, V) => headCard(ch, V);
+function headCard(ch, V) {
+  const d = ch.d35, cc = D.calcClasses(d);
+  const cls = d.classes.length ? (cc.gestalt ? ['A', 'B'].map((s) => d.classes.filter((c) => (c.side === 'B' ? 'B' : 'A') === s).map((c) => c.name + ' ' + c.level).join(' / ') || '—').join(' // ') : d.classes.map((c) => c.name + ' ' + c.level).join(' / ')) : 'No class yet';
+  return '<div class="s35-head"><div class="s35-id"><h2>' + esc(ch.name) + '</h2><div class="s35-sub">' + esc([d.race ? d.race.name : 'No race', D.sizeName(d), d.info.alignment || ''].filter(Boolean).join(' · ')) + '</div><div class="s35-cls">' + esc(cls) + (cc.gestalt ? ' <span class="badge">Gestalt</span>' : '') + '</div></div>' +
+    '<div class="s35-lv"><span>Level</span><b>' + cc.level + '</b>' + (d.race && num(d.race.la) ? '<small>ECL ' + (cc.level + num(d.race.la)) + '</small>' : '') + '</div>' +
+    '<button type="button" class="btn sm" data-s35="levelup">' + icon('upgrade') + ' Level up</button></div>';
+}
+VIEWS.overview = (ch, V) => {
+  const d = ch.d35;
+  const modeChip = '<div class="adv-switch"><span>Layout</span><button type="button" class="chip sm' + (window.Adventure35 && window.Adventure35.on() ? '' : ' on') + '" data-s35="uimode" data-v="classic">Classic</button><button type="button" class="chip sm' + (window.Adventure35 && window.Adventure35.on() ? ' on' : '') + '" data-s35="uimode" data-v="adventure">Adventure</button></div>';
+  if (window.Adventure35 && window.Adventure35.on()) return modeChip + window.Adventure35.view(ch, V);
+  let h = modeChip + headCard(ch, V) + '<div class="s35-grid">';
+  // abilities with temp beside them
+  h += '<section class="s35-card"><h3>Ability scores</h3><div class="abil35">';
+  for (const a of D.ABIL) {
+    const sv = V.stats[a]; if (!sv) continue;
+    const diff = sv.value !== sv.perm;
+    h += '<button type="button" class="ab35' + (diff ? ' temp' : '') + '" data-tip="b35:' + a + '" data-s35="stat" data-v="' + a + '"><span class="k">' + D.ABIL_ABBR[a] + '</span>' +
+      '<span class="sc"><b>' + sv.perm + '</b><i>' + sgn(sv.permMod) + '</i></span>' +
+      '<span class="tp' + (diff ? '' : ' same') + '"><small>Temp</small><b>' + sv.value + '</b><i>' + sgn(sv.mod) + '</i></span></button>';
+  }
+  h += '</div><p class="hint">Hover a score to see where it comes from. The Temp column shows it with buffs, damage and other temporary effects.</p></section>';
+  // saves in columns like the paper sheet
+  h += '<section class="s35-card"><h3>Saving throws</h3><table class="t35"><thead><tr><th></th><th>Total</th><th>Base</th><th>Ability</th><th>Magic &amp; misc</th><th>Temp</th></tr></thead><tbody>';
+  for (const [k, n] of [['fort', 'Fortitude'], ['ref', 'Reflex'], ['will', 'Will']]) h += saveRow(V, k, n);
+  h += '</tbody></table></section>';
+  // combat core
+  h += '<section class="s35-card"><h3>Defense</h3><div class="ac35">' + box(V, 'ac', 'AC', { cls: 'big' }) + box(V, 'touch', 'Touch', { score: true }) + box(V, 'ff', 'Flat-footed', { score: true }) + '</div>' + acStrip(ch, V) +
+    '<div class="row35">' + box(V, 'sr', 'SR', { score: true }) + (num(V.stats.pr && V.stats.pr.value) ? box(V, 'pr', 'PR', { score: true }) : '') + '</div>' + defenseLists(ch, V) + '</section>';
+  h += '<section class="s35-card"><h3>Offense</h3><div class="row35">' + box(V, 'init', 'Initiative') + bab(V) + box(V, 'grapple', 'Grapple') + '</div><div class="row35">' + box(V, 'melee', 'Melee') + box(V, 'ranged', 'Ranged') + box(V, 'finesse', 'Finesse') + '</div></section>';
+  h += '<section class="s35-card"><h3>Movement and load</h3><div class="row35">' + box(V, 'land', 'Land', { ft: true, score: true }) + ['swim', 'climb', 'fly', 'burrow'].filter((k) => V.stats[k] && V.stats[k].value).map((k) => box(V, k, k.charAt(0).toUpperCase() + k.slice(1), { ft: true, score: true, sub: k === 'fly' ? esc(d.speed.flyMan || 'average') : '' })).join('') + '<button type="button" class="b35 add" data-s35="speeds">' + glyph('plus') + '<span class="b35-l">Speeds</span></button></div>' + loadBar(ch, V) + '</section>';
+  h += '<section class="s35-card"><h3>Hit points</h3>' + hpBlock(ch, V) + '</section>';
+  h += '<section class="s35-card"><h3>Conditional bonuses</h3>' + condList(ch, V) + '</section>';
+  h += '</div>';
+  return h;
+};
+function saveRow(V, k, n) {
+  const b = S35.parts(V, k); if (!b) return '';
+  const sum = (arr) => arr.reduce((s, x) => s + x.v, 0);
+  const base = sum(b.terms.filter((t) => /base|epic/i.test(t.label)));
+  const abil = sum(b.terms.filter((t) => /^(STR|DEX|CON|INT|WIS|CHA)$/.test(t.label)));
+  const temp = sum(b.terms.filter((t) => t.temp)) + sum(b.applied.filter((p) => p.temp));
+  const misc = b.sv.value - base - abil - temp;
+  return '<tr data-tip="b35:' + k + '" data-s35="stat" data-v="' + k + '" class="click"><th>' + n + '</th><td class="tot">' + sgn(b.sv.value) + '</td><td>' + sgn(base) + '</td><td>' + sgn(abil) + '</td><td>' + sgn(misc) + '</td><td class="' + (temp ? 'tmpv' : '') + '">' + sgn(temp) + '</td></tr>';
+}
+function acStrip(ch, V) {
+  const b = S35.parts(V, 'ac'); if (!b) return '';
+  const byBt = {};
+  for (const p of b.applied) byBt[p.bt] = (byBt[p.bt] || 0) + p.v;
+  const t = (re) => b.terms.filter((x) => re.test(x.label)).reduce((s, x) => s + x.v, 0);
+  const cells = [['Armor', byBt.armor || 0], ['Shield', byBt.shield || 0], ['Dex', t(/^Dex/)], ['Size', t(/^Size/) + (byBt.size || 0)], ['Natural', byBt.natural || 0], ['Deflection', byBt.deflection || 0], ['Dodge', byBt.dodge || 0],
+    ['Misc', t(/^Misc|sheet/i) + Object.entries(byBt).filter(([k]) => !['armor', 'shield', 'size', 'natural', 'deflection', 'dodge'].includes(k)).reduce((s, [, v]) => s + v, 0) - b.applied.filter((p) => p.temp && !['armor', 'shield', 'size', 'natural', 'deflection', 'dodge'].includes(p.bt)).reduce((s, p) => s + p.v, 0)], ['Temp', t(/^Temp/) + b.applied.filter((p) => p.temp && !['armor', 'shield', 'size', 'natural', 'deflection', 'dodge'].includes(p.bt)).reduce((s, p) => s + p.v, 0)]];
+  return '<div class="strip35">' + cells.map(([n, v]) => '<span class="' + (v ? 'on' : '') + '"><small>' + n + '</small><b>' + sgn(v) + '</b></span>').join('') + '</div>';
+}
+function bab(V) {
+  const sv = V.stats.bab; if (!sv) return '';
+  const n = Math.min(4, Math.max(1, 1 + Math.floor((sv.value - 1) / 5)));
+  const iters = []; for (let i = 0; i < n; i++) iters.push(sgn(sv.value - i * 5));
+  return '<button type="button" class="b35" data-tip="b35:bab" data-s35="stat" data-v="bab"><span class="b35-l">BAB</span><span class="b35-v">' + sgn(sv.value) + '</span><span class="b35-s">' + iters.join('/') + '</span></button>';
+}
+function defenseLists(ch, V) {
+  const d = ch.d35, auto = d.auto || {};
+  const dr = (d.dr || []).map((x, i) => ({ t: 'DR ' + x.amt + '/' + (x.by || '—'), i, mine: true })).concat((auto.dr || []).map((x) => ({ t: 'DR ' + x.amt + '/' + (x.by || '—'), from: x.from })));
+  const er = (d.er || []).map((x, i) => ({ t: (x.type || 'energy') + ' ' + x.amt, i, mine: true })).concat((auto.er || []).map((x) => ({ t: (x.type || 'energy') + ' ' + x.amt, from: x.from })));
+  const im = (d.immune || []).map((x, i) => ({ t: typeof x === 'string' ? x : x.text, i, mine: true })).concat((auto.immune || []).map((x) => ({ t: x.text || x, from: x.from })));
+  const vu = (d.vuln || []).map((x, i) => ({ t: typeof x === 'string' ? x : x.text, i, mine: true })).concat((auto.vuln || []).map((x) => ({ t: x.text || x, from: x.from })));
+  const se = (d.senses || []).map((x, i) => ({ t: typeof x === 'string' ? x : x.text, i, mine: true })).concat((auto.senses || []).map((x) => ({ t: x.text || x, from: x.from })));
+  const list = (title, arr, kind) => '<div class="dl35"><span class="dl-h">' + title + '</span>' + arr.map((x) => '<span class="chip35' + (x.mine ? '' : ' auto') + '" title="' + esc(x.from ? 'From ' + x.from : 'Added by you') + '">' + esc(x.t) + (x.mine ? '<i data-s35="def-rm" data-k="' + kind + '" data-v="' + x.i + '">×</i>' : '') + '</span>').join('') + '<button type="button" class="mini-btn" data-s35="def-add" data-k="' + kind + '">+ Add</button></div>';
+  return list('Damage reduction', dr, 'dr') + list('Resistances', er, 'er') + list('Immunities', im, 'immune') + list('Vulnerabilities', vu, 'vuln') + list('Senses', se, 'senses') + (auto.fastHealing ? '<div class="dl35"><span class="dl-h">Fast healing</span><span class="chip35 auto">' + auto.fastHealing + '</span></div>' : '');
+}
+function loadBar(ch, V) {
+  const L = D.loadInfo(ch, V);
+  const pct = Math.min(100, (L.weight / Math.max(1, L.heavy)) * 100);
+  return '<div class="load35"><div class="load-bar"><span style="flex:' + L.light + '" class="lt"></span><span style="flex:' + (L.medium - L.light) + '" class="md"></span><span style="flex:' + (L.heavy - L.medium) + '" class="hv"></span><i style="left:' + pct + '%"></i></div>' +
+    '<div class="load-t"><span>Carrying <b>' + L.weight + ' lb</b> · <b class="ld-' + L.cat + '">' + ({ light: 'Light load', medium: 'Medium load', heavy: 'Heavy load', over: 'Overloaded' })[L.cat] + '</b></span><span>Light ≤ ' + L.light + ' · Medium ≤ ' + L.medium + ' · Heavy ≤ ' + L.heavy + ' lb</span></div>' +
+    (L.cat !== 'light' ? '<div class="hint">' + (L.cat === 'medium' ? 'Max Dex +3, armor check −3, slower, run ×4.' : 'Max Dex +1, armor check −6, slower, run ×3.') + '</div>' : '') + '</div>';
+}
+function hpBlock(ch, V) {
+  const hp = ch.pools.find((p) => p.kind === 'health'); if (!hp) return '';
+  const pv = V.pools[hp.id] || { max: 0, cur: 0, temp: 0 };
+  const cur = num(hp.cur), d = ch.d35, nl = num(d.hp.nonlethal);
+  const state = cur <= -10 ? 'Dead' : cur < 0 ? 'Dying' : cur === 0 ? 'Disabled' : nl >= cur && nl > 0 ? (nl > cur ? 'Unconscious (nonlethal)' : 'Staggered (nonlethal)') : '';
+  return '<div class="hp35"><div class="hp-big" data-tip="b35:hp_max"><b>' + cur + '</b><span>/ ' + pv.max + '</span>' + (num(hp.temp) ? '<em>+' + num(hp.temp) + ' temp</em>' : '') + '</div>' +
+    '<div class="hp-acts"><button type="button" class="btn sm" data-a="hp-dmg">' + glyph('minus') + ' Damage</button><button type="button" class="btn sm" data-a="hp-heal">' + glyph('plus') + ' Heal</button><button type="button" class="btn sm" data-a="hp-temp">Temp</button><button type="button" class="btn sm" data-s35="nonlethal">Nonlethal ' + (nl ? '(' + nl + ')' : '') + '</button></div>' +
+    (state ? '<div class="hp-state ' + (cur < 0 ? 'bad' : 'warn') + '">' + state + (cur < 0 && cur > -10 ? ' · loses 1 HP each round · 10% to stabilize · dead at −10' : '') + '</div>' : '') +
+    '<div class="row35 sm">' + negLevels(ch) + abilDamage(ch, V) + '</div></div>';
+}
+function negLevels(ch) { const n = num(ch.d35.negLevels); return '<button type="button" class="mini-btn' + (n ? ' warn' : '') + '" data-s35="neglevels">Negative levels: ' + n + '</button>'; }
+function abilDamage(ch, V) {
+  const d = ch.d35; const hurt = D.ABIL.filter((a) => num(d.abil[a].damage) || num(d.abil[a].drain));
+  return '<button type="button" class="mini-btn' + (hurt.length ? ' warn' : '') + '" data-s35="abildmg">Ability damage' + (hurt.length ? ': ' + hurt.map((a) => D.ABIL_ABBR[a] + ' −' + (num(d.abil[a].damage) + num(d.abil[a].drain))).join(', ') : '') + '</button>';
+}
+function condList(ch, V) {
+  const list = D.conditionals(ch, V);
+  if (!list.length) return '<p class="hint">Bonuses that only count sometimes ("+2 vs. poison", "+4 dodge vs. giants") collect here.</p>';
+  return '<ul class="cond35">' + list.map((c) => '<li><b>' + esc(c.text) + '</b><small>' + esc(c.src) + '</small></li>').join('') + '</ul>';
+}
+
+/* ---------- combat ---------- */
+VIEWS.combat = (ch, V) => {
+  let h = headCard(ch, V) + '<div class="s35-grid wide">';
+  h += '<section class="s35-card span2"><h3>Attacks</h3><div class="atk35">';
+  for (const a of ch.attacks) {
+    const av = V.attacks[a.id]; if (!av) continue;
+    h += '<div class="atk35-row"><button type="button" class="atk35-ico" data-s35="atk" data-v="' + esc(a.id) + '" title="Roll the full attack">' + icon(a.icon || 'broadsword') + '</button><div class="atk35-n"><b>' + esc(a.name) + '</b>' + (a.sys ? '' : ' <span class="badge hb">yours</span>') + '<small>' + esc((a.tags || []).filter((t) => !/^w-/.test(t)).join(' · ')) + '</small></div>' +
+      '<div class="atk35-h" data-tip="hit:' + esc(a.id) + '">' + av.hits.map((x) => '<span>' + sgn(x) + '</span>').join('') + '</div><div class="atk35-d" data-tip="dmg:' + esc(a.id) + '"><b>' + esc(av.text) + '</b><small>' + esc(a.crit || '') + '</small></div>' +
+      '<div class="atk35-b"><button type="button" class="mini-btn" data-s35="atk" data-v="' + esc(a.id) + '">Full attack</button><button type="button" class="mini-btn" data-s35="atk1" data-v="' + esc(a.id) + '">One</button></div></div>';
+  }
+  h += '</div><p class="hint">Weapons come from the Body tab. Feats, buffs and tactics change these numbers by themselves.</p></section>';
+  h += '<section class="s35-card"><h3>Tactics</h3><div class="tac35">' + ch.features.filter((f) => f.origin && f.origin.type === 'tactic').map((f) => '<button type="button" class="chip' + (f.on ? ' on' : '') + '" data-a="use" data-id="' + esc(f.id) + '" data-tip="feat:' + esc(f.id) + '">' + icon(f.icon) + esc(f.name) + '</button>').join('') + '</div></section>';
+  h += '<section class="s35-card"><h3>Combat options</h3><div class="tac35">' + ch.features.filter((f) => f.mode === 'toggle' && f.origin && (f.origin.type === 'feat' || f.origin.type === 'class') && f.kind !== 'spell').map((f) => '<button type="button" class="chip' + (f.on ? ' on' : '') + '" data-a="use" data-id="' + esc(f.id) + '" data-tip="feat:' + esc(f.id) + '">' + icon(f.icon) + esc(f.name) + '</button>').join('') + '</div><p class="hint">Power Attack, Combat Expertise, rage, flurry, smite and other switches from your feats and classes.</p></section>';
+  h += '<section class="s35-card"><h3>Conditions</h3><div class="tac35">' + ch.features.filter((f) => f.origin && f.origin.type === 'condition').map((f) => '<button type="button" class="chip' + (f.on ? ' on' : '') + '" data-a="cond" data-id="' + esc(f.id) + '" data-tip="feat:' + esc(f.id) + '">' + esc(f.name) + '</button>').join('') + '</div></section>';
+  h += '<section class="s35-card"><h3>Grapple</h3>' + grappleHelp(ch, V) + '</section>';
+  h += '</div>';
+  return h;
+};
+function grappleHelp(ch, V) {
+  const g = V.stats.grapple ? V.stats.grapple.value : 0;
+  return '<div class="row35">' + box(V, 'grapple', 'Grapple check') + '</div><ul class="cond35"><li><b>Start</b><small>Provoke, touch attack, then opposed grapple check (' + sgn(g) + ').</small></li><li><b>While grappling</b><small>Attack with a light weapon or unarmed (−4), damage your opponent, pin, break a pin, escape (grapple or Escape Artist), or move at half speed.</small></li><li><b>Pinned</b><small>Can only try to escape; loses Dex to AC; others get +4 to hit you.</small></li></ul>';
+}
+
+/* ---------- skills ---------- */
+VIEWS.skills = (ch, V) => {
+  const d = ch.d35, defs = D.skillDefs(d), lv = D.charLevel(d);
+  const maxC = lv + 3, maxX = (lv + 3) / 2;
+  let spent = 0;
+  for (const s of defs) { const r = num((d.skills[s.key] || {}).ranks); spent += D.isClassSkill(d, s) ? r : r * 2; }
+  const pts = skillPoints(ch, V);
+  let h = headCard(ch, V) + '<section class="s35-card"><div class="sk35-top"><h3>Skills</h3><span>Max ranks: <b>' + maxC + '</b> class / <b>' + maxX + '</b> cross-class</span><span class="' + (pts != null && spent > pts ? 'warn' : '') + '">Skill points: <b>' + spent + '</b>' + (pts != null ? ' of ' + pts : '') + (pts != null && spent > pts ? ' (over; fine if your DM allowed it)' : '') + '</span><button type="button" class="mini-btn" data-s35="sk-add">+ Craft, Perform, Profession or homebrew skill</button></div>';
+  h += '<table class="t35 sk35"><thead><tr><th title="Class skill">CS</th><th>Skill</th><th>Abil</th><th>Total</th><th>Ranks</th><th>Abil mod</th><th>Misc</th><th>Temp</th><th></th></tr></thead><tbody>';
+  for (const s of defs) {
+    if (s.key === 'knowledge') continue;
+    const id = 'sk_' + s.key, sv = V.stats[id]; if (!sv) continue;
+    const v = d.skills[s.key] || {}, r = num(v.ranks), cs = D.isClassSkill(d, s);
+    const can = !s.trained || r > 0;
+    const ab = (sv.terms || []).find((t) => /^(STR|DEX|CON|INT|WIS|CHA)$/.test(t.label));
+    const over = r > (cs ? maxC : maxX);
+    h += '<tr class="' + (can ? '' : 'dim') + (cs ? ' cs' : '') + '"><td><button type="button" class="cs-btn' + (cs ? ' on' : '') + '" data-s35="cs" data-v="' + esc(s.key) + '" title="' + (v.cs === true || v.cs === false ? 'Set by you' : 'From your classes') + '">' + (cs ? '●' : '○') + '</button></td>' +
+      '<th>' + esc(s.label) + (s.trained ? ' <small title="Trained only">TO</small>' : '') + (s.acp ? ' <small title="Armor check penalty">' + (s.acp === 2 ? 'ACP×2' : 'ACP') + '</small>' : '') + '</th><td>' + esc(D.ABIL_ABBR[v.abil || s.abil] || '') + '</td>' +
+      '<td class="tot"><button type="button" class="roll35" data-tip="b35:' + esc(id) + '" data-s35="roll" data-v="' + esc(id) + '"' + (can ? '' : ' title="Can’t use untrained"') + '>' + sgn(sv.value) + '</button></td>' +
+      '<td><input class="in sm' + (over ? ' warn' : '') + '" type="number" step="0.5" value="' + r + '" data-s35p="skills.' + esc(s.key) + '.ranks"' + (over ? ' title="Over the max ranks for your level (fine if your DM allowed it)"' : '') + '></td><td>' + (ab ? sgn(ab.v) : '') + '</td>' +
+      '<td><input class="in sm" type="number" value="' + num(v.misc) + '" data-s35p="skills.' + esc(s.key) + '.misc"></td><td><input class="in sm" type="number" value="' + num(v.temp) + '" data-s35p="skills.' + esc(s.key) + '.temp"></td><td>' + (s.custom || s.sub && !D.KNOWLEDGE.includes(s.sub.replace(/\b\w/g, (c) => c.toUpperCase())) ? '<button type="button" class="mini-btn" data-s35="sk-rm" data-v="' + esc(s.key) + '">×</button>' : '') + '</td></tr>';
+  }
+  h += '</tbody></table><p class="hint">Dimmed skills can’t be used untrained. Synergy, size, armor check penalty, feats and items are added automatically; hover a total to see them. Alt-click a total to take 10, Ctrl-click to take 20.</p></section>';
+  return h;
+};
+function skillPoints(ch, V) {
+  const d = ch.d35, cc = D.calcClasses(d);
+  if (!cc.list.length) return null;
+  const intMod = V.stats.int ? V.stats.int.permMod : 0;
+  let total = 0, first = true;
+  // racial Hit Dice (monsters as races): (type points + Int) x (HD + 3), and the x4 goes to the first Hit Die, not the first class level
+  const rHD = d.race ? num(d.race.hd) : 0;
+  if (rHD > 0) { total += Math.max(1, (num(d.race.rsp) || 2) + intMod) * (rHD + 3); first = false; }
+  if (cc.gestalt) { for (let k = 0; k < cc.level; k++) { const per = Math.max(...cc.list.map((x) => num(x.def.skillPts) || 2)); const pts = Math.max(1, per + intMod) * (first ? 4 : 1); total += pts; first = false; } }
+  else for (const x of cc.list) for (let lv = 1; lv <= x.L; lv++) { const pts = Math.max(1, (num(x.def.skillPts) || 2) + intMod) * (first ? 4 : 1); total += pts; first = false; }
+  if (d.race && /^human\b/i.test(d.race.name || '') && !/humanoid/i.test(d.race.name || '')) total += 4 + Math.max(0, cc.level - 1);
+  return total;
+}
+S35.skillPoints = skillPoints;
+
+/* ---------- classes, race, templates ---------- */
+VIEWS.classes = (ch, V) => {
+  const d = ch.d35, cc = D.calcClasses(d);
+  let h = headCard(ch, V) + '<div class="s35-grid">';
+  h += '<section class="s35-card"><h3>Race</h3>' + (d.race ? '<div class="race35"><b>' + esc(d.race.name) + '</b> ' + (d.race.homebrew ? '<span class="badge hb">HB</span>' : '<span class="badge srd">SRD</span>') + '<small>' + esc([d.race.size, (d.race.speed || 30) + ' ft.', Object.entries(d.race.abil || {}).map(([k, v]) => sgn(v) + ' ' + D.ABIL_ABBR[k]).join(', '), d.race.la ? 'LA +' + d.race.la : ''].filter(Boolean).join(' · ')) + '</small></div>' : '<p class="hint">No race picked yet.</p>') +
+    (() => { // Unearthed Arcana: reducing level adjustment (a table option in Settings)
+      const la = num(d.race && d.race.la);
+      if (!window.App.settings.laBuyoff || la <= 0) return '';
+      const ecl = cc.level + num(d.race && d.race.hd) + la;
+      return cc.level >= 3 * la ? '<div class="la-buy"><button type="button" class="btn sm" data-s35="la-buy">Reduce level adjustment to +' + (la - 1) + ' · pay ' + ((ecl - 1) * 1000).toLocaleString() + ' XP</button></div>'
+        : '<p class="hint">Level adjustment can drop to +' + (la - 1) + ' at class level ' + 3 * la + '.</p>';
+    })() +
+    '<div class="row35"><button type="button" class="btn sm" data-s35="race-pick">' + (d.race ? 'Change race' : 'Pick a race') + '</button><button type="button" class="btn sm" data-s35="race-hb">Homebrew race</button></div>' +
+    '<div class="fld"><span>Size</span><select class="in" data-s35="size">' + ['', ...D.SIZES.map((s) => s.name)].map((s) => '<option value="' + s + '"' + ((d.size || '') === s ? ' selected' : '') + '>' + (s || 'From race (' + D.sizeName(Object.assign({}, d, { size: '' })) + ')') + '</option>').join('') + '</select><span class="hint">Changes AC, attacks, grapple, Hide and carrying capacity.</span></div></section>';
+  h += '<section class="s35-card span2"><h3>Classes</h3><label class="check"><input type="checkbox" data-s35="gestalt"' + (d.flags.gestalt ? ' checked' : '') + '> Gestalt (two classes every level)</label>';
+  const side = (s) => d.classes.map((c, i) => ({ c, i })).filter((x) => !d.flags.gestalt || (x.c.side === 'B' ? 'B' : 'A') === s);
+  const sides = d.flags.gestalt ? ['A', 'B'] : [''];
+  for (const s of sides) {
+    if (s) h += '<div class="side35"><span>Side ' + s + '</span><small>' + (s === 'A' ? cc.sideA : cc.sideB) + ' levels</small></div>';
+    for (const { c, i } of side(s)) {
+      const x = cc.list.find((y) => y.i === i) || {};
+      h += '<div class="cls35"><div class="cls35-n"><b>' + esc(c.name) + '</b>' + (c.homebrew ? ' <span class="badge hb">HB</span>' : ' <span class="badge srd">SRD</span>') + '<small>d' + (num(c.def.hd) || 8) + ' · ' + (num(c.def.skillPts) || 2) + ' skill pts · BAB ' + sgn(x.bab || 0) + ' · Fort ' + sgn(x.fort || 0) + ' Ref ' + sgn(x.ref || 0) + ' Will ' + sgn(x.will || 0) + '</small></div>' +
+        '<label class="lv35">Level <input class="in sm" type="number" min="0" value="' + c.level + '" data-s35="cls-lv" data-v="' + i + '"></label>' + (d.flags.gestalt ? '<button type="button" class="mini-btn" data-s35="cls-side" data-v="' + i + '">Move to ' + (c.side === 'B' ? 'A' : 'B') + '</button>' : '') +
+        '<button type="button" class="mini-btn" data-s35="cls-edit" data-v="' + i + '">Edit</button><button type="button" class="mini-btn" data-s35="cls-rm" data-v="' + i + '">×</button>' +
+        ((x) => x ? '<div class="cls35-pick">' + x + '</div>' : '')((c.def.chooseSaves ? '<small>Good save' + (c.def.chooseSaves > 1 ? 's (pick ' + c.def.chooseSaves + ')' : ' (pick 1)') + ':</small>' + ['fort', 'ref', 'will'].map((k) => '<button type="button" class="chip sm' + ((c.def.goodSaves || []).includes(k) ? ' on' : '') + '" data-s35="cls-save" data-v="' + i + '|' + k + '">' + { fort: 'Fort', ref: 'Ref', will: 'Will' }[k] + '</button>').join('') : '') +
+          (c.def.race && d.race && !new RegExp('\\b' + c.def.race.replace(/[^a-z-]/gi, '') + '\\b', 'i').test(d.race.name || '') ? '<small class="warn35">For ' + esc(c.def.race.toLowerCase()) + ' characters (Unearthed Arcana racial paragon).</small>' : '') +
+          (c.key === 'generic-spellcaster' && c.def.cast ? '<label class="fld inline"><small>Casts from</small><select class="in sm" data-s35="cls-cast" data-v="' + i + '">' + [['cha', 'Charisma (arcane)'], ['int', 'Intelligence (arcane)'], ['wis', 'Wisdom (divine)']].map(([a, t]) => '<option value="' + a + '"' + (c.def.cast.abil === a ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' : '') +
+          (c.def.chooseSkills ? '<small class="dim">Pick ' + c.def.chooseSkills + ' more class skills: tick them on the Skills page.</small>' : '')) +
+        (c.homebrew ? '<textarea class="in note35" placeholder="Notes for the AI about this class (what makes it special, how its features work)…" data-s35p="classes.' + i + '.note">' + esc(c.note || '') + '</textarea>' : '') + '</div>';
+    }
+  }
+  h += '<div class="row35"><button type="button" class="btn sm" data-s35="cls-add">' + glyph('plus') + ' Add an SRD class</button><button type="button" class="btn sm" data-s35="cls-hb">Homebrew class</button><button type="button" class="btn sm" data-s35="cls-doc">Read a class from a PDF or Word file</button></div>';
+  if (cc.gestalt && cc.perLevel && cc.perLevel.length) h += '<details class="gl35"><summary>Level by level</summary><table class="t35"><thead><tr><th>Lvl</th><th>Side A</th><th>Side B</th><th>HD</th></tr></thead><tbody>' + cc.perLevel.map((p) => '<tr><td>' + p.k + '</td><td>' + esc(p.a) + '</td><td>' + esc(p.b) + '</td><td>d' + p.hd + '</td></tr>').join('') + '</tbody></table></details>';
+  h += '</section>';
+  h += '<section class="s35-card"><h3>Templates</h3>' + (d.templates || []).map((t, i) => '<div class="cls35"><b>' + esc(t.name) + '</b> <span class="badge srd">SRD</span><small>' + esc(t.summary || '') + '</small><button type="button" class="mini-btn" data-s35="tpl-rm" data-v="' + i + '">×</button></div>').join('') + '<button type="button" class="btn sm" data-s35="tpl-add">' + glyph('plus') + ' Apply a template</button><p class="hint">Half-dragon, half-celestial, half-fiend, celestial, fiendish, lich, vampire, lycanthrope and more.</p></section>';
+  h += '<section class="s35-card"><h3>Experience</h3><div class="fld"><span>XP</span><input class="in" type="number" value="' + num(d.xp) + '" data-s35p="xp"></div><p class="hint">Next level at ' + (() => { const ecl = cc.level + num(d.race && d.race.hd) + num(d.race && d.race.la); return ((ecl + 1) * ecl * 500).toLocaleString() + ' XP (3.5 table' + (ecl !== cc.level ? ', ECL ' + ecl : '') + ')'; })() + '. Milestone games can ignore this.</p></section>';
+  h += '</div>';
+  return h;
+};
+
+/* ---------- feats and features ---------- */
+VIEWS.feats = (ch, V) => {
+  const groups = new Map();
+  const put = (g, f) => { if (!groups.has(g)) groups.set(g, []); groups.get(g).push(f); };
+  for (const f of ch.features) {
+    const o = f.origin || {};
+    if (o.type === 'condition' || o.type === 'tactic' || f.kind === 'spell') continue;
+    const g = o.type === 'feat' || f.kind === 'feat' && !o.sys ? 'Feats' : o.type === 'class' ? (f.cat || 'Class features') : o.type === 'race' ? (f.cat || 'Race') : o.type === 'boon' ? 'Boons and blessings' : o.type === 'item' ? 'Gear' : o.type === 'injury' ? 'Injuries' : (f.cat || 'Abilities');
+    put(g, f);
+  }
+  let h = headCard(ch, V) + '<div class="row35"><button type="button" class="btn sm" data-s35="feat-add">' + glyph('plus') + ' Add a feat</button><button type="button" class="btn sm" data-s35="boon-add">' + icon('laurel-crown') + ' Add a boon or blessing</button><button type="button" class="btn sm" data-a="new-f">' + glyph('plus') + ' Make an ability</button><button type="button" class="btn sm" data-s35="hblib">' + icon('quill-ink') + ' Homebrew library</button></div><div class="s35-grid">';
+  const order = ['Feats', 'Boons and blessings'];
+  const keys = [...groups.keys()].sort((a, b) => (order.indexOf(a) < 0 ? 99 : order.indexOf(a)) - (order.indexOf(b) < 0 ? 99 : order.indexOf(b)) || a.localeCompare(b));
+  for (const g of keys) {
+    h += '<section class="s35-card"><h3>' + esc(g) + '</h3><ul class="ft35">';
+    for (const f of groups.get(g)) {
+      const usable = f.mode !== 'passive';
+      h += '<li data-tip="feat:' + esc(f.id) + '"><span class="ft-ic">' + icon(f.icon || 'upgrade') + '</span><span class="ft-n"><b>' + esc(f.name) + '</b> ' + badge(f) + (f.off ? ' <span class="badge off">off</span>' : '') + '<small>' + esc(String(f.desc || '').split('\n')[0].slice(0, 140)) + '</small></span>' +
+        (usable ? hotBtn(ch, f) : '') + (f.origin && f.origin.sys ? '' : '<button type="button" class="mini-btn" data-a="edit-f" data-id="' + esc(f.id) + '">Edit</button><button type="button" class="mini-btn" data-s35="f-rm" data-v="' + esc(f.id) + '">×</button>') +
+        (f.origin && f.origin.type === 'boon' ? '<button type="button" class="mini-btn" data-s35="boon-oath" data-v="' + esc(f.origin.id) + '">' + (f.off ? 'Restore' : 'Oath broken') + '</button>' : '') + '</li>';
+    }
+    h += '</ul></section>';
+  }
+  h += '</div>';
+  return h;
+};
+
+/* ---------- spells ---------- */
+VIEWS.spells = (ch, V) => {
+  const info = D.spellInfo(ch, V);
+  let h = headCard(ch, V);
+  if (!info.length) return h + '<section class="s35-card"><p class="hint">No spellcasting classes. Classes that cast spells (bard, cleric, druid, paladin, ranger, sorcerer, wizard and homebrew casters) show their spells here.</p></section>';
+  for (const s of info) {
+    h += '<section class="s35-card"><div class="sp35-top"><h3>' + esc(s.cls.name) + ' spells</h3><span>Caster level <b>' + s.cl + '</b></span><span>' + D.ABIL_ABBR[s.cast.abil] + ' ' + sgn(s.mod) + '</span><span>' + (s.cast.type === 'spontaneous' ? 'Casts spontaneously' : 'Prepares spells') + '</span><span>Spell failure ' + (V.stats.asf ? V.stats.asf.value : 0) + '%</span><button type="button" class="mini-btn" data-s35="sp-add" data-v="' + esc(s.ck) + '">+ Add spells</button></div>';
+    h += '<table class="t35 sp35"><thead><tr><th>Level</th><th>Per day</th><th>Bonus</th><th>Known</th><th>Save DC</th><th>Slots</th></tr></thead><tbody>';
+    for (const L of s.levels) {
+      const pool = ch.pools.find((p) => p.id === 'slot_' + s.ck + '_' + L.L), pv = pool ? V.pools[pool.id] : null;
+      const left = pool ? Math.min(num(pool.cur), pv.max) : 0;
+      h += '<tr><th>' + L.L + '</th><td>' + (L.canCast ? L.perDay : '<small>needs ' + D.ABIL_ABBR[s.cast.abil] + ' ' + (10 + L.L) + '</small>') + '</td><td>' + (L.bonus ? '+' + L.bonus : '') + (L.domain ? ' +1 domain' : '') + '</td><td>' + (L.known != null ? L.known : '—') + '</td><td>' + L.dc + '</td>' +
+        '<td class="pips35">' + (pv ? Array.from({ length: Math.min(pv.max, 30) }, (_, i) => '<span class="' + (i < left ? 'on' : '') + '"></span>').join('') : '') + '</td></tr>';
+    }
+    h += '</tbody></table>';
+    const list = ch.features.filter((f) => f.kind === 'spell' && f.origin && f.origin.cls === s.ck).sort((a, b) => num(a.origin.level) - num(b.origin.level) || a.name.localeCompare(b.name));
+    h += '<ul class="ft35">' + (list.length ? list.map((f) => '<li data-tip="feat:' + esc(f.id) + '"><span class="ft-ic">' + icon(f.icon) + '</span><span class="ft-n"><b>' + esc(f.name) + '</b> <small>level ' + num(f.origin.level) + '</small> ' + badge(f) + '<small>' + esc(String(f.desc || '').split('\n').slice(0, 2).join(' · ').slice(0, 140)) + '</small></span>' + hotBtn(ch, f) + '<button type="button" class="mini-btn" data-a="use" data-id="' + esc(f.id) + '">Cast</button><button type="button" class="mini-btn" data-s35="f-rm" data-v="' + esc(f.id) + '">×</button></li>').join('') : '<li class="hint">No spells added yet.</li>') + '</ul></section>';
+  }
+  return h;
+};
+
+/* ---------- story ---------- */
+VIEWS.story = (ch, V) => {
+  const d = ch.d35, inf = d.info;
+  const fld = (k, label) => '<label class="fld"><span>' + label + '</span><input class="in" value="' + esc(inf[k] || '') + '" data-s35p="info.' + k + '"></label>';
+  let h = headCard(ch, V) + '<div class="s35-grid">';
+  h += '<section class="s35-card"><h3>Description</h3><div class="grid2">' + fld('player', 'Player') + fld('alignment', 'Alignment') + fld('deity', 'Deity') + fld('gender', 'Gender') + fld('age', 'Age') + fld('height', 'Height') + fld('weight', 'Weight') + fld('eyes', 'Eyes') + fld('hair', 'Hair') + fld('skin', 'Skin') + fld('campaign', 'Campaign') + fld('homeland', 'Homeland') + '</div></section>';
+  h += '<section class="s35-card"><h3>Languages</h3>' + listEdit(d.langs, 'langs') + '<h3>Proficiencies</h3>' + listEdit(d.profs, 'profs') + '</section>';
+  h += '<section class="s35-card"><h3>Boons and blessings</h3>' + (d.boons.length ? d.boons.map((b, i) => '<div class="cls35"><b>' + esc(b.name) + '</b>' + (b.broken ? ' <span class="badge off">oath broken</span>' : '') + '<small>' + esc(b.text || '') + (b.oaths && b.oaths.length ? ' · Oaths: ' + esc(b.oaths.join('; ')) : '') + '</small></div>').join('') : '<p class="hint">Story boons, covenants and divine blessings, with oaths that can switch them off.</p>') + '<button type="button" class="btn sm" data-s35="boon-add">' + glyph('plus') + ' Add a boon</button></section>';
+  h += '</div>';
+  return h;
+};
+function listEdit(arr, key) { return '<div class="dl35">' + arr.map((x, i) => '<span class="chip35">' + esc(typeof x === 'string' ? x : x.text) + '<i data-s35="list-rm" data-k="' + key + '" data-v="' + i + '">×</i></span>').join('') + '<button type="button" class="mini-btn" data-s35="list-add" data-k="' + key + '">+ Add</button></div>'; }
+
+/* ---------- editing ---------- */
+const edit = (fn) => window.App.edit(() => { fn(window.App.ch.d35, window.App.ch); D.sync(window.App.ch); });
+S35.edit = edit;
+function statEditor(id, anchor) {
+  const ch = window.App.ch, V = window.App.V; const st = ch.stats.find((s) => s.id === id); if (!st) return;
+  const b = S35.parts(V, id);
+  const ed = (st.terms || []).filter((t) => t.edit || t.hb);
+  let h = '<h4>' + esc(st.name) + '</h4><div class="numpad">';
+  for (const t of ed) h += '<label class="fld"><span>' + esc(t.label) + (t.temp ? ' <small>(temporary)</small>' : '') + '</span><input class="in" type="number" value="' + num(E.getPath(ch.d35, t.path)) + '" data-path="' + esc(t.path) + '"></label>';
+  if (!ed.length) h += '<p class="hint">Worked out from your classes, gear and features.</p>';
+  if (b.applied.length) h += '<div class="sub">From your features</div>' + b.applied.map((p) => '<div class="preview-line"><span>' + esc(p.src) + ' <small>' + esc(BT_NAME[p.bt] || p.bt) + '</small></span><b>' + sgn(p.v) + '</b></div>').join('');
+  h += '<button type="button" class="btn sm" id="seBonus">' + glyph('plus') + ' Add a named bonus…</button><button type="button" class="btn primary sm" id="seOk">Done</button></div>';
+  const p = UI.pop(h, anchor);
+  p.querySelector('#seOk').onclick = () => {
+    const vals = [...p.querySelectorAll('input[data-path]')].map((i) => [i.dataset.path, Number(i.value) || 0]);
+    UI.closePop(); edit((d) => { for (const [path, v] of vals) E.setPath(d, path, v); });
+  };
+  p.querySelector('#seBonus').onclick = () => { UI.closePop(); bonusMaker(id); };
+}
+function bonusMaker(id) {
+  const ch = window.App.ch; const st = ch.stats.find((s) => s.id === id);
+  const m = UI.modal({ title: 'Add a bonus to ' + (st ? st.name : id), icon: 'upgrade', cls: 'narrow', body: '<label class="fld"><span>Name</span><input class="in" id="bmN" placeholder="Ring of protection, Ranni’s covenant, house rule…"></label><div class="grid2"><label class="fld"><span>Amount</span><input class="in" id="bmV" type="number" value="1"></label><label class="fld"><span>Bonus type</span><select class="in" id="bmT">' + D.BONUS_TYPES.map((b) => '<option value="' + b.id + '">' + esc(b.name) + '</option>').join('') + '</select></label></div><label class="check"><input type="checkbox" id="bmTmp"> Temporary (a switch you turn on and off)</label>',
+    footer: '<span class="grow"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" id="bmGo">Add</button>' });
+  m.querySelector('#bmGo').onclick = () => {
+    const name = m.querySelector('#bmN').value.trim() || 'Bonus', v = Number(m.querySelector('#bmV').value) || 0, bt = m.querySelector('#bmT').value, tmp = m.querySelector('#bmTmp').checked;
+    UI.closeModal();
+    window.App.edit(() => { const f = E.blankFeature({ name, kind: tmp ? 'buff' : 'feat', mode: tmp ? 'toggle' : 'passive', icon: 'upgrade', mods: [{ t: id, v: String(v), bt, op: 'add' }], desc: sgn(v) + ' ' + (BT_NAME[bt] || bt) + ' to ' + (st ? st.name : id) + '.' }); f.origin = { type: 'feat', hb: true }; ch.features.push(f); });
+  };
+}
+function rollStat(id) {
+  const ch = window.App.ch, V = window.App.V; const st = ch.stats.find((s) => s.id === id), sv = V.stats[id]; if (!st || !sv) return;
+  const mod = st.display === 'score' ? sv.mod : sv.value;
+  const rows = (sv.terms || []).filter((t) => t.v).map((t) => [t.label, t.v]).concat((sv.parts || []).filter((p) => p.applied && !p.sit).map((p) => [p.src, p.v]));
+  window.Dice.check(st.name + (st.display === 'score' ? ' check' : ''), mod, { rows: st.display === 'score' ? [] : rows });
+}
+S35.rollStat = rollStat;
+// Take 10 (no threat, no distraction) and Take 20 (no penalty for failing; takes 20 times as long)
+function takeN(id, n) {
+  const ch = window.App.ch, V = window.App.V; const st = ch.stats.find((s) => s.id === id), sv = V.stats[id]; if (!st || !sv) return;
+  const mod = st.display === 'score' ? sv.mod : sv.value, total = n + mod;
+  UI.toast({ text: 'Take ' + n + ' on ' + st.name + ': ' + total, kind: 'gold', icon: 'dice-twenty-faces-twenty', sub: n === 20 ? 'Takes about 20 times as long (2 minutes for most checks). Only when failing has no penalty.' : 'Only when you aren’t threatened or distracted.' });
+  if (window.Engine && window.Engine.log) try { window.Engine.log(ch, 'Take ' + n + ' on ' + st.name + ': ' + total); } catch (e) { /* the log is optional */ }
+}
+S35.takeN = takeN;
+
+/* ---------- pickers ---------- */
+async function pickFromSRD(type, title, opts = {}) {
+  await window.SRD.load(type);
+  return new Promise((resolve) => {
+    const list = window.SRD.list(type).filter(opts.filter || (() => true));
+    const m = UI.modal({ title, icon: opts.icon || 'scroll-unfurled', cls: 'wide', body: '<input class="in" id="pkQ" placeholder="Search…" autofocus><div class="pk35" id="pkL"></div>', footer: '<span class="grow"></span><button type="button" class="btn ghost" data-close>Cancel</button>' });
+    const L = m.querySelector('#pkL'), Q = m.querySelector('#pkQ');
+    const draw = () => {
+      const q = Q.value.trim().toLowerCase();
+      const hits = list.filter((e) => !q || e.name.toLowerCase().includes(q)).slice(0, 300);
+      L.innerHTML = hits.map((e) => { const st = opts.status ? opts.status(e) : null; return '<button type="button" class="pk-i' + (st && !st.ok ? ' locked' : '') + '" data-id="' + esc(e.id) + '"><b>' + (st && !st.ok ? icon('padlock') + ' ' : '') + esc(e.name) + '</b><small>' + esc(opts.sub ? opts.sub(e) : '') + '</small>' + (st && !st.ok ? '<small class="miss">Needs ' + esc(st.missing.join(', ')) + '</small>' : '') + '</button>'; }).join('') || '<p class="hint">Nothing matches.</p>';
+    };
+    Q.oninput = draw; draw();
+    L.addEventListener('click', async (e) => {
+      const b = e.target.closest('.pk-i'); if (!b) return;
+      const ent = list.find((x) => x.id === b.dataset.id);
+      if (b.classList.contains('locked') && !(await UI.confirm('You don’t meet everything for ' + ent.name, 'Add it anyway? (Story unlocks and homebrew are fine.)', 'Add anyway'))) return;
+      UI.closeModal(); resolve(ent);
+    });
+  });
+}
+S35.pickFromSRD = pickFromSRD;
+/* feat prerequisites: what's missing (feats, scores, BAB, level, ranks, caster level) */
+S35.featStatus = (ch, V, e) => {
+  const pre = String(e.prereq || '').replace(/\.$/, ''); const missing = [];
+  if (!pre) return { ok: true, missing };
+  const have = new Set(ch.features.filter((f) => f.kind === 'feat' || (f.origin && f.origin.type === 'feat')).map((f) => window.SRD.norm(f.name.replace(/\s*\(.*\)$/, ''))));
+  const d = ch.d35, lv = D.charLevel(d);
+  for (let part of pre.split(/,\s*(?![^()]*\))|;\s*/)) {
+    part = part.trim(); if (!part) continue;
+    let mm;
+    if ((mm = /^(Str|Dex|Con|Int|Wis|Cha)\s+(\d+)/i.exec(part))) { const a = mm[1].toLowerCase(); if ((V.stats[a] ? V.stats[a].perm : 0) < +mm[2]) missing.push(part); continue; }
+    if ((mm = /base attack bonus\s*\+?(\d+)/i.exec(part))) { if ((V.stats.bab ? V.stats.bab.value : 0) < +mm[1]) missing.push('BAB +' + mm[1]); continue; }
+    if ((mm = /(?:character level|^)(\d+)(?:st|nd|rd|th)?[- ]level|character level (\d+)/i.exec(part))) { const need = +(mm[1] || mm[2]); if (lv < need) missing.push('level ' + need + ' (you’re ' + lv + ')'); continue; }
+    if ((mm = /caster level (\d+)/i.exec(part))) { const cl = Math.max(0, ...D.spellInfo(ch, V).map((s) => s.cl)); if (cl < +mm[1]) missing.push('caster level ' + mm[1]); continue; }
+    if ((mm = /^(.+?)\s+(\d+)\s+ranks?/i.exec(part))) { const key = E.slug(mm[1]); if (num((d.skills[key] || {}).ranks) < +mm[2]) missing.push(part); continue; }
+    if ((mm = /^(fighter|wizard|cleric|rogue|monk|paladin|ranger|barbarian|bard|druid|sorcerer) level (\d+)/i.exec(part))) { const c = d.classes.filter((x) => (x.key || '').toLowerCase() === mm[1].toLowerCase()).reduce((s, x) => s + x.level, 0); if (c < +mm[2]) missing.push(part); continue; }
+    const fn = window.SRD.norm(part.replace(/\s*\(.*\)$/, ''));
+    if (window.SRD.list('feats').some((f) => window.SRD.norm(f.name) === fn)) { if (!have.has(fn)) missing.push(part); continue; }
+  }
+  return { ok: !missing.length, missing };
+};
+
+/* ---------- clicks on the sheet ---------- */
+document.addEventListener('click', async (e) => {
+  const el = e.target.closest('[data-s35]'); if (!el || !window.App || !window.App.ch) return;
+  const k = el.dataset.s35, v = el.dataset.v, ch = window.App.ch, V = window.App.V;
+  if (el.tagName === 'SELECT' || (el.tagName === 'INPUT' && el.type !== 'checkbox')) return;
+  e.preventDefault();
+  switch (k) {
+    case 'sub': UI.state.s35 = v; window.App.render(); break;
+    case 'uimode': if (window.Adventure35) window.Adventure35.set(v === 'adventure' ? 'adventure' : 'classic'); break;
+    case 'stat': if (ROLLABLE(v)) rollStat(v); else statEditor(v, el); break;
+    case 'roll': if (e.altKey || e.ctrlKey || e.metaKey) takeN(v, e.altKey ? 10 : 20); else rollStat(v); break;
+    case 'atk': window.Dice.attack(ch, V, v); break;
+    case 'atk1': window.Dice.attack(ch, V, v, { single: true }); break;
+    case 'hot': S35.toggleHotbar(v); break;
+    case 'cs': edit((d) => { const s = d.skills[v] || (d.skills[v] = {}); const cur = D.isClassSkill(d, D.skillDefs(d).find((x) => x.key === v) || { key: v, label: v, name: v }); s.cs = !cur; }); break;
+    case 'gestalt': edit((d) => { d.flags.gestalt = el.checked; }); break;
+    case 'cls-rm': if (await UI.confirm('Remove ' + ch.d35.classes[+v].name + '?', 'Its levels, features and numbers go too.', 'Remove', true)) edit((d) => { d.classes.splice(+v, 1); }); break;
+    case 'cls-side': edit((d) => { const c = d.classes[+v]; c.side = c.side === 'B' ? 'A' : 'B'; }); break;
+    case 'la-buy': {
+      const d0 = ch.d35, cc0 = D.calcClasses(d0), la = num(d0.race && d0.race.la), ecl = cc0.level + num(d0.race && d0.race.hd) + la, cost = (ecl - 1) * 1000;
+      if (!(la > 0 && cc0.level >= 3 * la)) break;
+      if (!(await UI.confirm('Reduce level adjustment to +' + (la - 1) + '?', 'You pay ' + cost.toLocaleString() + ' XP and your ECL drops to ' + (ecl - 1) + '. The rules don’t let you take this back (Undo still works here).', 'Pay ' + cost.toLocaleString() + ' XP'))) break;
+      edit((d) => { d.xp = Math.max(0, Math.min(num(d.xp) - cost, 500 * ecl * (ecl - 1) - 1)); d.race.la = la - 1; d.race.laPaid = (d.race.laPaid || []).concat([{ from: la, xp: cost, at: new Date().toISOString().slice(0, 10) }]); });
+      break;
+    }
+    case 'cls-save': { const [ci, k] = String(v).split('|'); edit((d) => { const c = d.classes[+ci]; if (!c || !c.def) return; const g = (c.def.goodSaves || []).slice(); D.setGoodSaves(c.def, g.includes(k) ? g.filter((x) => x !== k) : g.concat([k])); }); break; }
+    case 'cls-add': { const e2 = await pickFromSRD('classes', 'Add a class', { icon: 'crown', sub: (c) => [c.kind, 'd' + (c.hd || '?'), (c.levels || '?') + ' levels', 'BAB ' + (c.bab || '?')].join(' · ') }); if (e2) edit((d) => { const c = D.classFromSRD(e2, 1); if (d.flags.gestalt) c.side = d.classes.filter((x) => x.side === 'B').length < d.classes.filter((x) => x.side !== 'B').length ? 'B' : 'A'; d.classes.push(c); }); break; }
+    case 'cls-hb': S35.classEditor(null); break;
+    case 'cls-edit': S35.classEditor(+v); break;
+    case 'cls-doc': if (window.ClassDoc) window.ClassDoc.pick(); break;
+    case 'race-pick': { const r = await pickFromSRD('races', 'Pick a race', { icon: 'person', filter: (x) => x.traits && x.traits.length > 2, sub: (x) => [x.size, x.speed + ' ft.', Object.entries(x.abil || {}).map(([a, n]) => sgn(n) + ' ' + a.toUpperCase()).join(' '), x.hd ? x.hd + ' racial HD' : '', x.la ? 'LA +' + x.la : '', x.monster ? 'monster as a race' : ''].filter(Boolean).join(' · ') }); if (r) edit((d) => { d.race = D.raceFromSRD(r); }); break; }
+    case 'race-hb': S35.raceEditor(); break;
+    case 'tpl-add': if (window.Templates35) window.Templates35.pick(); break;
+    case 'tpl-rm': edit((d) => { d.templates.splice(+v, 1); }); break;
+    case 'feat-add': { await window.SRD.load('feats'); const f = await pickFromSRD('feats', 'Add a feat', { icon: 'upgrade', filter: (x) => !window.SRD.optionalOff(x), sub: (x) => [x.types.join(', '), x.src === 'ua' ? 'Unearthed Arcana' + (x.types.includes('Flaw') ? ': take a bonus feat for it' : x.types.includes('Trait') ? ': up to two, at 1st level' : '') : '', x.prereq ? 'Needs: ' + x.prereq : ''].filter(Boolean).join(' · '), status: (x) => S35.featStatus(ch, V, x) });
+      if (f) { let choice = ''; if (window.FX35.FEATS[f.id] && (window.FX35.FEATS[f.id]('') || {}).needsChoice) choice = (await UI.prompt('Which ' + window.FX35.FEATS[f.id]('').needsChoice + '?', 'For ' + f.name + ' (like longsword, Hide, evocation)', '')) || ''; window.App.edit(() => { ch.features.push(window.FX35.featFeature(f, choice)); D.sync(ch); window.App.autoHotbar && window.App.autoHotbar(); }); } break; }
+    case 'boon-add': S35.boonEditor(); break;
+    case 'boon-oath': edit((d) => { const b = d.boons.find((x) => x.id === v); if (b) b.broken = !b.broken; }); break;
+    case 'f-rm': { const f = ch.features.find((x) => x.id === v); if (f && await UI.confirm('Remove ' + f.name + '?', '', 'Remove', true)) window.App.edit(() => { ch.features = ch.features.filter((x) => x.id !== v); D.sync(ch); }); break; }
+    case 'sp-add': S35.spellPicker(v); break;
+    case 'def-add': { const kind = el.dataset.k; const t = await UI.prompt(kind === 'dr' ? 'Damage reduction (like 10/magic or 5/—)' : kind === 'er' ? 'Resistance (like fire 10)' : kind === 'immune' ? 'Immune to…' : kind === 'vuln' ? 'Vulnerable to… (like fire)' : 'Sense (like darkvision 60 ft.)', '', ''); if (t) edit((d) => { if (kind === 'dr') { const mm = /(\d+)\s*\/?\s*(.*)/.exec(t); d.dr.push({ amt: mm ? +mm[1] : 0, by: (mm && mm[2].trim()) || '—' }); } else if (kind === 'er') { const mm = /([a-z ]+?)\s*(\d+)/i.exec(t); d.er.push({ type: mm ? mm[1].trim() : t, amt: mm ? +mm[2] : 0 }); } else d[kind].push(t); }); break; }
+    case 'def-rm': edit((d) => { d[el.dataset.k].splice(+v, 1); }); break;
+    case 'list-add': { const t = await UI.prompt('Add', '', ''); if (t) edit((d) => { d[el.dataset.k].push(t); }); break; }
+    case 'list-rm': edit((d) => { d[el.dataset.k].splice(+v, 1); }); break;
+    case 'sk-add': S35.skillAdd(); break;
+    case 'sk-rm': edit((d) => { delete d.skills[v]; }); break;
+    case 'speeds': S35.speedEditor(el); break;
+    case 'neglevels': { const n = await UI.prompt('Negative levels', 'Each: −1 on attacks, saves, skills and checks, −5 max HP, and one lower effective level.', String(num(ch.d35.negLevels))); if (n != null) edit((d) => { d.negLevels = Math.max(0, Math.floor(Number(n) || 0)); }); break; }
+    case 'nonlethal': { const n = await UI.prompt('Nonlethal damage', 'When it equals your current HP you’re staggered; more and you’re unconscious. It heals 1 per level each hour.', String(num(ch.d35.hp.nonlethal))); if (n != null) edit((d) => { d.hp.nonlethal = Math.max(0, Math.floor(Number(n) || 0)); }); break; }
+    case 'abildmg': S35.abilDamageEditor(el); break;
+    case 'levelup': if (window.LevelUp) window.LevelUp.open(); break;
+    case 'hblib': if (window.HBLib) window.HBLib.open('feats'); break;
+  }
+});
+document.addEventListener('contextmenu', (e) => {
+  const el = e.target.closest('[data-s35="stat"], [data-s35="roll"]'); if (!el || !window.App || !window.App.ch) return;
+  e.preventDefault(); statEditor(el.dataset.v, el);
+});
+document.addEventListener('change', (e) => {
+  const el = e.target; if (!window.App || !window.App.ch || !window.App.ch.d35) return;
+  if (el.matches('[data-s35p]')) { const path = el.dataset.s35p; const val = el.type === 'number' ? Number(el.value) || 0 : el.value; edit((d) => { E.setPath(d, path, val); }); return; }
+  if (el.matches('[data-s35="cls-cast"]')) { edit((d) => { const c = d.classes[+el.dataset.v]; if (c && c.def && c.def.cast) { c.def.cast.abil = el.value; c.def.cast.arcane = el.value !== 'wis'; } }); return; }
+  if (el.matches('[data-s35="cls-lv"]')) { edit((d) => { d.classes[+el.dataset.v].level = Math.max(0, Math.floor(Number(el.value) || 0)); }); return; }
+  if (el.matches('[data-s35="size"]')) { edit((d) => { d.size = el.value; }); return; }
+  if (el.matches('[data-s35="gestalt"]')) { edit((d) => { d.flags.gestalt = el.checked; }); }
+});
+
+/* ---------- editors ---------- */
+S35.toggleHotbar = (fid) => {
+  const ch = window.App.ch;
+  window.App.edit(() => {
+    const at = (ch.hotbar || []).findIndex((s) => s && s.id === fid);
+    if (at >= 0) { ch.hotbar[at] = null; UI.toast({ text: 'Removed from your hotbar', kind: 'fade' }); return; }
+    if (window.App.hotbarAdd('f', fid)) UI.toast({ text: 'Added to your hotbar', kind: 'gold' });
+  }, { undo: false });
+};
+S35.speedEditor = (anchor) => {
+  const d = window.App.ch.d35;
+  const p = UI.pop('<h4>Speeds</h4><div class="numpad">' + [['land', 'Land (blank = from race)'], ['swim', 'Swim'], ['climb', 'Climb'], ['fly', 'Fly'], ['burrow', 'Burrow']].map(([k, l]) => '<label class="fld"><span>' + l + '</span><input class="in" type="number" step="5" value="' + (d.speed[k] == null ? '' : d.speed[k]) + '" data-k="' + k + '"></label>').join('') +
+    '<label class="fld"><span>Fly maneuverability</span><select class="in" id="spMan">' + ['clumsy', 'poor', 'average', 'good', 'perfect'].map((x) => '<option' + (d.speed.flyMan === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></label><button type="button" class="btn primary sm" id="spOk">Done</button></div>', anchor);
+  p.querySelector('#spOk').onclick = () => { const vals = [...p.querySelectorAll('input[data-k]')].map((i) => [i.dataset.k, i.value === '' ? null : Number(i.value) || 0]); const man = p.querySelector('#spMan').value; UI.closePop(); edit((dd) => { for (const [k, v] of vals) dd.speed[k] = k === 'land' ? v : (v || 0); dd.speed.flyMan = man; }); };
+};
+S35.abilDamageEditor = (anchor) => {
+  const d = window.App.ch.d35;
+  const p = UI.pop('<h4>Ability damage and drain</h4><table class="t35"><thead><tr><th></th><th>Damage</th><th>Drain</th></tr></thead><tbody>' + D.ABIL.map((a) => '<tr><th>' + D.ABIL_ABBR[a] + '</th><td><input class="in sm" type="number" min="0" value="' + num(d.abil[a].damage) + '" data-a="' + a + '" data-k="damage"></td><td><input class="in sm" type="number" min="0" value="' + num(d.abil[a].drain) + '" data-a="' + a + '" data-k="drain"></td></tr>').join('') + '</tbody></table><p class="hint">Damage heals 1 point a day (more with rest); drain needs restoration.</p><button type="button" class="btn primary sm" id="adOk">Done</button>', anchor);
+  p.querySelector('#adOk').onclick = () => { const vals = [...p.querySelectorAll('input[data-a]')].map((i) => [i.dataset.a, i.dataset.k, Math.max(0, Number(i.value) || 0)]); UI.closePop(); edit((dd) => { for (const [a, k, v] of vals) dd.abil[a][k] = v; }); };
+};
+S35.skillAdd = async () => {
+  const fam = await new Promise((res) => UI.menuPop('Add a skill', [['craft', 'Craft (…)'], ['perform', 'Perform (…)'], ['profession', 'Profession (…)'], ['knowledge', 'Knowledge (…)'], ['custom', 'Homebrew skill']].map(([k, l]) => ({ label: l, go: () => res(k) })), null));
+  const name = await UI.prompt(fam === 'custom' ? 'Skill name' : 'Which one?', fam === 'custom' ? 'Like Concentration (chakra) or Sailing' : 'Like alchemy, oratory, sailor, history', '');
+  if (!name) return;
+  edit((d) => { if (fam === 'custom') d.skills[E.slug(name)] = { name, custom: true, abil: 'int', ranks: 0 }; else d.skills[fam + '_' + E.slug(name)] = { sub: name, ranks: 0 }; });
+};
+S35.boonEditor = () => {
+  const m = UI.modal({ title: 'Add a boon or blessing', icon: 'laurel-crown', cls: 'narrow', body: '<label class="fld"><span>Name</span><input class="in" id="boN" placeholder="Covenant of the Dark Moon"></label><label class="fld"><span>What it does</span><textarea class="in" id="boT" rows="3" placeholder="+2 to all ability scores; +4 sacred bonus on Will saves"></textarea></label><label class="fld"><span>Oaths (one per line; breaking one switches it off)</span><textarea class="in" id="boO" rows="2" placeholder="Never retreat from a duel"></textarea></label>',
+    footer: '<span class="grow"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" id="boGo">Add</button>' });
+  m.querySelector('#boGo').onclick = () => { const name = m.querySelector('#boN').value.trim(); if (!name) return; const text = m.querySelector('#boT').value.trim(), oaths = m.querySelector('#boO').value.split('\n').map((x) => x.trim()).filter(Boolean); UI.closeModal(); edit((d) => { d.boons.push({ id: E.uid('b'), name, text, oaths, broken: false }); }); };
+};
+S35.raceEditor = () => {
+  const d = window.App.ch.d35, r = d.race && d.race.homebrew ? d.race : null;
+  const m = UI.modal({ title: 'Homebrew race', icon: 'person', body: '<div class="grid2"><label class="fld"><span>Name</span><input class="in" id="rN" value="' + esc(r ? r.name : '') + '" placeholder="Vanara"></label><label class="fld"><span>Size</span><select class="in" id="rS">' + D.SIZES.map((s) => '<option' + ((r ? r.size : 'Medium') === s.name ? ' selected' : '') + '>' + s.name + '</option>').join('') + '</select></label><label class="fld"><span>Land speed</span><input class="in" id="rV" type="number" step="5" value="' + (r ? r.speed : 30) + '"></label><label class="fld"><span>Level adjustment</span><input class="in" id="rL" type="number" value="' + (r ? num(r.la) : 0) + '"></label></div>' +
+    '<div class="grid3">' + D.ABIL.map((a) => '<label class="fld"><span>' + D.ABIL_ABBR[a] + '</span><input class="in" type="number" data-ab="' + a + '" value="' + num(r && r.abil[a]) + '"></label>').join('') + '</div><label class="fld"><span>Traits (one per line; numbers like "+2 racial bonus on Climb checks" work automatically)</span><textarea class="in" id="rT" rows="5">' + esc(r ? r.traits.join('\n') : '') + '</textarea></label><label class="fld"><span>Body parts it adds (comma separated)</span><input class="in" id="rP" value="' + esc(r && r.parts ? r.parts.join(', ') : '') + '" placeholder="tail, wings, horns"></label>',
+    footer: '<span class="grow"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" id="rGo">Save race</button>' });
+  m.querySelector('#rGo').onclick = () => {
+    const nr = { id: 'hb-' + E.slug(m.querySelector('#rN').value || 'race'), name: m.querySelector('#rN').value.trim() || 'Homebrew race', size: m.querySelector('#rS').value, speed: Number(m.querySelector('#rV').value) || 30, la: Number(m.querySelector('#rL').value) || 0,
+      abil: Object.fromEntries([...m.querySelectorAll('[data-ab]')].map((i) => [i.dataset.ab, Number(i.value) || 0]).filter(([, v]) => v)), traits: m.querySelector('#rT').value.split('\n').map((x) => x.trim()).filter(Boolean), parts: m.querySelector('#rP').value.split(',').map((x) => x.trim()).filter(Boolean), homebrew: true, src: 'custom' };
+    UI.closeModal(); edit((dd) => { dd.race = nr; });
+  };
+};
+S35.classEditor = (idx) => {
+  const d = window.App.ch.d35; const c = idx != null ? d.classes[idx] : null; const def = c ? c.def : { hd: 8, skillPts: 2, babProg: 'average', fortProg: 'poor', refProg: 'poor', willProg: 'good', classSkills: [], table: [] };
+  const sel = (id, cur, opts) => '<select class="in" id="' + id + '">' + opts.map((o) => '<option value="' + o + '"' + (cur === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>';
+  const rows = (def.table || []).map((r) => [r.lvl, r.bab, r.fort, r.ref, r.will, r.special || '', Object.entries(r.cols || {}).map(([k, v]) => k + '=' + v).join('; ')].join(' | ')).join('\n');
+  const m = UI.modal({ title: c ? 'Edit ' + c.name : 'Homebrew class', icon: 'crown', cls: 'wide', body: '<div class="grid3"><label class="fld"><span>Name</span><input class="in" id="cN" value="' + esc(c ? c.name : '') + '"></label><label class="fld"><span>Hit die</span>' + sel('cH', 'd' + (def.hd || 8), ['d4', 'd6', 'd8', 'd10', 'd12', 'd20']) + '</label><label class="fld"><span>Skill points per level</span><input class="in" id="cP" type="number" value="' + (def.skillPts || 2) + '"></label>' +
+    '<label class="fld"><span>BAB</span>' + sel('cB', def.babProg || 'average', ['good', 'average', 'poor']) + '</label><label class="fld"><span>Fortitude</span>' + sel('cF', def.fortProg || 'poor', ['good', 'poor']) + '</label><label class="fld"><span>Reflex</span>' + sel('cR', def.refProg || 'poor', ['good', 'poor']) + '</label><label class="fld"><span>Will</span>' + sel('cW', def.willProg || 'good', ['good', 'poor']) + '</label>' +
+    '<label class="fld"><span>Casting ability</span>' + sel('cC', def.cast ? def.cast.abil : 'none', ['none', 'int', 'wis', 'cha']) + '</label><label class="fld"><span>Casting</span>' + sel('cT', def.cast ? def.cast.type : 'prepared', ['prepared', 'spontaneous']) + '</label><label class="fld"><span>Magic (arcane spells can fail in armor)</span>' + sel('cK', def.cast && def.cast.arcane === true ? 'arcane' : def.cast && def.cast.arcane === false ? 'divine' : 'guess', ['guess', 'arcane', 'divine']) + '</label></div>' +
+    '<label class="fld"><span>Class skills (comma separated)</span><input class="in" id="cS" value="' + esc((def.classSkills || []).join(', ')) + '"></label><label class="fld"><span>Level table (optional, one level per line: Lvl | BAB | Fort | Ref | Will | Special | extra columns like AC=+1; Speed=+10 ft)</span><textarea class="in" id="cTab" rows="8" placeholder="1 | +1 | +2 | +2 | +2 | Martial training | AC=+0; Unarmed=1d6">' + esc(rows) + '</textarea></label>' +
+    '<label class="fld"><span>Features (one per paragraph: "Name (level): text")</span><textarea class="in" id="cFt" rows="6">' + esc((def.features || []).map((f) => f.name + (f.lvl ? ' (' + f.lvl + ')' : '') + ': ' + f.text).join('\n\n')) + '</textarea></label><label class="fld"><span>Notes for the AI</span><textarea class="in" id="cNo" rows="2">' + esc(c ? c.note || '' : '') + '</textarea></label>',
+    footer: '<span class="grow"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" id="cGo">Save class</button>' });
+  m.querySelector('#cGo').onclick = () => {
+    const g = (id) => m.querySelector('#' + id).value;
+    const table = g('cTab').split('\n').map((ln) => ln.split('|').map((x) => x.trim())).filter((p) => /^\d+$/.test(p[0] || '')).map((p) => ({ lvl: +p[0], bab: p[1] || '', fort: p[2] || '', ref: p[3] || '', will: p[4] || '', special: p[5] || '', cols: Object.fromEntries(String(p[6] || '').split(';').map((x) => x.split('=').map((y) => y.trim())).filter((x) => x[0] && x[1])) }));
+    const features = g('cFt').split(/\n\s*\n/).map((blk) => { const mm = /^(.+?)(?:\s*\((\d+)\))?\s*:\s*([\s\S]*)$/.exec(blk.trim()); return mm ? { name: mm[1].trim(), lvl: mm[2] ? +mm[2] : null, text: mm[3].trim() } : null; }).filter(Boolean);
+    const nd = Object.assign({}, def, { hd: +g('cH').slice(1), skillPts: +g('cP') || 2, babProg: g('cB'), fortProg: g('cF'), refProg: g('cR'), willProg: g('cW'), classSkills: g('cS').split(',').map((x) => x.trim()).filter(Boolean), table, features, cast: g('cC') === 'none' ? null : (() => { const c = Object.assign({}, def.cast || {}, { abil: g('cC'), type: g('cT') }); if (g('cK') === 'guess') delete c.arcane; else c.arcane = g('cK') === 'arcane'; return c; })() });
+    UI.closeModal();
+    edit((dd) => { if (c) { Object.assign(c, { name: g('cN').trim() || c.name, def: nd, note: g('cNo') }); } else dd.classes.push({ id: E.uid('cl'), key: 'hb-' + E.slug(g('cN') || 'class'), name: g('cN').trim() || 'Homebrew class', level: 1, homebrew: true, src: 'custom', def: nd, note: g('cNo'), side: dd.flags.gestalt ? 'A' : undefined }); });
+  };
+};
+S35.spellPicker = async (ck) => {
+  const ch = window.App.ch, V = window.App.V; const info = D.spellInfo(ch, V).find((s) => s.ck === ck); if (!info) return;
+  await window.SRD.load('spells');
+  const list = (info.cast.list || '').split('/');
+  const lvlOf = (e) => { const lv = e.levels || {}; for (const k of Object.keys(lv)) if (list.some((l) => k.toLowerCase().split('/').includes(l.toLowerCase())) || k.toLowerCase() === (info.cast.list || '').toLowerCase()) return lv[k]; return null; };
+  const e = await pickFromSRD('spells', info.cls.name + ' spells', { icon: 'spell-book', filter: (x) => !info.cast.list || lvlOf(x) != null, sub: (x) => ['level ' + lvlOf(x), x.school, x.range, x.dur].filter(Boolean).join(' · ') });
+  if (!e) return;
+  const L = lvlOf(e) ?? 0;
+  window.App.edit(() => { const f = window.FX35.spellFeature(e, { cls: ck, level: L, pool: 'slot_' + ck + '_' + L }); ch.features.push(f); window.App.hotbarAdd && window.App.hotbarAdd('f', f.id, true); });
+};
+})();

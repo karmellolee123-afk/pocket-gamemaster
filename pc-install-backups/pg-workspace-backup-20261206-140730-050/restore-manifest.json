@@ -1,0 +1,207 @@
+﻿[
+    {
+        "path":  "main/store.js",
+        "sha256":  "32b6f59aabc7d2e319044fe63d913e4ecb99865c58eb13799374d37f31608e6c",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/css/workspace.css",
+        "sha256":  "2f6af0802fe18560a7493cdc93b4a2f14e7afc385d90ab901a663e8fe1af0b1f",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/data/srd/feats.js",
+        "sha256":  "87cb30120ca1f554c3cd070f679a7c21b93d59b4351792934ffb0f8c429ae983",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/data/srd/feats.json",
+        "sha256":  "8e3e8ba5462c1da08b7e772b7c0de9059facb166f3f7326af8155b2b7ae14705",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/index.html",
+        "sha256":  "03b4af70acc6e470e3dbe319c182754805d224486f0bb30e8d493542690e1e23",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/aiclient.js",
+        "sha256":  "7b21a6d7bd72e2457be7553c1d274c51d07c4fdb886746fec7f9a01feaee196b",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/app.js",
+        "sha256":  "f806d1d223cc90e8af5a933c4e3d8630868d149a36768730b439ca879c9ba738",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/atkprev35.js",
+        "sha256":  "2aea9fa28edd4a11230938f69b43cc4d911b7c0cccf4d9fcd684c5e09c577378",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/bridge.js",
+        "sha256":  "56d75f89b8211d312b0ac0241f6860cab5e305e96f977e54cf7d69fd1cefbe9b",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/campaign35.js",
+        "sha256":  "cac4b316431a0c49f30c0f12601664fc8bc66ca68e0d761f5d995138d1178b1e",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/js/classdoc.js",
+        "sha256":  "a35ccd9f49d54860fbeaa38cb541d6a94a9e20e5bcf5bb0984b53156b80e20ba",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/companions35.js",
+        "sha256":  "8d3b21b6f1b8741a4ca744c485ea276c6d5005a1261304006b2097d1a65c1991",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/d35.js",
+        "sha256":  "2166d6a2d41917f38f7a01b062691079358c2aedb00996d02fe3c5b50e99b895",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/dice.js",
+        "sha256":  "947393a5d3cecc294600600b61f8cfc830e55746ae3ec7a9de9f3709fb29e272",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/editors.js",
+        "sha256":  "06967bec8baad566d24f28552bee353481c2be402bfcdd8f8a1155d87a87a621",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/effects35.js",
+        "sha256":  "a36e5c3aa4ff01c24bc9c228bf24e640f2481d8a9c72fa81f38ac7f75e2c107d",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/engine.js",
+        "sha256":  "09c54a0841dde8f5cc7712fecdceacd7fc4c80a13a97696074f9d5e6a736dd82",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/foundry35.js",
+        "sha256":  "594fe00eb96c185a5b5f07702284bc723e05b8910ae92343dc06e8a9e25b2a09",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/hblib35.js",
+        "sha256":  "c00e581681f32ec50c5a4f479006537beec4ece690f44cda2926a8635ca0d4f6",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/importer.js",
+        "sha256":  "4238058561f8b70d32860e84cc59c7773a9d6bcdaeafa5a35f5f3189f25fa930",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/levelup35.js",
+        "sha256":  "f6bf01da991960c77a6ea554aeb322aab6cdf96001ab82b72425d92810c548e6",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/library-revisions.js",
+        "sha256":  "a06b2c4d0775c0fac42ca141b2e5b00a2d93fcb8ffb73c3e347e1aca1f1122ca",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/js/recovery.js",
+        "sha256":  "37fc23053c20bdfec30098402fc53a7b1f50afa20c41eca8d7a2248bbf6170af",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/js/sheet35.js",
+        "sha256":  "4e894431fe3e9d63d4649a572f41dc2ce01f12e9daac6c4116a16a1c11cd4b41",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/source-studio.js",
+        "sha256":  "fda379812417284938889395c01af310dd3ffee215968be0c64ae0605c290293",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/js/table-rules.js",
+        "sha256":  "d5ad7014ef71546f590d67118ad92e5b59fbd56df81e185d8ecf24ef07ca69d5",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/js/triggers35.js",
+        "sha256":  "2ae6024ee678d45f7db6d4298aa4cd74024aecc5bea698607ad290ae2cbf3d77",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/workspace.js",
+        "sha256":  "f7373938bce15362d3158e977b7f5a41e8dd92f47a715a2971f0a6e3c422b972",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/js/combat-tools35.js",
+        "sha256":  "87062c57c9eda44cfa6fe2088f364082c96425a1db5f70ffdb4d4b8f20282c4d",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/js/extras35.js",
+        "sha256":  "021ea6e1e6ec818509408a81c1c3e7da667a91a65f73bf6a2af7d0d602d19f7a",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/crafting35.js",
+        "sha256":  "c9910e34f45532aa10358b57056caafac581872883e2e002f5fbd14fcdb1418d",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/js/travel35.js",
+        "sha256":  "6983694b355b7111f26f1f6151b138f52f23117c179ca0e645b2f6a685cff420",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/js/items35.js",
+        "sha256":  "bcf9aa64009bdcc7facbf454116d879b573b30a380de2f2ade8fdc727543ceeb",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/body35.js",
+        "sha256":  "d88acdeee563eb84ccb2ad044a31fb41268579c0326abe9d27e26e1550b6d785",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/srd.js",
+        "sha256":  "adf1fa34a13bc11ac2b7103e65062a8356556c28e12fe9ecb6bd6e1a79a69378",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/data/srd/goods.js",
+        "sha256":  "3c38b4e2c716cad0f4080679a5071c6ee8e4494d90ca0a7d499d7f2c0abe8d9c",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/data/srd/goods.json",
+        "sha256":  "25c99ee0895e5c22f9c1ea77848e535ebd6b412952839537503e6931debc42c2",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/data/srd/weapons.js",
+        "sha256":  "9e0633e687bfd02e6e806b82e4196781f14f06aa0ad8d89cb8184b69dbf364b2",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/data/srd/weapons.json",
+        "sha256":  "ab8ee3f823873d2c8c2311c72afaf9137bdd1a70eaac1ac8cc2d051ee4fb4297",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/data/srd/monsters.js",
+        "sha256":  "492a34e8244f01f65087b2d8dd2b6611cef856fbea978bc8927855d9aeb292c7",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/data/srd/monsters.json",
+        "sha256":  "290d2cb41b1562ed21da8b299235a42b59eca923a57fb41bcb3a1cdd30af695b",
+        "existed":  true
+    }
+]

@@ -1,0 +1,32 @@
+﻿[
+    {
+        "path":  "renderer/index.html",
+        "sha256":  "ccf853fe4bd0262aeb996dbe94309160e8c756dc1fb082ce35101a880c481d98",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/app.js",
+        "sha256":  "c8fe704e64fbd0525b0a9f09d4b9cff4af38453cf29e7f5f814638ea88eb1a9f",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/body35.js",
+        "sha256":  "7c446bbcfd1f521254f8d3e4e48cff557f67ba98a7331f38388d0238b90cdb8d",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/css/rpg-interface.css",
+        "sha256":  "830f2a15385ac51f943137961c4b0e7a1b8d788d03406c83c920da937c56cdee",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/js/rpg-interface.js",
+        "sha256":  "c2f759e8ad8d2e418ed4a0bed7c018be40da8d4812dbd387d3bbfcd91eb2e47d",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/js/ui.js",
+        "sha256":  "2ad43a5e7a48d2a3a8624d0ed29beca08556dac6ce8dc53259ec65cf13b34ff4",
+        "existed":  true
+    }
+]

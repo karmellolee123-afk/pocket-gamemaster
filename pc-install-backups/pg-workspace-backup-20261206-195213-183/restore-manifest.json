@@ -1,0 +1,612 @@
+﻿[
+    {
+        "path":  "renderer/index.html",
+        "sha256":  "7a3588fefbdd4e57f8452c25331d36141b0f7228c36513de461fc0b50dfd17eb",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/rpg-interface.js",
+        "sha256":  "7fc93975fa7d1b3ec8dfc7e6af6caf8059aed8206f0f1b0b62246efe19426b7c",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/chibi.js",
+        "sha256":  "2caea13e075f8d8c74c261be9d540d515c79fa516587ce304cc3dacc8f58acbb",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/chibi-life.js",
+        "sha256":  "6246f36a412c18d797d3a34f0892dbd28dea8ff502d4232f03230a1348b55b5f",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/mascots/index.js",
+        "sha256":  "0e20751cc6a5198076e4253109ae66ed7bf048a0d554799e88ab83e1fa144d73",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/mascots/bard/flute-sway-f01.webp",
+        "sha256":  "d541b595d88d009dee3328f0a275e57888dd3129fa2d6e2f84fdf3a7ea01dce9",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/flute-sway-f05.webp",
+        "sha256":  "bbccc9dc6367c319ef2b2c1137f8723fade6059a5220ddd43d53b3de3c3b1e82",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/flute-sway-f03.webp",
+        "sha256":  "46584cfbc8d2ab35eaf38844bf81705bde59c45468f9113b815939162635a121",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/flute-dance-f02.webp",
+        "sha256":  "264694733c0e05057857dddc098b54d3e0e2e18b9b82b5b6a99766994c90d00d",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/victory-cheer-f06.webp",
+        "sha256":  "6d574ff107b1a36ecc5f7e257e7e390f0a1e196a8abc8e3e907313de399fb882",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/flute-sway-f04.webp",
+        "sha256":  "5a84c047b9587f2a5aa982ea3fcedaaa699080f4cb350e355aedb92d526d175c",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/flute-dance-f06.webp",
+        "sha256":  "67048e76498f8371e616a93e411fe69e47e5601ea455e7cde322b91ae3ff1d86",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/victory-cheer-f03.webp",
+        "sha256":  "b7d4f0c043a0478c245da2bc1ca1f57e0ec02ce04d9a6d032dcb4ee7c1119525",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/flute-dance-f05.webp",
+        "sha256":  "582077cc7fd4499c4cda3776b00002ed9c6e7531501f939aff871379c662ba85",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/victory-cheer-f02.webp",
+        "sha256":  "04a51f37c38292ab27e9c3b8b7fb948f0a4fcae89ebc5eb2e4c2d3839d6a3284",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/victory-cheer-f01.webp",
+        "sha256":  "a329b1d17c35ce5cdf82e4a7a6c1c7cdad5e13a42735e1402440f49e8d3f26d5",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/flute-dance-f03.webp",
+        "sha256":  "51926a0cc6ed6de9f075904cecdd6d0811093e6ff14d34c2951b1ecf8c724199",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/flute-sway-f02.webp",
+        "sha256":  "27b58edea550d767ba1b6658abcdfebde8ddd623800b2b8bf121fc2ea4e27848",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/flute-dance-f04.webp",
+        "sha256":  "4f487fd7c07cf880565cf1ff9d65a348bc05fa6501259faacc5acbd1e528e206",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/flute-sway-f07.webp",
+        "sha256":  "9b50fa07679d16b99fd2a86648eb20ee0a4e3b2da91991a5b79b4c557ac1ff2d",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/victory-cheer-f04.webp",
+        "sha256":  "c1b4e56a1ecd9023b30a43af18fabaa56e094ae0c873b857ce55f6134764e832",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/flute-dance-f01.webp",
+        "sha256":  "c2233a6132756ce9b718b6bfb8b3baad9174da98a786d3eb683d7c4c8924453c",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/flute-sway-f08.webp",
+        "sha256":  "292cbae327d037c5c19b16e8df43f55a31f2ed33d3d027b0d5c591033dea46e6",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/victory-cheer-f05.webp",
+        "sha256":  "497a7c0bf363948cdf1adb0f088c774343c33bbd9111e9ac99d1c3c80c72881c",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/flute-sway-f06.webp",
+        "sha256":  "46d59743fd0012762df760db16bfa87012337d31fd78321f276dc1ac29e5090c",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/css/mascot-renewed.css",
+        "sha256":  "ac83879b1d13fc2dd7f9dce58beb7c0ffeacc7d528cffcfcce69ff6a6e4afb5b",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/js/mascot-renewed.js",
+        "sha256":  "05358bbf9104d4dbb962d603be053c75b6e7378acca6c0121f749106580d51a1",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-cheer-f01.webp",
+        "sha256":  "0dfba3c290523f4e6e26d46c89931a27993b856fc9ba69e5a0c210381b0d53dc",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-cheer-f02.webp",
+        "sha256":  "2a6d717a59087f1a4395c4487c082b181e737923d02e5c04fe5f3ffe6e215bb4",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-cheer-f03.webp",
+        "sha256":  "406653948c10d6a5baa3f8da92e76288a2cd9388e0ed149933a1732cbf3e6859",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-cheer-f04.webp",
+        "sha256":  "16e51b179f530d610d4cb7741bec7bb5919861820bff44e7f1fe12a4052202c2",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-cheer-f05.webp",
+        "sha256":  "e7121bb3fb6110f64b5675d89b5563bad2fe7582275547959df73de55c4a70e5",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-cheer-f06.webp",
+        "sha256":  "cf7bad71ed2eada675e8d89c5525bd80237d18cb2b4dbd4f24e583ec00164ce8",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-curious-f01.webp",
+        "sha256":  "3634ef409d82b3c0d6d6d7d5c4c6efe7f2a3d455309c137ad4d76d31da9c41cf",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-curious-f02.webp",
+        "sha256":  "fb024c32cf70c54c8204111b732d6c1ba65bb404a713fd56e6a609213d405127",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-curious-f03.webp",
+        "sha256":  "97a11f84bd2a2ff613f34804549300f5c648f7f61f1a98aa5547cb549c5d0681",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-curious-f04.webp",
+        "sha256":  "b7fbf34a0273ffd3760f3b36ed8135e1794298a713c1d62ee73596ba76bfb335",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-curious-f05.webp",
+        "sha256":  "8d33d2883dde9ab4fd898a50b0dc96085d08ce7b8c842b406db5b8aa6f3bb428",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-curious-f06.webp",
+        "sha256":  "affeb2169a0d5e6b75c761aa50ffecd6a0c99b6953af5774af24f4163d840e90",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-dance-f01.webp",
+        "sha256":  "c7c79af776211689116c7cd64df6fd21abca6ac64662096547b7878c4447c04c",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-dance-f02.webp",
+        "sha256":  "0382f2dc6ddef56caeaa3490992b675d721bd92e76432cd3665ae9ac1db96458",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-dance-f03.webp",
+        "sha256":  "73732dba5847433ce8fcda3a15aebdf63f21bde729efc3afe03d944495b773a9",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-dance-f04.webp",
+        "sha256":  "330ea77e51bb28dc422ef465521bb3745b971da739c3c69d6f8a5fb926b4863b",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-dance-f05.webp",
+        "sha256":  "11c2a6c01b8bda0f78771250d7249baf1fcb8a1fe43d5b428a45ee26708f9cae",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-dance-f06.webp",
+        "sha256":  "f0a34a05dd5ee923aebf62e4c64fc26344eeb13a1536174ffeb42ad031274a64",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-flute-magic-f01.webp",
+        "sha256":  "33994a60429af20cf5ddaf234cb22c2e735b35053463aeac397f7b854b684689",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-flute-magic-f02.webp",
+        "sha256":  "3a467ffa45cce1e2941447cc8feeb4ae6d994c253cd687069c77514c080e96b6",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-flute-magic-f03.webp",
+        "sha256":  "406c451155090f3026a77b42d96dce4223514fbe803aabc9f34a58e3ff089719",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-flute-magic-f04.webp",
+        "sha256":  "8e210daee2eace439b82da0015e1d2f6f0b21d9852bc6a4822955a0811384207",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-flute-magic-f05.webp",
+        "sha256":  "b4ccf529bd57e0e02a7ae232ac1cf71fcb61452600262327dfff062ffac02240",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-flute-magic-f06.webp",
+        "sha256":  "69b2b00a32913167c6e0ece7cdbd8bbaa68c2fc5a7175dc40e62d1d3a4f24821",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-greet-f01.webp",
+        "sha256":  "b7565998fc5736b15489814006e8548a7cac3a6246b957ef2ef0aaa56cd8f05b",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-greet-f02.webp",
+        "sha256":  "62d438fde029b6c6297a4949113e8948d508da9ce3caee274ff8648b09857d5a",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-greet-f03.webp",
+        "sha256":  "185c7c7017f03ef670a7a01cb189466b337e92bb31eba90bea7101c16e87ccd3",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-greet-f04.webp",
+        "sha256":  "f810f65cee412b189586fad96f297514d7e5e74f735c6b7f66c351e9adc72a24",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-greet-f05.webp",
+        "sha256":  "67c41ab6d37213d420d26e387452ba18eba41c28d8270e38040bf206eab59284",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-greet-f06.webp",
+        "sha256":  "a16e207371f05738734de208f6e8d76c715150aa253167faa6fe95a861d6a7c6",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-alt-f01.webp",
+        "sha256":  "1efcf6bd41b869f24ebe645c827f537b0e9386f37a4684f7404651b13313d67c",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-alt-f02.webp",
+        "sha256":  "8c13ddf913dbe9fb7ee17b9e8b27b41f47626b82fab035dd2d5e71d5927492f0",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-alt-f03.webp",
+        "sha256":  "ef1a1a7bef0446b772c75a28a80e2303c4e755a941d0611045a520f19b962b26",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-alt-f04.webp",
+        "sha256":  "de09843b415c63069195965828b737f61c1917d774b35da7e4985bfb3303e40b",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-alt-f05.webp",
+        "sha256":  "62f97ddbfa9d80963ad743263e2468067d53202deb98a9f26d617538226d7dc9",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-alt-f06.webp",
+        "sha256":  "c5cf15f92769c8c50e5b9921c60fd7591d12ba1034a936ca939500a5c3c925b0",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-alt-f07.webp",
+        "sha256":  "48536b99b8c4660380df6ee1de9b661fa7228d2a3f93abb377981c77c1fb8592",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-alt-f08.webp",
+        "sha256":  "0b9e8fc3b202d8cdf1ed9c0ebc80047264c720725e1a6502d4447b2567a205a6",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-alt-f09.webp",
+        "sha256":  "bc12ed694b615c377c2170b0d17c8e6eb137b9de791283da9d8ceb9a6dbe9e45",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-alt-f10.webp",
+        "sha256":  "7ea131ce17b0f16479661b10c207569a2323643c4452aeda2b910e211ee0fca9",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-alt-f11.webp",
+        "sha256":  "24d8c8f41fbf064e4b3d42fe64e558cebc7e92b4960729a3d18a7a0d9d9862cd",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-alt-f12.webp",
+        "sha256":  "1a7d0ebf7f662b8f58b98a73aedd9f0622ce4c8d26a5452cd8418119d92f15f1",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-f01.webp",
+        "sha256":  "023dba8868f8418bbc3239c0519e275992a863a08ef05fddacf0b8e7b35f17b4",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-f02.webp",
+        "sha256":  "80ae8c082de3421440ea67b7d70f2fd0a748c4a184d442253325006b426d5bb5",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-f03.webp",
+        "sha256":  "e9dea74794a4df08aab4cf437733d76cb1964b6b9adbc4b20cb1e795296761e6",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-f04.webp",
+        "sha256":  "26cea3851a717495bcc6880f1441ebeb0bd1083c57b540073af713545071ace9",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-f05.webp",
+        "sha256":  "2ca05a323afc093fb6a2b91348919d181c9434ccf319220c9c0e1b3838cc689e",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-f06.webp",
+        "sha256":  "b19b77a067faec999741fef81f983cad4f093aafe5a65c5326c74cd7e3682922",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-f07.webp",
+        "sha256":  "cfec935c0fb14f1c17c7e115972b2a157e577b8397fd2934d2d9587a955cc553",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-f08.webp",
+        "sha256":  "8f32fcf983b519cc8a5b765e2082063b690df9305dddb72da03078650abc93d2",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-f09.webp",
+        "sha256":  "df3088f57a0a6251a5002fe43c0b6d6a0cbeb97c01a9e3f17b163b40f9349d59",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-f10.webp",
+        "sha256":  "73803eb6d331e3c0c9ceb652469b418810c8135fe8ff73753f6fe14ff5184b17",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-f11.webp",
+        "sha256":  "d0d291ca2fc537e16a2e4fb47f741ff6d8f56a35dde50d7376eea3d73a56d6c3",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-idle-f12.webp",
+        "sha256":  "63d775967e7d2fe66595ee2f2abcd10dd1420e677f3f750cd2d84df8d6053472",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-library-return-f01.webp",
+        "sha256":  "b6af684771c6dcf2ac2e229b16d7fd8703dc0e42e7baa869e0b954470e348d3f",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-library-return-f02.webp",
+        "sha256":  "4a153714b6701b039ed2d6255417fcedbe3ec094b75eacb6b31ce40308de133f",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-library-return-f03.webp",
+        "sha256":  "d85b83e129813b2f8770587193327f16d82c6560c947b5822d705bc60823e71b",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-melody-f01.webp",
+        "sha256":  "318804f9fb74d268bf3ae4ed93e5e981f8fa1b1f4b59c048b24d99b2d01cf32c",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-melody-f02.webp",
+        "sha256":  "15b8727eb82ab9a1bb992f0ebae6232f89a7e1fb433084514a2bee035823f9dd",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-melody-f03.webp",
+        "sha256":  "bcff4523a5c34308b555637b04876e2e6f8d4c638a7ab3b4e0da891a7f30b78a",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-melody-f04.webp",
+        "sha256":  "da3719f03966995de58cc3f61eba21af01d7c7d0dbbecf139dd22ce87c05bb3f",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-melody-f05.webp",
+        "sha256":  "43ad7ba33fc45dbab170f85a3d0c8ae583f7cb6bcce10d705889012c8480db9d",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-melody-f06.webp",
+        "sha256":  "f5f39d1d6b4aca1dae62a7d64f28e1896f0ad6d1de9320e4bcef809f56e8b8af",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-melody-f07.webp",
+        "sha256":  "0abdaaf70c35b0787206f49d81152ee2680e2ff3b8d61751ff7c8517a13b16cf",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-melody-f08.webp",
+        "sha256":  "7d151a67275c5bd17593253e0607959272d4c4606e75cfae81cf4e8ee179988e",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-read-f01.webp",
+        "sha256":  "94f6787c0c0968488b1ef2f61fe25d13281878b49816fb1d84d8ac015b6d1ccf",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-read-f02.webp",
+        "sha256":  "ca597df2d6ce3838ebbf636bc3ddf9777e14d49d76970fe144107b87cb3b7ca3",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-read-f03.webp",
+        "sha256":  "ecbf914bff22c66b87abc4889bea20c7fa5d22476d6fb1be3e3f3043e2fa5194",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-read-f04.webp",
+        "sha256":  "fcfef54562c612d19a0b9a57d27769e5c1600c4da95282908737e24d18fb9234",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-read-f05.webp",
+        "sha256":  "0225dfb1a41586a4c8c09ce9d7d504fcd1f7e385a370a21d466a6785f13c7a4e",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-read-f06.webp",
+        "sha256":  "048b639fbd2a119b443b3690eab4e8a942f6c48686f0ccfb5c47c317c1b4ef27",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-read-f07.webp",
+        "sha256":  "d2217dcef90e2b7557125f8f0daabf9018dfc25621487cf6f25479fbfac97550",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-read-f08.webp",
+        "sha256":  "378af38a4fd618b02c0a379ebb8e208adb055441ebb649e9540ed21b20c2bea2",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-thumb.webp",
+        "sha256":  "a849a7c2dbcebafb615c3d8fa7ffc5e481e17c81b290ce86e90a851b94ab3d0a",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-walk-f01.webp",
+        "sha256":  "c35e24edbf85a4048b5f556c9224b5562187eadb79252273b3c3ecbed5f07184",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-walk-f02.webp",
+        "sha256":  "1734787dcf2333cb6b01e8117404584ae1299b0b6c97553b0913508d6fb6ab06",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-walk-f03.webp",
+        "sha256":  "0bf4eba70898a1b2cddaf506619fb3c7fa8f0f44a5446ce68bb218ee21319f74",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-walk-f04.webp",
+        "sha256":  "28684ad381eacc620cd0db683aeeb6586dae5499e8139bf9ed4733823fd97a45",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-wave-f01.webp",
+        "sha256":  "522370c9359ab6067c77df88afe86503c270e25fa3b0980a284b88a3f1a47aeb",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-wave-f02.webp",
+        "sha256":  "0694a6baa8b179334fb257405d19c43caf35e2a7455ae2a8d0bd40e46a1a1133",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-wave-f03.webp",
+        "sha256":  "9d7d59b0552f50428a847f621517ce3871ba505a6bf2bf12b937cc61e331193c",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-wave-f04.webp",
+        "sha256":  "e86856452cd63853374872a1b2ce6585596b15f1a05c62028ba75af3afb76d69",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-yawn-f01.webp",
+        "sha256":  "cc739bc74f4fabce3e3938011308d712bb01027a171b9f126f8be9a95080b6e1",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-yawn-f02.webp",
+        "sha256":  "e2918f4685ed73ebb84cd16311129c146aafbf6df6e5c4c8affcd6b60355cf16",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-yawn-f03.webp",
+        "sha256":  "299de885d155f6accd637a4d41579dbdf08082da12217a46acaa1efc12a8cd9f",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard/renewed-yawn-f04.webp",
+        "sha256":  "e13a852b3088bc8aa1577d7df932a588e89f1850df0515ce511dd7695f66855d",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard-library/art-notes.json",
+        "sha256":  "5b04bd98b488d8084470e43137c842b71c8fa17621d935b467c8b27c49c30980",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard-library/scholar-01.webp",
+        "sha256":  "9d09cdb8ccd21ed03f849bbeb126c7085f3546405ed443d283db61f369976700",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard-library/scholar-02.webp",
+        "sha256":  "8b28d90483877221530146bac69295b869c2e239e75a961ea069e27219e96167",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard-library/transform-01.webp",
+        "sha256":  "9a67511a2d69cce31e0ad6a09576f73e2ed066395f5e7435ab95ec02162f39a5",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard-library/transform-02.webp",
+        "sha256":  "a03cb9a44d57c9bb176d5da502b1baa2aa71a48ce7ff66e55f1b77ceeb908538",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard-library/transform-03.webp",
+        "sha256":  "283d5f99e0b567850b1f563bc455dc3fbd4cf8a6863b8fe4e56503bbb19a4b91",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard-library/transform-04.webp",
+        "sha256":  "e28a309a4ad6094b1aefc26605e94327d9123c5c5632a4b4628fe6385895a929",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard-library/transform-05.webp",
+        "sha256":  "93f9a9664e3e0dd0eee088fd3819b9df713c0c59633131e522760ba2acf3febe",
+        "existed":  false
+    },
+    {
+        "path":  "renderer/mascots/bard-library/transform-06.webp",
+        "sha256":  "f420cfdb201d83118a10184e18136fb2637e232113ac766fc0e3594620d5912a",
+        "existed":  false
+    }
+]

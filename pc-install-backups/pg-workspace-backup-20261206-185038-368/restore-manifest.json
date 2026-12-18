@@ -1,0 +1,12 @@
+﻿[
+    {
+        "path":  "renderer/js/foundry35.js",
+        "sha256":  "d2847184eb7d479a91ef85b7d877d7e36e3dac927ba0e69e84adaa728a325ee6",
+        "existed":  true
+    },
+    {
+        "path":  "main/bridge.js",
+        "sha256":  "a2e181f831d73b62821405941720ec706728cf3245cd0c879c345169b40920f1",
+        "existed":  true
+    }
+]

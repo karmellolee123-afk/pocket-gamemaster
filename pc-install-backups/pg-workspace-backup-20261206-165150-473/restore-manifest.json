@@ -1,0 +1,22 @@
+﻿[
+    {
+        "path":  "renderer/css/rpg-interface.css",
+        "sha256":  "52fda5828fc3fb9177ac5ff0a2756e41208914504c54379c474a60131d2f3619",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/rpg-interface.js",
+        "sha256":  "7149880b07857ee099f023cbfbe71a28cc62ef13042e7d57a732c7a38909fbe8",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/chibi.js",
+        "sha256":  "472f98c84778c22da14e9a8ae13296e0c4051e29353002733bd287e3a22ebf66",
+        "existed":  true
+    },
+    {
+        "path":  "renderer/js/chibi-life.js",
+        "sha256":  "2ef42e8b4c86d1c3dbe1937f84a769670d7d3d11165e39a73eea976e557adcd8",
+        "existed":  true
+    }
+]
