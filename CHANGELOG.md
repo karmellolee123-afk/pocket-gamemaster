@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.39
+
+The Combat screen, round 2: the rest of the council's ideas, plus an initiative tracker.
+
+- **Turn order (initiative tracker)** on the Combat screen.
+  - **With Foundry linked:** it shows Foundry's combat tracker live, so every player's app shows the same order, the round, and whose turn it is. A gold **Your turn!** lights up on yours. Hidden monsters stay hidden, and enemy initiative only shows if the GM allows it, same as before.
+  - **Without Foundry:** run it here. **Roll my initiative** (d20 + your Init), **+ Add** everyone else ("Goblin 14", one per line), **Start turns / Next turn**. Mark someone down (✝) to skip them; going past the end starts a new round and ticks your effects like Next Round does.
+  - **Show the table:** a big full-screen view (Now / Up next / the order) for a TV or second screen, so the whole table can see whose turn it is. Esc closes it.
+- **Daily uses** box: every ability with uses per day, rest or fight (Stunning Fist, Rage, Wholeness of Body…) with what's left; click to use one. Spell slots show as pips for each spell level.
+- **Quick checks** box: Concentration, Tumble, Spot, Listen, Escape Artist, Sense Motive, Balance and Climb, one click to roll. Trained-only skills appear once you have ranks.
+- **Stunning Fist fix:** monks now get 1 use per monk level (plus 1 per 4 levels of other classes), as the SRD says. A level 8 monk had 2; now 8. Characters saved earlier are updated automatically, unless you changed that formula yourself.
+- Foundry module **1.8.10**: tells the app exactly which combatant is up, so two monsters with the same name can't be mixed up. Update it from Foundry's module list.
+- The Combat screen now redraws as soon as Foundry's turn changes (it was only redrawing on an old screen name).
+
 ## 0.3.38
 
 Layout and navigation, from the fourth review round (ChatGPT, Gemini, Copilot). All three said the same thing: players find things faster with plain names and fewer clicks.

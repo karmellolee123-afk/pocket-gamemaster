@@ -180,7 +180,7 @@ function sendCombat(c) {
   const cb = c.combatant, a = myActor();
   const visible = t => game.user.isGM || !(t.hidden || t.token?.hidden);const pc=t=>!!t.actor&&game.users.some(u=>!u.isGM&&(u.character?.id===t.actor.id||(t.actor.type==='character'&&t.actor.testUserPermission?.(u,'OWNER'))));const orderVisible=t=>visible(t)&&(game.user.isGM||currentPolicy().enemyInitiative||pc(t));
   const mine = !!(cb && visible(cb) && a && cb.actor && cb.actor.id === a.id);
-  toApp({ type: 'combat', active: true, started: !!c.started, round: c.round, turn: c.turn, current: cb && orderVisible(cb) ? cb.name : '', mine, order: c.turns.filter(orderVisible).map((t) => ({ name: t.name, init: t.initiative, defeated: t.isDefeated, mine: !!(a && t.actor && t.actor.id === a.id) })) });
+  toApp({ type: 'combat', active: true, started: !!c.started, round: c.round, turn: c.turn, current: cb && orderVisible(cb) ? cb.name : '', mine, order: c.turns.filter(orderVisible).map((t) => ({ name: t.name, init: t.initiative, defeated: t.isDefeated, mine: !!(a && t.actor && t.actor.id === a.id), now: !!(c.started && cb && t.id === cb.id) })) });
 }
 let partyT = null;
 function queueParty() { clearTimeout(partyT); partyT = setTimeout(sendParty, 600); }

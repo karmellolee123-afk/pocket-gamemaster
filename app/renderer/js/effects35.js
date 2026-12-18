@@ -88,7 +88,7 @@ F['armor-proficiency-heavy'] = () => ({ flags: { profHeavy: 1 } });
 F['shield-proficiency'] = () => ({ flags: { profShield: 1 } });
 F['tower-shield-proficiency'] = () => ({ flags: { profTower: 1 } });
 F['natural-spell'] = () => ({});
-F['stunning-fist'] = () => ({ mode: 'action', icon: 'fist', uses: { max: 'max(1, floor(@level/4))', per: 'dawn' }, desc2: 'Fort DC = 10 + ½ your character level + Wis modifier, or stunned 1 round.', save: { kind: 'fort', dc: '10 + floor(@level/2) + @wis.mod' } });
+F['stunning-fist'] = () => ({ mode: 'action', icon: 'fist', uses: { max: 'max(1, @monklevel + floor((@level - @monklevel)/4))', per: 'dawn' }, desc2: 'Uses per day: 1 per 4 character levels, but monks get 1 per monk level (plus 1 per 4 levels of other classes). Fort DC = 10 + ½ your character level + Wis modifier, or stunned 1 round.', save: { kind: 'fort', dc: '10 + floor(@level/2) + @wis.mod' } });
 // epic feats
 F['epic-toughness'] = () => ({ mods: [m('max:hp', 20)], multi: true });
 F['epic-prowess'] = () => ({ mods: [...atk(1)], multi: true });

@@ -44,7 +44,7 @@
     h += '<section class="s35-card gl-box gl-hero span2"><h3 class="gl-hero-h">Character</h3><div class="gl-port"' + (port.src ? ' style="background-image:' + UI.cssUrl(port.src) + '"' : '') + '>' + (port.src ? '' : esc((ch.name || '?').charAt(0))) + '</div>' +
       '<div class="gl-who"><h1>' + esc(ch.name || 'Your hero') + '</h1><p>' + esc([d && d.race && d.race.name, cls].filter(Boolean).join(' · ')) + '</p>' +
       (hv ? bar('HP', hv.cur, hv.max, 'hp' + (hv.max && hv.cur / hv.max <= 0.25 ? ' low' : '')) + (hv.temp ? '<small class="gl-temp">+' + hv.temp + ' temp</small>' : '') : '') +
-      ch.pools.filter((p) => p !== hp && p.hud !== false && V.pools[p.id] && V.pools[p.id].max > 0).slice(0, 4).map((p) => bar(p.abbr || p.name, V.pools[p.id].cur, V.pools[p.id].max, 'pool', p.color)).join('') + '</div>' +
+      ch.pools.filter((p) => p !== hp && p.kind !== 'slots' && p.hud !== false && V.pools[p.id] && V.pools[p.id].max > 0).slice(0, 4).map((p) => bar(p.abbr || p.name, V.pools[p.id].cur, V.pools[p.id].max, 'pool', p.color)).join('') + '</div>' +
       '<div class="gl-pills">' + [['AC', v('ac')], ['Touch', v('touch')], ['Flat', v('ff')], ['Fort', v('fort'), 1], ['Ref', v('ref'), 1], ['Will', v('will'), 1], ['Init', v('init'), 1], ['Speed', v('land') != null ? v('land') + ' ft' : null], ['BAB', v('bab'), 1], ['Grapple', v('grapple'), 1]]
         .filter(([, x]) => x != null).map(([k, x, s]) => '<span class="gl-pill"><small>' + k + '</small><b>' + (s && typeof x === 'number' ? sgn(x) : x) + '</b></span>').join('') + '</div></section>';
     // ready to use
@@ -62,7 +62,8 @@
       // the conditions that come up most in a fight, one click on or off (the full list is on the Sheet)
       (d ? '<div class="gl-qcond" aria-label="Quick conditions">' + QUICK.map((id) => { const f = ch.features.find((x) => x.id === 'sys_cond_' + id); return f ? '<button type="button" class="gl-qc' + (f.on ? ' on' : '') + '" data-gl-cond="' + id + '" aria-pressed="' + !!f.on + '" title="' + esc(f.desc || f.name) + '">' + esc(f.name) + '</button>' : ''; }).join('') + '</div>' : '') + '</section>';
     const map = window.MapList ? window.MapList.html() : '';
-    h += ready + now + map + (window.Condition32?.sheet(ch)||'')+(window.Foundry?.bindingHtml34?.(ch)||'') +
+    const TN = window.Turns35, turns = TN && d ? TN.turnBox(ch) : '', more = TN && d ? TN.usesBox(ch, V) + TN.checksBox(ch, V) : '';
+    h += turns + ready + now + more + map + (window.Condition32?.sheet(ch)||'')+(window.Foundry?.bindingHtml34?.(ch)||'') +
       (ch.d35?'<section class="s35-card gl-box"><h3>Combat tools</h3><div class="chips"><button type="button" class="btn sm" data-ws="combat-tools">Combat &amp; rules tools</button><button type="button" class="btn sm" data-tools34="target">Select targets</button><button type="button" class="btn sm" data-a="reset-combat">Reset combat</button><button type="button" class="btn sm" data-tools34="log">Combat log</button></div></section>':'')+pinned(ch,V)+'</div>';
     // straight to the pages you need mid-session, without going through the menu (Esc still opens all of it)
     h += '<nav class="gl-jump" aria-label="Go to">' + JUMP.filter(([r]) => d || !/^sheet:(skills|feats|spells)$/.test(r)).map(([r, t, ic]) => '<button type="button" data-rpg-route="' + r + '">' + UI.icon(ic) + '<span>' + t + '</span></button>').join('') + '<span class="gl-jump-esc"><kbd>Esc</kbd> everything else</span></nav></div>';

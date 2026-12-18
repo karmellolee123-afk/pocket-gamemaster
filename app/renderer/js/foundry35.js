@@ -129,7 +129,9 @@ const handleMsg = (m) => {
     else if (m.started && m.round > lastRound && lastRound) { App.act('Round ' + m.round, (ev) => E.nextRound(ch, ev)); lastRound = m.round; }
     else if (!lastRound) lastRound = m.round || 1;
     if (m.mine) gmReact('turn');
-    if (UI.state.tab === 'battle') App.render();
+    // the Combat screen shows the turn order, so redraw it (the Field's tab is 'glance' since the menu redesign)
+    if (['battle', 'glance'].includes(UI.state.tab)) App.render();
+    if (window.Turns35) window.Turns35.drawTable();
     return;
   }
   if(m.type==='pgm-effect-status'){UI.toast({text:m.ok?'Effect request posted to Foundry':'Effect request not delivered',sub:m.error||'Await DM app review; posting does not confirm HP changed.',kind:m.ok?'info':'warn'});return;}

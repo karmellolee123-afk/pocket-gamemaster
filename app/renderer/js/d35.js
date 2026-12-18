@@ -338,6 +338,7 @@ D.sync = (ch) => {
   // hidden numbers other formulas use
   S({ id: 'level', name: 'Character level', abbr: 'Lvl', base: charLevel, section: 'Hidden' });
   S({ id: 'hd', name: 'Hit dice', abbr: 'HD', base: hd, section: 'Hidden' });
+  S({ id: 'monklevel', name: 'Monk level', base: d.classes.filter((c) => String(c.def && c.def.srdId || c.key || '').toLowerCase() === 'monk').reduce((t, c) => t + (Number(c.level) || 0), 0), section: 'Hidden', desc: 'Monk class levels (Stunning Fist uses).' });
   S({ id: 'neglevels', name: 'Negative levels', base: 0, terms: [T('Negative levels', { path: 'negLevels' })], section: 'Hidden' });
   S({ id: 'elevel', name: 'Effective level', formula: '@level - @neglevels', section: 'Hidden' });
   for (const x of cc.list) {
@@ -453,6 +454,8 @@ D.sync = (ch) => {
   if (!ch.sections.includes('Other')) ch.sections.push('Other');
   // rules: bonus types, actions, rests
   for (const b of D.BONUS_TYPES) if (!ch.bonusTypes.some((x) => x.id === b.id)) ch.bonusTypes.push(Object.assign({}, b));
+  // 0.3.39: Stunning Fist saved before monks got 1 use per monk level. Only the untouched old formula is updated.
+  for (const f of ch.features) if (f.origin && f.origin.type === 'feat' && f.origin.id === 'stunning-fist' && f.uses && f.uses.max === 'max(1, floor(@level/4))') f.uses.max = 'max(1, @monklevel + floor((@level - @monklevel)/4))';
   for (const a of D.ACTIONS) { const ex = ch.actionTypes.find((x) => x.id === a.id); if (!ex) ch.actionTypes.push(Object.assign({}, a)); else if (a.id === 'fullround') { ex.uses = a.uses.slice(); ex.needs = a.needs.slice(); } }
   for (const r of [{ id: 'rest', name: '8-Hour Rest', endTemp: true }, { id: 'dawn', name: 'New Day (Dawn)' }]) if (!ch.refreshes.some((x) => x.id === r.id)) ch.refreshes.push(r);
   // hit point pool

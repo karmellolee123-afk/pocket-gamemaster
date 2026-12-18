@@ -1,4 +1,4 @@
-# What Pocket Gamemaster already does (0.3.38)
+# What Pocket Gamemaster already does (0.3.39)
 
 A Windows desktop app (Electron) for D&D 3.5e: a video-game style character HUD, a local AI gamemaster that runs on your own PC, DM tools, and a live link to Foundry VTT.
 
