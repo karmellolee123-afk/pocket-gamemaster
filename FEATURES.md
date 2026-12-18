@@ -1,4 +1,4 @@
-# What Pocket Gamemaster already does (0.3.35)
+# What Pocket Gamemaster already does (0.3.36)
 
 A Windows desktop app (Electron) for D&D 3.5e: a video-game style character HUD, a local AI gamemaster that runs on your own PC, DM tools, and a live link to Foundry VTT.
 
@@ -8,7 +8,10 @@ A Windows desktop app (Electron) for D&D 3.5e: a video-game style character HUD,
 - **Effects engine** (`effects35.js`): feats, class features, race traits, items, buff spells, conditions and tactics are written as real modifiers, not just text.
 - **Built-in 3.5 SRD**: classes, races, feats, skills, spells, psionic powers, monsters, magic items, special materials, weapons, armor, goods, conditions, domains and the full rules text, all searchable offline (Compendium).
 - **SRD fixes** (`fixes35.js`): corrections that also update characters saved before them.
-- **Level Up wizard**: pick the class, see the HP gained, ability increases every 4th level, feats (locked ones show what's missing), skills and spells.
+- **Level Up wizard**: pick the class, see the HP gained, ability increases every 4th level, feats (locked ones show what's missing), skills (cross-class skills take half ranks) and spells.
+- **Build planner**: plan future levels (class, feats, ability increases) and see BAB, saves and HP at each one, with warnings for anything that won't be legal yet. It also shows the earliest level you qualify for each prestige class.
+- **Rules check**: a badge counts feats without their prerequisites, skill ranks over max, and prestige classes taken without their requirements, with a "DM allowed" option for each.
+- **Export**: copy a 3.5 stat block, or print the character sheet or save it as a PDF.
 - **Templates**: half-dragon, vampire, lich and others, scaling with Hit Dice.
 - **Native campaign classes**: a large catalogue of extra classes, including revamped Ranger and Tall Knight previews.
 - **Spellcasting**: preparing spells with metamagic, concentration, arcane spell failure, domains, spontaneous cure/inflict, summon nature's ally swaps, specialist schools, spell-like abilities and psionics (Psion/Wilder).
@@ -58,6 +61,7 @@ A Windows desktop app (Electron) for D&D 3.5e: a video-game style character HUD,
 
 ## Safety, saving and settings
 - Characters are saved as files in **Documents → Pocket Gamemaster**, with backups, a Trash with restore, recovery files, and failed-save warnings with retry.
-- 0.3.35 waits for every save before closing or restarting for an update.
+- Waits for every save before closing or restarting for an update. If a save failed, it asks: retry, export a recovery file, or close anyway.
+- 36 automated rules tests (`tests/`) run the real app on every change and before every release.
 - Undo, a combat log, themes, ambient effects, sound effects (synthesized, no files), zoom, an "Adventure" RPG-style layout or Classic, and a settings page with categories.
 - **Automatic updates** from GitHub Releases (from 0.3.35 on).

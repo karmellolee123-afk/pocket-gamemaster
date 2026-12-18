@@ -100,7 +100,7 @@ function headCard(ch, V) {
   const cls = d.classes.length ? (cc.gestalt ? ['A', 'B'].map((s) => d.classes.filter((c) => (c.side === 'B' ? 'B' : 'A') === s).map((c) => c.name + ' ' + c.level).join(' / ') || '—').join(' // ') : d.classes.map((c) => c.name + ' ' + c.level).join(' / ')) : 'No class yet';
   return '<div class="s35-head"><div class="s35-id"><h2>' + esc(ch.name) + '</h2><div class="s35-sub">' + esc([d.race ? d.race.name : 'No race', D.sizeName(d), d.info.alignment || ''].filter(Boolean).join(' · ')) + '</div><div class="s35-cls">' + esc(cls) + (cc.gestalt ? ' <span class="badge">Gestalt</span>' : '') + '</div></div>' +
     '<div class="s35-lv"><span>Level</span><b>' + cc.level + '</b>' + (d.race && num(d.race.la) ? '<small>ECL ' + (cc.level + num(d.race.la)) + '</small>' : '') + '</div>' +
-    '<div class="s35-lvbtns"><button type="button" class="btn sm" data-s35="levelup">' + icon('upgrade') + ' Level up</button>' + (window.Plan35 ? window.Plan35.headButtons(ch, V) : '') + '</div></div>';
+    '<div class="s35-lvbtns"><button type="button" class="btn sm" data-s35="levelup">' + icon('upgrade') + ' Level up</button>' + (window.Plan35 ? window.Plan35.headButtons(ch, V) : '') + (window.Export35 ? window.Export35.headButton(ch) : '') + '</div></div>';
 }
 VIEWS.overview = (ch, V) => {
   const d = ch.d35;

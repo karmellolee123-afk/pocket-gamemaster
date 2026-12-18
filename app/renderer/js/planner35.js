@@ -35,6 +35,11 @@ function reqStatus(ch, V, e) {
 }
 
 /* ---------- rules check on the sheet as it is now ---------- */
+// Class bonus feats that ignore prerequisites (SRD): monk bonus feats ("need not have any of the prerequisites") and
+// the ranger's combat style feats ("even if he does not have the normal prerequisites").
+const NO_PREREQ = { monk: [[1, ['improved-grapple', 'stunning-fist']], [2, ['combat-reflexes', 'deflect-arrows']], [6, ['improved-disarm', 'improved-trip']]],
+  ranger: [[2, ['rapid-shot', 'two-weapon-fighting']], [6, ['manyshot', 'improved-two-weapon-fighting']], [11, ['improved-precise-shot', 'greater-two-weapon-fighting']]] };
+P.prereqFree = (d, featId) => d.classes.some((c) => { const k = String(c.def && c.def.srdId || c.key || '').toLowerCase(); return (NO_PREREQ[k] || []).some(([lv, ids]) => c.level >= lv && ids.includes(featId)); });
 const okd = (d) => (d.flags.ruleOk = d.flags.ruleOk || {});
 P.issues = (ch, V) => {
   const d = ch.d35, out = [];
@@ -43,7 +48,7 @@ P.issues = (ch, V) => {
   const push = (key, text, where) => out.push({ key, text, where, allowed: !!allowed[key] });
   // feats
   for (const f of ch.features) {
-    if (!f.origin || f.origin.type !== 'feat' || f.origin.story || f.origin.sys) continue;
+    if (!f.origin || f.origin.type !== 'feat' || f.origin.story || f.origin.sys || P.prereqFree(d, f.origin.id)) continue;
     const e = window.SRD.get('feats', f.origin.id); if (!e || !e.prereq) continue;
     const s = window.Sheet35.featStatus(ch, V, e);
     if (!s.ok) push('feat:' + f.origin.id, e.name + ' needs ' + s.missing.join(', '), 'Arts → Feats & abilities');
@@ -97,7 +102,7 @@ P.simulate = (ch, plan) => {
     if (feats.length > slots) issues.push(feats.length + (feats.length === 1 ? ' feat' : ' feats') + ' planned, but level ' + L + ' gives ' + (slots === 1 ? '1 feat' : slots + ' feats'));
     for (const id of feats) {
       const e = window.SRD.get('feats', id); if (!e) { issues.push('Unknown feat: ' + id); continue; }
-      const s = window.Sheet35.featStatus(c, V, e); if (!s.ok) issues.push(e.name + ' needs ' + s.missing.join(', '));
+      const s = window.Sheet35.featStatus(c, V, e); if (!s.ok && !P.prereqFree(dd, id)) issues.push(e.name + ' needs ' + s.missing.join(', '));
       c.features.push(window.FX35.featFeature(e, ''));
     }
     D.sync(c); V = E.compute(c);

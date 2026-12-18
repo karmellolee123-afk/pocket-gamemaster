@@ -4,7 +4,7 @@ A video-game style D&D 3.5e character HUD with its own local AI gamemaster, plus
 
 | Part | Folder | Version |
 |---|---|---|
-| Desktop app (full program) | `app/` | 0.3.35 |
+| Desktop app (full program) | `app/` | 0.3.36 |
 | Foundry module | `foundry-module/pocket-gamemaster/` | 1.8.9 |
 | Old-style update installer (`Install-Update.bat`) and notes | `patch/` | 0.3.34 |
 | Backup folders copied from the PC's install folder, unchanged | `pc-install-backups/` | |
@@ -30,6 +30,10 @@ https://raw.githubusercontent.com/karmellolee123-afk/pocket-gamemaster/main/foun
 ```
 
 After that, Foundry's **Check for Updates** button finds new versions by itself.
+
+## Tests
+
+`cd tests && npm install && npm test` loads the real app in a simulated browser and checks the 3.5 math. GitHub runs them on every change and before every release.
 
 ## Releasing a new version
 

@@ -112,3 +112,14 @@ test('the planner window opens, adds a level and shows each tab', async () => {
   assert.match(root().innerHTML, /pl-issues|follows the 3.5 rules/);
   assert.deepEqual([...app.errors], []);
 });
+
+test('monk and ranger bonus feats ignore prerequisites (SRD)', () => {
+  const monk = hero({ classes: [['monk', 6]], feats: ['stunning-fist', 'improved-trip'] });
+  assert.equal(P().openIssues(monk, V(monk)).length, 0);
+  const early = hero({ classes: [['monk', 2]], feats: ['improved-trip'] }); // improved trip is the 6th-level choice
+  assert.ok(P().issues(early, V(early)).some((x) => /Improved Trip needs/.test(x.text)));
+  const ranger = hero({ classes: [['ranger', 6]], feats: ['improved-two-weapon-fighting'] });
+  assert.equal(P().openIssues(ranger, V(ranger)).length, 0);
+  const fighter = hero({ classes: [['fighter', 6]], feats: ['improved-trip'] }); // fighters must qualify
+  assert.ok(P().issues(fighter, V(fighter)).some((x) => /Improved Trip needs/.test(x.text)));
+});
