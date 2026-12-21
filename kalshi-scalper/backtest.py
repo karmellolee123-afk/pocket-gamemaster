@@ -58,8 +58,12 @@ def load_windows(api, day):
                          "ranges": k.ranges, "quotes": [], "event": k.event,
                          "settle": float(m["expiration_value"]) if m.get("expiration_value") else None}
     names = sorted(out, key=lambda t: out[t]["close"])
-    for i in range(0, len(names), 24):
-        group = names[i:i + 24]
+    while names:
+        # One request may cover at most 10,000 market-minutes.
+        n = 1
+        while n < len(names) and (n + 1) * (out[names[n]]["close"] - out[names[0]]["open"]) / 60 <= 9000:
+            n += 1
+        group, names = names[:n], names[n:]
         d = get(api, "/markets/candlesticks", market_tickers=",".join(group), period_interval=1,
                 start_ts=int(out[group[0]]["open"]), end_ts=int(out[group[-1]]["close"]))
         for row in d["markets"]:
