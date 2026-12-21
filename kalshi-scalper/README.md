@@ -12,17 +12,17 @@ Needs Python 3.11 or newer.
 ```
 cd kalshi-scalper
 pip install -r requirements.txt
-python backtest.py --days 30     # check the strategy on real past windows
+python backtest.py --days 30     # replay real past windows (the first run downloads for a while)
 python bot.py                    # paper trade on live prices, no account needed
 python bot.py report             # results so far
 ```
 
-Stop it with Ctrl-C. To change settings, copy `config.example.json` to `config.json`.
+Stop it with Ctrl-C. To pause new trades without stopping it, create an empty file called `data/STOP`. To change settings, copy `config.example.json` to `config.json`.
 
 ## Strategies
 
-**`hold` (default).** Works out a fair price from live BTC, the target price, recent volatility and the
-time left. It buys when all of these are true for 4 seconds, then holds to settlement:
+**`hold` (default).** Reads the settlement index from Kalshi every second, then works out a fair price from
+it, the target price, recent volatility and the time left. It buys when all of these are true for 4 seconds, then holds to settlement:
 
 - BTC is trending the same way over 1, 3 and 5 minutes
 - the contract is at least 2c cheaper than the fair price, after fees
@@ -38,7 +38,8 @@ Paper results are saved separately for each strategy, so you can run both and co
 
 ## Going live
 
-1. Create an API key on Kalshi and save the private key file somewhere outside this folder.
+1. Create an API key on Kalshi with the `read` and `write::trade` permissions only, so it can't move
+   money out. Save the private key file outside this folder and run `chmod 600` on it.
 2. Put cash in the part of your Kalshi account that trades crypto. Kalshi keeps separate balances per
    exchange "shard". The bot checks this and won't start if that balance is under $1.
 3. Run it:
@@ -65,9 +66,12 @@ In `scalp`, a bad fill can take the day slightly past the loss limit.
 
 ## Known gaps
 
-- The bot averages Coinbase, Kraken and Bitstamp. Kalshi settles on CF Benchmarks' index, which can differ
-  by a few dollars. The bot measures that gap at each window open and corrects for it.
+- The index feed runs about 1.5 seconds behind, and other traders have faster data.
+- Placing real orders has only been tested against a fake exchange. Try `--mode demo` first.
+- Nothing restarts the bot if it stops. A position it holds still settles by itself, and is recorded the
+  next time the bot starts.
 - The fair price assumes normally distributed moves. Real BTC has more big jumps than that.
 - Paper fills are estimates.
 
-Run the tests with `python -m unittest`. Credits are in [THIRD_PARTY.md](THIRD_PARTY.md).
+Run the tests with `python -m unittest`. Credits are in [THIRD_PARTY.md](THIRD_PARTY.md), and test results
+and open problems are in [audit/REPORT.md](audit/REPORT.md).

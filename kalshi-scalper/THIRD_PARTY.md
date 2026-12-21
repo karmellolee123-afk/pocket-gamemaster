@@ -32,8 +32,9 @@ SOFTWARE.
 - [prajwolp2/kalshi-bot](https://github.com/prajwolp2/kalshi-bot): the default strategy (fair value plus
   momentum, 4-second confirmation, hold to settlement) and its settings. The repo has no licence, so its
   code can't be reused. This version was written from the description in its README.
-- [DerinTW/kxbtc15-ev-model](https://github.com/DerinTW/kxbtc15-ev-model) (MIT): the settlement-average maths.
+- [DerinTW/kxbtc15-ev-model](https://github.com/DerinTW/kxbtc15-ev-model) (MIT): the settlement-average maths and
+  the idea of checking the index against published settlements.
 - [Razzleberryss/AstroTick](https://github.com/Razzleberryss/AstroTick) (Apache-2.0): checking the balance on
-  the exchange shard where crypto trades.
+  the exchange shard where crypto trades, and the existence of the `/live_data/events` index feed.
 - [tarheelfanjr-ux/kalshi-bot](https://github.com/tarheelfanjr-ux/kalshi-bot): the test results that ruled
   out resting orders and plain momentum as the default.
