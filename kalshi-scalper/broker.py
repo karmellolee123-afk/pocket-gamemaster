@@ -134,7 +134,9 @@ class LiveBroker:
         if not got:
             return 0.0, 0.0, 0.0
         avg = to_int(r["average_fill_price"]) if r.get("average_fill_price") else limit
-        return got, avg, self.fees.total(avg, got, taker=True)
+        fee = (float(r["average_fee_paid"]) * got if r.get("average_fee_paid")
+               else self.fees.total(avg, got, taker=True))
+        return got, avg, fee
 
     def recover(self, ticker):
         """Cancel this bot's resting orders and return the true signed position."""

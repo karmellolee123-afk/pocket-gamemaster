@@ -1,0 +1,1001 @@
+item,area,name,status,code,evidence,tests,depends on,priority,decision
+1,Market discovery,Series enumeration,partial,bot.py SERIES,"One series, KXBTC15M, is fixed in code",-,-,low,retain
+2,Market discovery,Ticker parsing,does not apply,-,Tickers are never parsed; times and target come from API fields,-,-,none,reject
+3,Market discovery,Asset mapping,verified,kalshi.py Market.known_rules,"Live rules text checked 2026-12-21: BRTI, two 60-second averages, ""at least"" (tie is YES). Any other wording is not traded",Hold.test_unknown_rules_are_not_traded,rules_primary field,high,retain
+4,Market discovery,Contract direction,verified,kalshi.py book; strategy.py,"YES ask is 1 minus best NO bid, per official docs",Http.test_signature_book_and_errors; Hold.test_buys_no_on_a_downtrend,-,high,retain
+5,Market discovery,Strike extraction,verified,kalshi.py Market,"floor_strike, open_time and close_time read from the live market",-,-,high,retain
+6,Market discovery,Opening timestamp,verified,kalshi.py Market,"floor_strike, open_time and close_time read from the live market",-,-,high,retain
+7,Market discovery,Closing timestamp,verified,kalshi.py Market,"floor_strike, open_time and close_time read from the live market",-,-,high,retain
+8,Market discovery,Settlement timestamp,"built, offline tests only",bot.py finish_window,Waits for a yes/no result before the next window,Paper.test_settles_if_nobody_buys,-,high,retain
+9,Market discovery,Trading status,partial,kalshi.py current_market,"Asks only for open markets. A pause makes orders fail with 409, which places nothing. No status display",-,-,medium,implement
+10,Market discovery,Market pagination,partial,backtest.py load_windows,"Backtest follows the cursor. The live bot reads one page of open markets, which held one market when checked",-,-,low,retain
+11,Market discovery,New listing detection,"built, offline tests only",bot.py step,Looks for the next market as soon as one closes,-,-,high,retain
+12,Market discovery,Expired market removal,"built, offline tests only",bot.py step,Looks for the next market as soon as one closes,-,-,high,retain
+13,Market discovery,Market metadata cache,partial,bot.py,The market is read once per window and not refreshed,-,-,low,retain
+14,Market discovery,Rule version tracking,partial,kalshi.py known_rules,A rule change stops trading and prints why. No history of rule text is kept,Hold.test_unknown_rules_are_not_traded,-,medium,implement
+15,Market discovery,Unsupported series rejection,verified,kalshi.py Market.known_rules,"Live rules text checked 2026-12-21: BRTI, two 60-second averages, ""at least"" (tie is YES). Any other wording is not traded",Hold.test_unknown_rules_are_not_traded,rules_primary field,high,retain
+16,Market discovery,Contract denomination,verified,strategy.py hold_signal,$1 contracts; whole contracts only; size below 1 means no trade,Pricing.test_entry_sides_and_size,-,medium,retain
+17,Market discovery,Price tick validation,verified,strategy.py snap,Uses price_ranges from the live market (0.1c steps outside 10-90c),Pricing.test_snap_uses_fine_ticks_near_the_edges,-,high,retain
+18,Market discovery,Minimum order quantity,verified,strategy.py hold_signal,$1 contracts; whole contracts only; size below 1 means no trade,Pricing.test_entry_sides_and_size,-,medium,retain
+19,Market discovery,Maximum order quantity,verified,strategy.py; Config.max_contracts,Capped at 5 contracts,Pricing.test_entry_sides_and_size,-,high,retain
+20,Market discovery,Market liquidity ranking,does not apply,-,"Only one market is traded, so there is nothing to rank",-,-,none,reject
+21,Market discovery,Market availability monitoring,"built, offline tests only",bot.py step,Looks for the next market as soon as one closes,-,-,high,retain
+22,Market discovery,Duplicate ticker detection,does not apply,-,Only the soonest-closing open market is used,-,-,none,reject
+23,Market discovery,Series configuration,verified,kalshi.py Market.known_rules,"Live rules text checked 2026-12-21: BRTI, two 60-second averages, ""at least"" (tie is YES). Any other wording is not traded",Hold.test_unknown_rules_are_not_traded,rules_primary field,high,retain
+24,Market discovery,Market lifecycle transitions,partial,kalshi.py current_market,"Asks only for open markets. A pause makes orders fail with 409, which places nothing. No status display",-,-,medium,implement
+25,Market discovery,Market discovery reconciliation,"built, offline tests only",bot.py step,Looks for the next market as soon as one closes,-,-,high,retain
+26,Settlement mechanics,Official index identification,verified,kalshi.py Market.known_rules,"Live rules text checked 2026-12-21: BRTI, two 60-second averages, ""at least"" (tie is YES). Any other wording is not traded",Hold.test_unknown_rules_are_not_traded,rules_primary field,high,retain
+27,Settlement mechanics,Index methodology version,missing,-,BRTI methodology version is not tracked,-,CF Benchmarks documents,low,research
+28,Settlement mechanics,Reference observation window,verified,kalshi.py Market.known_rules,"Live rules text checked 2026-12-21: BRTI, two 60-second averages, ""at least"" (tie is YES). Any other wording is not traded",Hold.test_unknown_rules_are_not_traded,rules_primary field,high,retain
+29,Settlement mechanics,Opening reference value,verified,backtest.py check_settlement,"See ""Settlement check"" in the report: index feed compared with Kalshi's targets, settlements and results",backtest.py output,live_data endpoint,high,retain
+30,Settlement mechanics,Closing reference value,verified,backtest.py check_settlement,"See ""Settlement check"" in the report: index feed compared with Kalshi's targets, settlements and results",backtest.py output,live_data endpoint,high,retain
+31,Settlement mechanics,Average calculation,verified,backtest.py check_settlement,"See ""Settlement check"" in the report: index feed compared with Kalshi's targets, settlements and results",backtest.py output,live_data endpoint,high,retain
+32,Settlement mechanics,Sample frequency,verified,backtest.py check_settlement,"See ""Settlement check"" in the report: index feed compared with Kalshi's targets, settlements and results",backtest.py output,live_data endpoint,high,retain
+33,Settlement mechanics,Missing sample treatment,verified,index_feed.py parse,"Any missing second makes the reading unusable, so no trade",Index.test_parse_rejects_gaps; Paper.test_no_entry_when_inputs_missing_or_late,-,high,retain
+34,Settlement mechanics,Timestamp alignment,verified,backtest.py run,Index time is used for time left; quotes are paired with an index reading 2s older,-,-,high,retain
+35,Settlement mechanics,Tie outcome rules,verified,kalshi.py Market.known_rules,"Live rules text checked 2026-12-21: BRTI, two 60-second averages, ""at least"" (tie is YES). Any other wording is not traded",Hold.test_unknown_rules_are_not_traded,rules_primary field,high,retain
+36,Settlement mechanics,Rounding conventions,verified,backtest.py check_settlement,Rounded to 2 decimals as the rules say; index kept as exact 1/6000ths,-,-,high,retain
+37,Settlement mechanics,Precision preservation,verified,backtest.py check_settlement,Rounded to 2 decimals as the rules say; index kept as exact 1/6000ths,-,-,high,retain
+38,Settlement mechanics,Settlement source verification,verified,backtest.py check_settlement,"See ""Settlement check"" in the report: index feed compared with Kalshi's targets, settlements and results",backtest.py output,live_data endpoint,high,retain
+39,Settlement mechanics,Delayed settlement handling,"built, offline tests only",bot.py finish_window,Waits for a yes/no result before the next window,Paper.test_settles_if_nobody_buys,-,high,retain
+40,Settlement mechanics,Disputed outcome handling,missing,-,A disputed or amended result after settlement is not re-booked,-,-,low,implement
+41,Settlement mechanics,Contract-specific rule parser,verified,kalshi.py Market.known_rules,"Live rules text checked 2026-12-21: BRTI, two 60-second averages, ""at least"" (tie is YES). Any other wording is not traded",Hold.test_unknown_rules_are_not_traded,rules_primary field,high,retain
+42,Settlement mechanics,Reference feed divergence,missing,-,No independent index to compare against. The index feed is itself the settlement source,-,second source,low,research
+43,Settlement mechanics,Settlement replay,verified,backtest.py check_settlement,"See ""Settlement check"" in the report: index feed compared with Kalshi's targets, settlements and results",backtest.py output,live_data endpoint,high,retain
+44,Settlement mechanics,Settlement forecast error,verified,backtest.py show_calibration,Model error measured at four times before close; see report,-,-,high,retain
+45,Settlement mechanics,Boundary condition tests,"built, offline tests only",strategy.py; kalshi.py,A tie counts as YES in rules check and settlement check,-,-,medium,retain
+46,Settlement mechanics,Index outage detection,verified,index_feed.py get,Readings older than 6 seconds are ignored. Live lag measured at about 1.5s,Paper.test_no_entry_when_inputs_missing_or_late,-,high,retain
+47,Settlement mechanics,Final observation completeness,verified,index_feed.py parse,"Any missing second makes the reading unusable, so no trade",Index.test_parse_rejects_gaps; Paper.test_no_entry_when_inputs_missing_or_late,-,high,retain
+48,Settlement mechanics,Outcome reconciliation,verified,backtest.py check_settlement,"See ""Settlement check"" in the report: index feed compared with Kalshi's targets, settlements and results",backtest.py output,live_data endpoint,high,retain
+49,Settlement mechanics,Settlement cash accounting,"built, offline tests only",bot.py reduce,Paper and mock settlement only. Real cash credit never checked,Hold.test_waits_for_confirmation_then_buys_and_settles,Kalshi API key,high,implement
+50,Settlement mechanics,Rule change alerts,partial,kalshi.py known_rules,A rule change stops trading and prints why. No history of rule text is kept,Hold.test_unknown_rules_are_not_traded,-,medium,implement
+51,External feeds,Coinbase spot,does not apply,index_feed.py,"Exchange feeds were removed: Kalshi publishes the settlement index itself, so estimating it adds error",-,-,none,reject
+52,External feeds,Kraken spot,does not apply,index_feed.py,"Exchange feeds were removed: Kalshi publishes the settlement index itself, so estimating it adds error",-,-,none,reject
+53,External feeds,Binance spot where available,does not apply,index_feed.py,"Exchange feeds were removed: Kalshi publishes the settlement index itself, so estimating it adds error",-,-,none,reject
+54,External feeds,Reference index feed,verified,index_feed.py,One-second BRTI average from GET /live_data/events,Index tests; settlement check,public endpoint,high,retain
+55,External feeds,Exchange trade stream,does not apply,index_feed.py,"Exchange feeds were removed: Kalshi publishes the settlement index itself, so estimating it adds error",-,-,none,reject
+56,External feeds,Exchange book stream,does not apply,index_feed.py,"Exchange feeds were removed: Kalshi publishes the settlement index itself, so estimating it adds error",-,-,none,reject
+57,External feeds,Exchange candle stream,does not apply,index_feed.py,"Exchange feeds were removed: Kalshi publishes the settlement index itself, so estimating it adds error",-,-,none,reject
+58,External feeds,Feed authentication,does not apply,-,The index feed is public,-,-,none,reject
+59,External feeds,Heartbeat tracking,verified,index_feed.py get,Readings older than 6 seconds are ignored. Live lag measured at about 1.5s,Paper.test_no_entry_when_inputs_missing_or_late,-,high,retain
+60,External feeds,Sequence tracking,missing,-,No WebSocket. The bot polls once a second,-,API key,medium,research
+61,External feeds,Snapshot recovery,missing,-,No WebSocket. The bot polls once a second,-,API key,medium,research
+62,External feeds,Feed latency,verified,index_feed.py get,Readings older than 6 seconds are ignored. Live lag measured at about 1.5s,Paper.test_no_entry_when_inputs_missing_or_late,-,high,retain
+63,External feeds,Clock offset,verified,bot.py step; kalshi.py clock_skew,Checked at start and every window; over 3s off means no trading,Hold.test_clock_drift_blocks_window,-,high,retain
+64,External feeds,Exchange symbol mapping,does not apply,index_feed.py,"Exchange feeds were removed: Kalshi publishes the settlement index itself, so estimating it adds error",-,-,none,reject
+65,External feeds,Quote currency normalization,does not apply,index_feed.py,"Exchange feeds were removed: Kalshi publishes the settlement index itself, so estimating it adds error",-,-,none,reject
+66,External feeds,Stablecoin basis,does not apply,index_feed.py,"Exchange feeds were removed: Kalshi publishes the settlement index itself, so estimating it adds error",-,-,none,reject
+67,External feeds,Outlier filtering,missing,-,No outlier filter; a wild index value would be used,-,-,medium,implement
+68,External feeds,Cross-feed median,does not apply,index_feed.py,"Exchange feeds were removed: Kalshi publishes the settlement index itself, so estimating it adds error",-,-,none,reject
+69,External feeds,Volume normalization,does not apply,index_feed.py,"Exchange feeds were removed: Kalshi publishes the settlement index itself, so estimating it adds error",-,-,none,reject
+70,External feeds,Feed health scoring,does not apply,index_feed.py,"Exchange feeds were removed: Kalshi publishes the settlement index itself, so estimating it adds error",-,-,none,reject
+71,External feeds,Fallback feed selection,does not apply,index_feed.py,"Exchange feeds were removed: Kalshi publishes the settlement index itself, so estimating it adds error",-,-,none,reject
+72,External feeds,Reconnect jitter,missing,-,No WebSocket. The bot polls once a second,-,API key,medium,research
+73,External feeds,Subscription restoration,missing,-,No WebSocket. The bot polls once a second,-,API key,medium,research
+74,External feeds,Feed provenance,does not apply,index_feed.py,"Exchange feeds were removed: Kalshi publishes the settlement index itself, so estimating it adds error",-,-,none,reject
+75,External feeds,Data licensing review,partial,-,One of the reviewed projects says Kalshi's developer agreement limits API data to your own trading. I did not read the agreement. Data folder is git-ignored,-,your review of the terms,medium,research
+76,Kalshi connectivity,WebSocket authentication,missing,-,No WebSocket. The bot polls once a second,-,API key,medium,research
+77,Kalshi connectivity,REST authentication,"built, offline tests only",kalshi.py Signer,Matches Kalshi's official SDK; signature verified against a local server,Http.test_signature_book_and_errors,API key for a real check,high,retain
+78,Kalshi connectivity,Signature construction,"built, offline tests only",kalshi.py Signer,Matches Kalshi's official SDK; signature verified against a local server,Http.test_signature_book_and_errors,API key for a real check,high,retain
+79,Kalshi connectivity,Request timestamp validation,verified,bot.py step; kalshi.py clock_skew,Checked at start and every window; over 3s off means no trading,Hold.test_clock_drift_blocks_window,-,high,retain
+80,Kalshi connectivity,Market subscriptions,missing,-,No WebSocket. The bot polls once a second,-,API key,medium,research
+81,Kalshi connectivity,Order book snapshots,verified,kalshi.py book; strategy.py Book,Read live every second,Http.test_signature_book_and_errors,-,high,retain
+82,Kalshi connectivity,Order book deltas,missing,-,No WebSocket. The bot polls once a second,-,API key,medium,research
+83,Kalshi connectivity,Private fill updates,missing,-,No WebSocket. The bot polls once a second,-,API key,medium,research
+84,Kalshi connectivity,Order status updates,"built, offline tests only",broker.py,Fields taken from the official SDK and docs; mocks only,Live tests,API key,high,retain
+85,Kalshi connectivity,Position updates,"built, offline tests only",broker.py recover,Position is re-read from Kalshi after any unclear reply,Hold.test_lost_reply_never_double_buys,API key,high,retain
+86,Kalshi connectivity,Balance polling,partial,bot.py main,"Cash is read once at start, for the right exchange shard",-,API key,medium,implement
+87,Kalshi connectivity,Connection heartbeat,missing,-,No WebSocket. The bot polls once a second,-,API key,medium,research
+88,Kalshi connectivity,Reconnect backoff,missing,-,No WebSocket. The bot polls once a second,-,API key,medium,research
+89,Kalshi connectivity,Sequence gap recovery,missing,-,No WebSocket. The bot polls once a second,-,API key,medium,research
+90,Kalshi connectivity,API schema validation,"built, offline tests only",broker.py,Fields taken from the official SDK and docs; mocks only,Live tests,API key,high,retain
+91,Kalshi connectivity,HTTP timeout,verified,kalshi.py call,5 second timeout on every request,-,-,high,retain
+92,Kalshi connectivity,WebSocket timeout,missing,-,No WebSocket. The bot polls once a second,-,API key,medium,research
+93,Kalshi connectivity,Rate budget,partial,kalshi.py; backtest.py get,429s seen and survived on 2026-12-21. Backtest backs off; the live loop just retries a second later,-,-,medium,implement
+94,Kalshi connectivity,Endpoint prioritization,partial,kalshi.py; backtest.py get,429s seen and survived on 2026-12-21. Backtest backs off; the live loop just retries a second later,-,-,medium,implement
+95,Kalshi connectivity,Pagination cursor handling,partial,backtest.py load_windows,"Backtest follows the cursor. The live bot reads one page of open markets, which held one market when checked",-,-,low,retain
+96,Kalshi connectivity,Error classification,verified,"kalshi.py Rejected, Uncertain",4xx means nothing happened. Timeouts and 5xx mean check first. Orders are never blindly resent,Http test; Hold.test_lost_reply_never_double_buys,-,high,retain
+97,Kalshi connectivity,Retry eligibility,verified,"kalshi.py Rejected, Uncertain",4xx means nothing happened. Timeouts and 5xx mean check first. Orders are never blindly resent,Http test; Hold.test_lost_reply_never_double_buys,-,high,retain
+98,Kalshi connectivity,API version monitoring,partial,kalshi.py,Uses the current V2 order endpoint. No alert when Kalshi changes the API,-,-,low,implement
+99,Kalshi connectivity,Sandbox compatibility,partial,bot.py --mode demo,Demo mode exists but has never been run,-,demo API key,high,implement
+100,Kalshi connectivity,Production endpoint isolation,verified,bot.py main,Paper by default; live needs --mode live and --confirm-live,-,-,high,retain
+101,Data engineering,Raw event archive,partial,bot.py Journal.tick,One processed row a second is kept; raw API replies are not,-,-,medium,implement
+102,Data engineering,Normalized event schema,verified,bot.py Journal,Daily CSV per mode with decision time and index time,-,-,medium,retain
+103,Data engineering,Event timestamp,verified,bot.py Journal,Daily CSV per mode with decision time and index time,-,-,medium,retain
+104,Data engineering,Arrival timestamp,missing,-,Arrival time is not stored separately,-,-,low,implement
+105,Data engineering,Decision timestamp,verified,bot.py Journal,Daily CSV per mode with decision time and index time,-,-,medium,retain
+106,Data engineering,Sequence identifier,missing,-,"Plain files with no schema versions, compression, quotas or backups. They grow by about 10 MB a day",-,-,low,implement
+107,Data engineering,Source identifier,partial,bot.py Journal.tick,One processed row a second is kept; raw API replies are not,-,-,medium,implement
+108,Data engineering,Deduplication,missing,-,"Plain files with no schema versions, compression, quotas or backups. They grow by about 10 MB a day",-,-,low,implement
+109,Data engineering,Out-of-order buffering,missing,-,"Plain files with no schema versions, compression, quotas or backups. They grow by about 10 MB a day",-,-,low,implement
+110,Data engineering,Missing value flags,verified,index_feed.py parse,"Any missing second makes the reading unusable, so no trade",Index.test_parse_rejects_gaps; Paper.test_no_entry_when_inputs_missing_or_late,-,high,retain
+111,Data engineering,Schema migrations,missing,-,"Plain files with no schema versions, compression, quotas or backups. They grow by about 10 MB a day",-,-,low,implement
+112,Data engineering,Compression,missing,-,"Plain files with no schema versions, compression, quotas or backups. They grow by about 10 MB a day",-,-,low,implement
+113,Data engineering,Partitioning by asset,verified,bot.py Journal,Daily CSV per mode with decision time and index time,-,-,medium,retain
+114,Data engineering,Partitioning by date,verified,bot.py Journal,Daily CSV per mode with decision time and index time,-,-,medium,retain
+115,Data engineering,Retention policy,missing,-,Nothing is ever deleted,-,-,low,implement
+116,Data engineering,Immutable raw records,partial,bot.py Journal.tick,One processed row a second is kept; raw API replies are not,-,-,medium,implement
+117,Data engineering,Incremental aggregation,missing,-,"Plain files with no schema versions, compression, quotas or backups. They grow by about 10 MB a day",-,-,low,implement
+118,Data engineering,Feature store,missing,-,"Plain files with no schema versions, compression, quotas or backups. They grow by about 10 MB a day",-,-,low,implement
+119,Data engineering,Data lineage,missing,-,"No dataset, feature or label versions",-,-,low,implement
+120,Data engineering,Checksum verification,does not apply,-,No binary or transferred data files,-,-,none,reject
+121,Data engineering,Corruption detection,missing,-,"Plain files with no schema versions, compression, quotas or backups. They grow by about 10 MB a day",-,-,low,implement
+122,Data engineering,Disk quota,missing,-,"Plain files with no schema versions, compression, quotas or backups. They grow by about 10 MB a day",-,-,low,implement
+123,Data engineering,Backup scheduling,missing,-,"Plain files with no schema versions, compression, quotas or backups. They grow by about 10 MB a day",-,-,low,implement
+124,Data engineering,Restore verification,missing,-,"Plain files with no schema versions, compression, quotas or backups. They grow by about 10 MB a day",-,-,low,implement
+125,Data engineering,Replay determinism,verified,backtest.py run,Reads only data up to each decision; seeded; full hour of warm-up required,Backtest tests,-,high,retain
+126,Price features,Log returns,verified,index_feed.py snapshot; strategy.py,"1, 3, 5 and 60 minute log returns; distance to target scaled by volatility",Index.test_snapshot,-,high,retain
+127,Price features,Simple returns,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+128,Price features,One-second returns,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+129,Price features,Five-second returns,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+130,Price features,Thirty-second returns,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+131,Price features,One-minute returns,verified,index_feed.py snapshot; strategy.py,"1, 3, 5 and 60 minute log returns; distance to target scaled by volatility",Index.test_snapshot,-,high,retain
+132,Price features,Five-minute returns,verified,index_feed.py snapshot; strategy.py,"1, 3, 5 and 60 minute log returns; distance to target scaled by volatility",Index.test_snapshot,-,high,retain
+133,Price features,Opening gap,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+134,Price features,Distance to strike,verified,index_feed.py snapshot; strategy.py,"1, 3, 5 and 60 minute log returns; distance to target scaled by volatility",Index.test_snapshot,-,high,retain
+135,Price features,Distance normalized by volatility,verified,index_feed.py snapshot; strategy.py,"1, 3, 5 and 60 minute log returns; distance to target scaled by volatility",Index.test_snapshot,-,high,retain
+136,Price features,Rolling high,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+137,Price features,Rolling low,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+138,Price features,Range position,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+139,Price features,Price acceleration,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+140,Price features,Price jerk,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+141,Price features,Return autocorrelation,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+142,Price features,Price slope,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+143,Price features,Robust regression slope,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+144,Price features,Moving average distance,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+145,Price features,VWAP distance,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+146,Price features,Median price deviation,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+147,Price features,Price percentile,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+148,Price features,Jump magnitude,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+149,Price features,Reversal magnitude,missing,-,Not used. No evidence found that they beat the market price here,-,-,low,research
+150,Price features,Reference average trajectory,partial,index_feed.py unsmooth; strategy.py fair_yes,"Average-price variance is modelled. The part of the final minute already fixed is not used, because the bot never buys in the last 90s",Index.test_unsmooth_recovers_prices; Pricing.test_fair_value,-,medium,research
+151,Technical indicators,EMA crossover,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+152,Technical indicators,SMA crossover,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+153,Technical indicators,RSI,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+154,Technical indicators,MACD,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+155,Technical indicators,Bollinger bandwidth,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+156,Technical indicators,Bollinger position,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+157,Technical indicators,ATR,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+158,Technical indicators,ADX,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+159,Technical indicators,Stochastic oscillator,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+160,Technical indicators,CCI,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+161,Technical indicators,ROC,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+162,Technical indicators,OBV,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+163,Technical indicators,Money flow index,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+164,Technical indicators,Keltner channels,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+165,Technical indicators,Donchian channels,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+166,Technical indicators,Parabolic SAR,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+167,Technical indicators,Williams percent R,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+168,Technical indicators,Choppiness index,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+169,Technical indicators,Efficiency ratio,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+170,Technical indicators,Hull moving average,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+171,Technical indicators,Volume profile,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+172,Technical indicators,Anchored VWAP,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+173,Technical indicators,Pivot levels,missing,-,"Not used. A published 90-day test of momentum rules on these markets lost money, and these are repackaged momentum",-,-,low,reject
+174,Technical indicators,Indicator redundancy,does not apply,-,No indicators to test,-,-,none,reject
+175,Technical indicators,Indicator parameter sensitivity,does not apply,-,No indicators to test,-,-,none,reject
+176,Volatility modeling,Realized variance,verified,index_feed.py snapshot; strategy.py MIN_SIGMA,Last hour of 1-minute returns with a floor; horizon is time left minus 40s,Index.test_snapshot,-,high,retain
+177,Volatility modeling,Realized absolute returns,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+178,Volatility modeling,EWMA volatility,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+179,Volatility modeling,GARCH benchmark,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+180,Volatility modeling,EGARCH benchmark,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+181,Volatility modeling,HAR volatility,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+182,Volatility modeling,Parkinson estimator,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+183,Volatility modeling,Garman-Klass estimator,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+184,Volatility modeling,Rogers-Satchell estimator,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+185,Volatility modeling,Bipower variation,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+186,Volatility modeling,Jump separation,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+187,Volatility modeling,Volatility clustering,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+188,Volatility modeling,Intraday seasonality,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+189,Volatility modeling,Volatility floor,verified,index_feed.py snapshot; strategy.py MIN_SIGMA,Last hour of 1-minute returns with a floor; horizon is time left minus 40s,Index.test_snapshot,-,high,retain
+190,Volatility modeling,Volatility ceiling diagnostics,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+191,Volatility modeling,Volatility forecast intervals,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+192,Volatility modeling,Regime conditional variance,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+193,Volatility modeling,Cross-asset volatility,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+194,Volatility modeling,Volatility shock detection,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+195,Volatility modeling,Forecast horizon scaling,verified,index_feed.py snapshot; strategy.py MIN_SIGMA,Last hour of 1-minute returns with a floor; horizon is time left minus 40s,Index.test_snapshot,-,high,retain
+196,Volatility modeling,Non-Gaussian tails,missing,strategy.py fair_yes,Uses a normal distribution. Published data shows much fatter tails,-,fresh data,high,research
+197,Volatility modeling,Student-t innovations,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+198,Volatility modeling,Volatility calibration,verified,index_feed.py snapshot; strategy.py MIN_SIGMA,Last hour of 1-minute returns with a floor; horizon is time left minus 40s,Index.test_snapshot,-,high,retain
+199,Volatility modeling,Estimator robustness,verified,index_feed.py snapshot; strategy.py MIN_SIGMA,Last hour of 1-minute returns with a floor; horizon is time left minus 40s,Index.test_snapshot,-,high,retain
+200,Volatility modeling,Volatility forecast comparison,missing,-,"Other volatility models not tried. Published data shows a 2.6x swing by hour of day, so 188 is the best candidate",-,test period not yet used,medium,research
+201,Order book features,Best bid,verified,kalshi.py book; strategy.py Book,Read live every second,Http.test_signature_book_and_errors,-,high,retain
+202,Order book features,Best ask,verified,kalshi.py book; strategy.py Book,Read live every second,Http.test_signature_book_and_errors,-,high,retain
+203,Order book features,Spread,verified,kalshi.py book; strategy.py Book,Read live every second,Http.test_signature_book_and_errors,-,high,retain
+204,Order book features,Midpoint,verified,kalshi.py book; strategy.py Book,Read live every second,Http.test_signature_book_and_errors,-,high,retain
+205,Order book features,Microprice,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+206,Order book features,Top-level imbalance,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+207,Order book features,Multi-level imbalance,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+208,Order book features,Depth-weighted price,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+209,Order book features,Book slope,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+210,Order book features,Depth concentration,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+211,Order book features,Liquidity gaps,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+212,Order book features,Book convexity,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+213,Order book features,Order additions,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+214,Order book features,Order cancellations,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+215,Order book features,Depth replenishment,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+216,Order book features,Spread persistence,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+217,Order book features,Quote age,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+218,Order book features,Quote flicker,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+219,Order book features,Book pressure persistence,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+220,Order book features,Executable depth,missing,-,Size at the ask is not checked; an order for 5 fills what it can,-,-,medium,implement
+221,Order book features,Price impact estimate,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+222,Order book features,Queue depletion,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+223,Order book features,Liquidity shock,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+224,Order book features,Book asymmetry,missing,-,No depth features,-,"book history, now being recorded at top level only",low,research
+225,Order book features,Book integrity checks,verified,strategy.py Book.ok,"Empty, one-sided or crossed books mean no trade",Pricing.test_entry_sides_and_size,-,high,retain
+226,Trade flow,Aggressor classification,missing,-,Trade tape is not used,-,-,low,research
+227,Trade flow,Signed volume,missing,-,Trade tape is not used,-,-,low,research
+228,Trade flow,Trade count,missing,-,Trade tape is not used,-,-,low,research
+229,Trade flow,Trade size distribution,missing,-,Trade tape is not used,-,-,low,research
+230,Trade flow,Large trade detection,missing,-,Trade tape is not used,-,-,low,research
+231,Trade flow,Small trade clustering,missing,-,Trade tape is not used,-,-,low,research
+232,Trade flow,Cumulative volume delta,missing,-,Trade tape is not used,-,-,low,research
+233,Trade flow,Flow imbalance,missing,-,Trade tape is not used,-,-,low,research
+234,Trade flow,Flow acceleration,missing,-,Trade tape is not used,-,-,low,research
+235,Trade flow,Trade arrival intensity,missing,-,Trade tape is not used,-,-,low,research
+236,Trade flow,Intertrade duration,missing,-,Trade tape is not used,-,-,low,research
+237,Trade flow,Buy streaks,missing,-,Trade tape is not used,-,-,low,research
+238,Trade flow,Sell streaks,missing,-,Trade tape is not used,-,-,low,research
+239,Trade flow,Trade price dispersion,missing,-,Trade tape is not used,-,-,low,research
+240,Trade flow,Volume spikes,missing,-,Trade tape is not used,-,-,low,research
+241,Trade flow,Volume seasonality,missing,-,Trade tape is not used,-,-,low,research
+242,Trade flow,Trade-to-quote ratio,missing,-,Trade tape is not used,-,-,low,research
+243,Trade flow,Trade-through detection,missing,-,Trade tape is not used,-,-,low,research
+244,Trade flow,Flow reversal,missing,-,Trade tape is not used,-,-,low,research
+245,Trade flow,Flow persistence,missing,-,Trade tape is not used,-,-,low,research
+246,Trade flow,Price response to flow,missing,-,Trade tape is not used,-,-,low,research
+247,Trade flow,Cross-venue flow agreement,missing,-,Trade tape is not used,-,-,low,research
+248,Trade flow,Trade classification uncertainty,missing,-,Trade tape is not used,-,-,low,research
+249,Trade flow,Trade deduplication,missing,-,Trade tape is not used,-,-,low,research
+250,Trade flow,Flow feature decay,missing,-,Trade tape is not used,-,-,low,research
+251,Cross-asset intelligence,BTC ETH correlation,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+252,Cross-asset intelligence,BTC SOL correlation,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+253,Cross-asset intelligence,BTC XRP correlation,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+254,Cross-asset intelligence,Rolling correlation matrix,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+255,Cross-asset intelligence,Lead-lag estimation,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+256,Cross-asset intelligence,Lag stability,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+257,Cross-asset intelligence,Common factor extraction,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+258,Cross-asset intelligence,Residual returns,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+259,Cross-asset intelligence,Market breadth,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+260,Cross-asset intelligence,Relative strength,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+261,Cross-asset intelligence,Sector divergence,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+262,Cross-asset intelligence,Correlation breakdown,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+263,Cross-asset intelligence,Shared volatility shock,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+264,Cross-asset intelligence,Cross-asset liquidity shock,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+265,Cross-asset intelligence,Asset-specific beta,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+266,Cross-asset intelligence,Dynamic beta,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+267,Cross-asset intelligence,Factor exposure,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+268,Cross-asset intelligence,Residual volatility,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+269,Cross-asset intelligence,Coin-specific momentum,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+270,Cross-asset intelligence,Cross-market timestamp synchronization,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+271,Cross-asset intelligence,Common news shock flags,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+272,Cross-asset intelligence,Stablecoin dislocation,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+273,Cross-asset intelligence,Exchange-specific divergence,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+274,Cross-asset intelligence,Cross-asset feature ablation,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+275,Cross-asset intelligence,Correlation stress scenarios,does not apply,-,"One market, one position",-,-,none,reject
+276,Probability mathematics,Binary payoff model,verified,strategy.py fair_yes,"Chance the final average ends at or above target, no drift",Pricing.test_fair_value,-,high,retain
+277,Probability mathematics,Normal diffusion benchmark,verified,strategy.py fair_yes,"Chance the final average ends at or above target, no drift",Pricing.test_fair_value,-,high,retain
+278,Probability mathematics,Driftless benchmark,verified,strategy.py fair_yes,"Chance the final average ends at or above target, no drift",Pricing.test_fair_value,-,high,retain
+279,Probability mathematics,Student-t benchmark,missing,strategy.py fair_yes,Uses a normal distribution. Published data shows much fatter tails,-,fresh data,high,research
+280,Probability mathematics,Empirical return distribution,missing,strategy.py fair_yes,Uses a normal distribution. Published data shows much fatter tails,-,fresh data,high,research
+281,Probability mathematics,Conditional return distribution,missing,strategy.py fair_yes,Uses a normal distribution. Published data shows much fatter tails,-,fresh data,high,research
+282,Probability mathematics,First passage distinction,verified,strategy.py fair_yes,"Chance the final average ends at or above target, no drift",Pricing.test_fair_value,-,high,retain
+283,Probability mathematics,Terminal outcome distinction,verified,strategy.py fair_yes,"Chance the final average ends at or above target, no drift",Pricing.test_fair_value,-,high,retain
+284,Probability mathematics,Average-price distribution,partial,index_feed.py unsmooth; strategy.py fair_yes,"Average-price variance is modelled. The part of the final minute already fixed is not used, because the bot never buys in the last 90s",Index.test_unsmooth_recovers_prices; Pricing.test_fair_value,-,medium,research
+285,Probability mathematics,Conditional remaining average,partial,index_feed.py unsmooth; strategy.py fair_yes,"Average-price variance is modelled. The part of the final minute already fixed is not used, because the bot never buys in the last 90s",Index.test_unsmooth_recovers_prices; Pricing.test_fair_value,-,medium,research
+286,Probability mathematics,Monte Carlo sampling,does not apply,-,"The formula is closed-form, so no simulation is needed",-,-,none,reject
+287,Probability mathematics,Antithetic sampling,does not apply,-,"The formula is closed-form, so no simulation is needed",-,-,none,reject
+288,Probability mathematics,Simulation convergence,does not apply,-,"The formula is closed-form, so no simulation is needed",-,-,none,reject
+289,Probability mathematics,Analytical approximation,verified,strategy.py fair_yes,"Chance the final average ends at or above target, no drift",Pricing.test_fair_value,-,high,retain
+290,Probability mathematics,Probability clipping diagnostics,partial,strategy.py,Avoids extremes by only trading 10-90c; no separate check,-,-,low,retain
+291,Probability mathematics,Numerical stability,verified,strategy.py fair_yes,"Chance the final average ends at or above target, no drift",Pricing.test_fair_value,-,high,retain
+292,Probability mathematics,Probability uncertainty interval,missing,-,No uncertainty range on the fair price,-,-,medium,research
+293,Probability mathematics,Bayesian updating,missing,-,No Bayesian model,-,-,low,reject
+294,Probability mathematics,Prior sensitivity,missing,-,No Bayesian model,-,-,low,reject
+295,Probability mathematics,Market implied baseline,verified,backtest.py show_calibration,Model compared with Kalshi's own price on the same moments; see report,-,-,high,retain
+296,Probability mathematics,Log odds representation,partial,strategy.py blend,Shrinking to the market price is used by scalp only. A published test found it did not help hold,-,-,low,retain
+297,Probability mathematics,Probability shrinkage,partial,strategy.py blend,Shrinking to the market price is used by scalp only. A published test found it did not help hold,-,-,low,retain
+298,Probability mathematics,Tail probability accuracy,missing,strategy.py fair_yes,Uses a normal distribution. Published data shows much fatter tails,-,fresh data,high,research
+299,Probability mathematics,Tie probability,partial,strategy.py,"Tie chance is treated as zero; prices are to the cent on a $45,000 index",-,-,low,retain
+300,Probability mathematics,Probability model comparison,verified,backtest.py show_calibration,Model compared with Kalshi's own price on the same moments; see report,-,-,high,retain
+301,Supervised learning,Logistic regression,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+302,Supervised learning,Regularized logistic regression,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+303,Supervised learning,Gradient boosting,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+304,Supervised learning,Random forest,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+305,Supervised learning,LightGBM,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+306,Supervised learning,XGBoost,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+307,Supervised learning,CatBoost,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+308,Supervised learning,Generalized additive model,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+309,Supervised learning,Linear discriminant baseline,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+310,Supervised learning,Naive Bayes baseline,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+311,Supervised learning,Neural network benchmark,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+312,Supervised learning,Temporal convolution benchmark,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+313,Supervised learning,Sequence model benchmark,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+314,Supervised learning,Feature scaling,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+315,Supervised learning,Categorical encoding,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+316,Supervised learning,Missing feature handling,verified,index_feed.py parse,"Any missing second makes the reading unusable, so no trade",Index.test_parse_rejects_gaps; Paper.test_no_entry_when_inputs_missing_or_late,-,high,retain
+317,Supervised learning,Class imbalance analysis,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+318,Supervised learning,Hyperparameter search,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+319,Supervised learning,Early stopping,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+320,Supervised learning,Regularization,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+321,Supervised learning,Model serialization,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+322,Supervised learning,Inference latency,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+323,Supervised learning,Training reproducibility,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+324,Supervised learning,Model interpretability,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+325,Supervised learning,Complexity penalty,missing,-,No machine learning. The simple model should be shown to beat the market price first,-,item 300,low,reject
+326,Calibration,Reliability diagram,verified,backtest.py show_calibration,Table of predicted against actual by 10% band,-,-,high,retain
+327,Calibration,Brier score,verified,backtest.py show_calibration,Model compared with Kalshi's own price on the same moments; see report,-,-,high,retain
+328,Calibration,Log loss,verified,backtest.py show_calibration,Model compared with Kalshi's own price on the same moments; see report,-,-,high,retain
+329,Calibration,Calibration intercept,missing,-,No recalibration step,-,data after 2026-12-21,medium,research
+330,Calibration,Calibration slope,missing,-,No recalibration step,-,data after 2026-12-21,medium,research
+331,Calibration,Expected calibration error,missing,-,No recalibration step,-,data after 2026-12-21,medium,research
+332,Calibration,Adaptive binning,missing,-,No recalibration step,-,data after 2026-12-21,medium,research
+333,Calibration,Platt scaling,missing,-,No recalibration step,-,data after 2026-12-21,medium,research
+334,Calibration,Isotonic regression,missing,-,No recalibration step,-,data after 2026-12-21,medium,research
+335,Calibration,Beta calibration,missing,-,No recalibration step,-,data after 2026-12-21,medium,research
+336,Calibration,Temperature scaling,missing,-,No recalibration step,-,data after 2026-12-21,medium,research
+337,Calibration,Asset-level calibration,missing,-,No recalibration step,-,data after 2026-12-21,medium,research
+338,Calibration,Time-left calibration,verified,backtest.py show_calibration,Model compared with Kalshi's own price on the same moments; see report,-,-,high,retain
+339,Calibration,Price-band calibration,missing,-,No recalibration step,-,data after 2026-12-21,medium,research
+340,Calibration,Regime calibration,missing,-,No recalibration step,-,data after 2026-12-21,medium,research
+341,Calibration,Filled-trade calibration,partial,bot.py at_entry,Model price is saved with each trade; needs trades to analyse,Hold.test_entry_context_is_recorded,paper trades,high,implement
+342,Calibration,All-snapshot calibration,verified,backtest.py show_calibration,Model compared with Kalshi's own price on the same moments; see report,-,-,high,retain
+343,Calibration,Sample weighting,missing,-,No recalibration step,-,data after 2026-12-21,medium,research
+344,Calibration,Confidence intervals,verified,backtest.py stats,95% ranges with same-day bets grouped,-,-,high,retain
+345,Calibration,Calibration drift,missing,-,No recalibration step,-,data after 2026-12-21,medium,research
+346,Calibration,Out-of-sample calibrator fitting,missing,-,No recalibration step,-,data after 2026-12-21,medium,research
+347,Calibration,Extreme probability validation,partial,strategy.py,Avoids extremes by only trading 10-90c; no separate check,-,-,low,retain
+348,Calibration,Market baseline calibration,verified,backtest.py show_calibration,Model compared with Kalshi's own price on the same moments; see report,-,-,high,retain
+349,Calibration,Calibration sample sufficiency,verified,backtest.py stats,95% ranges with same-day bets grouped,-,-,high,retain
+350,Calibration,Calibration rollback,missing,-,No recalibration step,-,data after 2026-12-21,medium,research
+351,Regime detection,Trend regime,verified,strategy.py hold_signal,"Trend must agree over 1, 3 and 5 minutes and with the model",Hold.test_momentum_against_model_means_no_trade,-,high,retain
+352,Regime detection,Range regime,missing,-,No regime model,-,-,low,research
+353,Regime detection,High volatility regime,missing,-,No regime model,-,-,low,research
+354,Regime detection,Low volatility regime,missing,-,No regime model,-,-,low,research
+355,Regime detection,Illiquid regime,missing,-,No regime model,-,-,low,research
+356,Regime detection,Wide spread regime,verified,strategy.py hold_signal,Spread over 2c means no trade,Pricing.test_entry_sides_and_size,-,high,retain
+357,Regime detection,Jump regime,missing,-,No regime model,-,-,low,research
+358,Regime detection,Reversal regime,missing,-,No regime model,-,-,low,research
+359,Regime detection,News shock regime,missing,-,No regime model,-,-,low,research
+360,Regime detection,Cross-asset shock regime,missing,-,No regime model,-,-,low,research
+361,Regime detection,Opening regime,missing,-,No regime model,-,-,low,research
+362,Regime detection,Closing regime,missing,-,No regime model,-,-,low,research
+363,Regime detection,Weekend regime,missing,-,No regime model,-,-,low,research
+364,Regime detection,Session regime,missing,-,No regime model,-,-,low,research
+365,Regime detection,Hidden Markov benchmark,missing,-,No regime model,-,-,low,research
+366,Regime detection,Change-point detection,missing,-,No regime model,-,-,low,research
+367,Regime detection,Clustering benchmark,missing,-,No regime model,-,-,low,research
+368,Regime detection,Regime transition probability,missing,-,No regime model,-,-,low,research
+369,Regime detection,Regime persistence,missing,-,No regime model,-,-,low,research
+370,Regime detection,Regime uncertainty,missing,-,No regime model,-,-,low,research
+371,Regime detection,Regime-specific model selection,missing,-,No regime model,-,-,low,research
+372,Regime detection,Regime-specific validation,missing,-,No regime model,-,-,low,research
+373,Regime detection,Regime misclassification cost,missing,-,No regime model,-,-,low,research
+374,Regime detection,Regime feature stability,missing,-,No regime model,-,-,low,research
+375,Regime detection,Regime fallback,missing,-,No regime model,-,-,low,research
+376,Strategy research,Opening entry,verified,bot.py look_hold,Can enter any time until 90s before close,-,-,medium,retain
+377,Strategy research,Mid-window entry,verified,bot.py look_hold,Can enter any time until 90s before close,-,-,medium,retain
+378,Strategy research,Late entry,verified,bot.py look_hold,Can enter any time until 90s before close,-,-,medium,retain
+379,Strategy research,Final-minute entry,missing,-,Final-minute entries are blocked. One vendor study reports they may do better,-,locked-average maths (285),medium,research
+380,Strategy research,Momentum continuation,verified,strategy.py hold_signal,"Trend must agree over 1, 3 and 5 minutes and with the model",Hold.test_momentum_against_model_means_no_trade,-,high,retain
+381,Strategy research,Mean reversion,missing,-,Not tested here,-,fresh data,low,research
+382,Strategy research,Breakout continuation,missing,-,Not tested here,-,fresh data,low,research
+383,Strategy research,Failed breakout reversal,missing,-,Not tested here,-,fresh data,low,research
+384,Strategy research,Trend pullback,missing,-,Not tested here,-,fresh data,low,research
+385,Strategy research,Range rejection,missing,-,Not tested here,-,fresh data,low,research
+386,Strategy research,Volatility expansion,missing,-,Not tested here,-,fresh data,low,research
+387,Strategy research,Volatility compression,missing,-,Not tested here,-,fresh data,low,research
+388,Strategy research,Order flow confirmation,missing,-,Not tested here,-,fresh data,low,research
+389,Strategy research,Book imbalance signal,missing,-,Not tested here,-,fresh data,low,research
+390,Strategy research,Cross-asset lead signal,missing,-,Not tested here,-,fresh data,low,research
+391,Strategy research,Reference divergence signal,missing,-,No independent index to compare against. The index feed is itself the settlement source,-,second source,low,research
+392,Strategy research,Market probability correction,missing,-,Not tested here,-,fresh data,low,research
+393,Strategy research,Passive liquidity provision,partial,strategy.py entry_order,Exists as the scalp option. Published test: resting bids lost 1.82c a contract before fees,Paper tests,-,low,retain
+394,Strategy research,Spread capture feasibility,partial,strategy.py entry_order,Exists as the scalp option. Published test: resting bids lost 1.82c a contract before fees,Paper tests,-,low,retain
+395,Strategy research,Price dislocation research,verified,strategy.py hold_signal,This is the hold strategy: buy when the price is 2c or more below fair,Hold tests,-,high,retain
+396,Strategy research,Time-decay mispricing research,missing,-,Not tested here,-,fresh data,low,research
+397,Strategy research,Conditional averaging signal,missing,-,Not tested here,-,fresh data,low,research
+398,Strategy research,No-trade baseline,verified,bot.py,No trade is the default outcome,-,-,medium,retain
+399,Strategy research,Random-entry benchmark,verified,backtest.py run,Seeded coin flip on the same markets,Backtest.test_fair_market_has_no_edge,-,high,retain
+400,Strategy research,Strategy redundancy analysis,partial,backtest.py run,Compared with and without the momentum filter only,-,-,medium,retain
+401,Entry decisions,Executable YES cost,verified,kalshi.py book; strategy.py,"YES ask is 1 minus best NO bid, per official docs",Http.test_signature_book_and_errors; Hold.test_buys_no_on_a_downtrend,-,high,retain
+402,Entry decisions,Executable NO cost,verified,kalshi.py book; strategy.py,"YES ask is 1 minus best NO bid, per official docs",Http.test_signature_book_and_errors; Hold.test_buys_no_on_a_downtrend,-,high,retain
+403,Entry decisions,Net expected value,verified,strategy.py hold_signal,"Needs 2c after fees, and still positive at the worst price it would pay",Hold tests,-,high,retain
+404,Entry decisions,Uncertainty haircut,missing,-,No uncertainty range on the fair price,-,-,medium,research
+405,Entry decisions,Minimum edge threshold,verified,strategy.py hold_signal,"Needs 2c after fees, and still positive at the worst price it would pay",Hold tests,-,high,retain
+406,Entry decisions,Spread threshold,verified,strategy.py hold_signal,Spread over 2c means no trade,Pricing.test_entry_sides_and_size,-,high,retain
+407,Entry decisions,Depth threshold,missing,-,Size at the ask is not checked; an order for 5 fills what it can,-,-,medium,implement
+408,Entry decisions,Signal age threshold,verified,bot.py look_hold,Signal must hold 4s and restarts after any gap over 3s,Hold.test_gap_between_looks_restarts_confirmation; test_flicker_resets_confirmation,-,high,retain
+409,Entry decisions,Time remaining threshold,verified,strategy.py; Config,No buying in the last 90s or outside 10-90c,Paper.test_no_entry_when_inputs_missing_or_late,-,high,retain
+410,Entry decisions,Price band evaluation,verified,strategy.py; Config,No buying in the last 90s or outside 10-90c,Paper.test_no_entry_when_inputs_missing_or_late,-,high,retain
+411,Entry decisions,Fee estimate,verified,strategy.py Fees,Kalshi's documented rounding ($0.0001 for direct accounts). The live bot uses the fee Kalshi reports,Pricing.test_fees,-,high,retain
+412,Entry decisions,Slippage estimate,verified,strategy.py hold_signal,"Needs 2c after fees, and still positive at the worst price it would pay",Hold tests,-,high,retain
+413,Entry decisions,Fill probability estimate,missing,-,No fill model; the backtest assumes the shown price fills,-,live fills,medium,research
+414,Entry decisions,Opportunity cost,does not apply,-,"Only one market is traded, so there is nothing to rank",-,-,none,reject
+415,Entry decisions,Alternative market ranking,does not apply,-,"Only one market is traded, so there is nothing to rank",-,-,none,reject
+416,Entry decisions,Signal conflict resolution,verified,strategy.py hold_signal,"Trend must agree over 1, 3 and 5 minutes and with the model",Hold.test_momentum_against_model_means_no_trade,-,high,retain
+417,Entry decisions,Entry reason code,verified,bot.py Journal,Entry context saved per trade; last refusal reason saved every second,Hold.test_entry_context_is_recorded,-,medium,retain
+418,Entry decisions,Entry rejection reason,verified,bot.py Journal,Entry context saved per trade; last refusal reason saved every second,Hold.test_entry_context_is_recorded,-,medium,retain
+419,Entry decisions,Fresh quote verification,verified,bot.py look_hold,Signal must hold 4s and restarts after any gap over 3s,Hold.test_gap_between_looks_restarts_confirmation; test_flicker_resets_confirmation,-,high,retain
+420,Entry decisions,Reference freshness check,verified,index_feed.py get,Readings older than 6 seconds are ignored. Live lag measured at about 1.5s,Paper.test_no_entry_when_inputs_missing_or_late,-,high,retain
+421,Entry decisions,Position overlap check,verified,bot.py look_hold,"One trade per window, never added to",Hold.test_waits_for_confirmation_then_buys_and_settles,-,high,retain
+422,Entry decisions,Pending order check,verified,bot.py look_hold,"One trade per window, never added to",Hold.test_waits_for_confirmation_then_buys_and_settles,-,high,retain
+423,Entry decisions,Available cash check,partial,bot.py main,Kalshi rejects orders without cash. The bot only checks at start,-,API key,medium,implement
+424,Entry decisions,Risk approval,verified,"bot.py halted, look_hold","$10 daily limit counts the full stake, and survives a restart",Hold.test_stake_must_fit_daily_limit; Paper.test_daily_loss_limit_survives_restart,-,high,retain
+425,Entry decisions,Decision reproducibility,verified,backtest.py run,Reads only data up to each decision; seeded; full hour of warm-up required,Backtest tests,-,high,retain
+426,Exit decisions,Hold value estimate,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+427,Exit decisions,Immediate liquidation value,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+428,Exit decisions,Net exit proceeds,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+429,Exit decisions,Updated probability,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+430,Exit decisions,Exit spread cost,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+431,Exit decisions,Exit depth check,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+432,Exit decisions,Profit-taking benchmark,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+433,Exit decisions,Fixed stop benchmark,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+434,Exit decisions,Probability stop benchmark,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+435,Exit decisions,Time-based exit benchmark,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+436,Exit decisions,Trailing exit benchmark,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+437,Exit decisions,Signal invalidation exit,verified,strategy.py hold_signal,"Trend must agree over 1, 3 and 5 minutes and with the model",Hold.test_momentum_against_model_means_no_trade,-,high,retain
+438,Exit decisions,Partial exit evaluation,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+439,Exit decisions,Settlement hold benchmark,verified,backtest.py,Hold to settlement is what the backtest measures,-,-,high,retain
+440,Exit decisions,Exit fill probability,missing,-,No fill model; the backtest assumes the shown price fills,-,live fills,medium,research
+441,Exit decisions,Exit latency,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+442,Exit decisions,Exit opportunity cost,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+443,Exit decisions,Exit order timeout,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+444,Exit decisions,Exit repricing,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+445,Exit decisions,Exit reason code,"built, offline tests only",bot.py reduce,Reason saved with every closed trade,Paper.test_stop_costs_slippage_and_fee,-,medium,retain
+446,Exit decisions,Counterfactual hold result,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+447,Exit decisions,Counterfactual exit result,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+448,Exit decisions,Exit policy segmentation,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+449,Exit decisions,Exit policy uncertainty,partial,strategy.py exit_reason,Hold never sells early. Exits exist only in scalp and were not compared by backtest,Paper tests,backtest support for exits,medium,research
+450,Exit decisions,Exit reconciliation,"built, offline tests only",bot.py reduce,Reason saved with every closed trade,Paper.test_stop_costs_slippage_and_fee,-,medium,retain
+451,Execution algorithms,Limit order submission,"built, offline tests only",broker.py LiveBroker,Built to the official V2 order schema; mocks only,Live tests,API key,high,retain
+452,Execution algorithms,Marketable limit submission,"built, offline tests only",broker.py LiveBroker,Built to the official V2 order schema; mocks only,Live tests,API key,high,retain
+453,Execution algorithms,Post-only handling,"built, offline tests only",broker.py LiveBroker,Built to the official V2 order schema; mocks only,Live tests,API key,high,retain
+454,Execution algorithms,Time-in-force validation,"built, offline tests only",broker.py LiveBroker,Built to the official V2 order schema; mocks only,Live tests,API key,high,retain
+455,Execution algorithms,Order expiry,"built, offline tests only",broker.py LiveBroker,Built to the official V2 order schema; mocks only,Live tests,API key,high,retain
+456,Execution algorithms,Cancel request,"built, offline tests only",broker.py LiveBroker,Built to the official V2 order schema; mocks only,Live tests,API key,high,retain
+457,Execution algorithms,Cancel confirmation,"built, offline tests only",broker.py LiveBroker,Built to the official V2 order schema; mocks only,Live tests,API key,high,retain
+458,Execution algorithms,Replace request,does not apply,-,"Orders are cancelled, never replaced",-,-,none,reject
+459,Execution algorithms,Replace confirmation,does not apply,-,"Orders are cancelled, never replaced",-,-,none,reject
+460,Execution algorithms,Partial fill processing,"built, offline tests only",bot.py,Handles part fills. A STOP file blocks new trades,Live.test_partial_fill_cancels_rest_then_sells_exactly_that; Hold.test_stop_file_blocks_entries,-,high,retain
+461,Execution algorithms,Remaining quantity calculation,"built, offline tests only",bot.py,Handles part fills. A STOP file blocks new trades,Live.test_partial_fill_cancels_rest_then_sells_exactly_that; Hold.test_stop_file_blocks_entries,-,high,retain
+462,Execution algorithms,Order price rounding,verified,strategy.py snap,Uses price_ranges from the live market (0.1c steps outside 10-90c),Pricing.test_snap_uses_fine_ticks_near_the_edges,-,high,retain
+463,Execution algorithms,Order size rounding,verified,strategy.py snap,Uses price_ranges from the live market (0.1c steps outside 10-90c),Pricing.test_snap_uses_fine_ticks_near_the_edges,-,high,retain
+464,Execution algorithms,Client order identifier,"built, offline tests only",broker.py _body,Unique client order ID on every order,Live tests,-,high,retain
+465,Execution algorithms,Idempotency key handling,"built, offline tests only",broker.py _body,Unique client order ID on every order,Live tests,-,high,retain
+466,Execution algorithms,Duplicate submission prevention,verified,bot.py look_hold,"One trade per window, never added to",Hold.test_waits_for_confirmation_then_buys_and_settles,-,high,retain
+467,Execution algorithms,Queue position estimate,missing,-,No fill model; the backtest assumes the shown price fills,-,live fills,medium,research
+468,Execution algorithms,Fill hazard model,missing,-,No fill model; the backtest assumes the shown price fills,-,live fills,medium,research
+469,Execution algorithms,Maker versus taker comparison,partial,strategy.py entry_order,Exists as the scalp option. Published test: resting bids lost 1.82c a contract before fees,Paper tests,-,low,retain
+470,Execution algorithms,Repricing cadence,does not apply,-,"Orders are cancelled, never replaced",-,-,none,reject
+471,Execution algorithms,Maximum chase distance,verified,Config.hold_entry_slip,Pays at most 1c above the ask it saw,Hold.test_waits_for_confirmation_then_buys_and_settles,-,high,retain
+472,Execution algorithms,Order priority,partial,bot.py,Simple states; IOC orders finish at once,Hold and Live tests,-,medium,retain
+473,Execution algorithms,Stale order cancellation,verified,bot.py look_hold,Signal must hold 4s and restarts after any gap over 3s,Hold.test_gap_between_looks_restarts_confirmation; test_flicker_resets_confirmation,-,high,retain
+474,Execution algorithms,Execution deadline,partial,bot.py,Simple states; IOC orders finish at once,Hold and Live tests,-,medium,retain
+475,Execution algorithms,Execution state machine,partial,bot.py,Simple states; IOC orders finish at once,Hold and Live tests,-,medium,retain
+476,Execution measurement,Decision-to-send latency,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+477,Execution measurement,Send-to-ack latency,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+478,Execution measurement,Ack-to-fill latency,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+479,Execution measurement,Cancel latency,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+480,Execution measurement,Replace latency,does not apply,-,"Orders are cancelled, never replaced",-,-,none,reject
+481,Execution measurement,Implementation shortfall,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+482,Execution measurement,Effective spread,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+483,Execution measurement,Realized spread,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+484,Execution measurement,Adverse selection after fill,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+485,Execution measurement,Fill ratio,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+486,Execution measurement,Partial fill ratio,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+487,Execution measurement,Cancellation ratio,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+488,Execution measurement,Rejection ratio,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+489,Execution measurement,Missed opportunity rate,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+490,Execution measurement,Queue wait distribution,missing,-,No fill model; the backtest assumes the shown price fills,-,live fills,medium,research
+491,Execution measurement,Slippage distribution,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+492,Execution measurement,Price improvement,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+493,Execution measurement,Maker fill share,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+494,Execution measurement,Taker fill share,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+495,Execution measurement,Fee per fill,verified,strategy.py Fees,Kalshi's documented rounding ($0.0001 for direct accounts). The live bot uses the fee Kalshi reports,Pricing.test_fees,-,high,retain
+496,Execution measurement,Execution cost by asset,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+497,Execution measurement,Execution cost by time left,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+498,Execution measurement,Execution cost by size,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+499,Execution measurement,Execution benchmark comparison,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+500,Execution measurement,Execution anomaly alerts,missing,-,No live fills to measure yet,-,live or demo trades,high,implement
+501,Risk sizing,Fixed quantity baseline,verified,Config.max_contracts,Fixed size of 5,-,-,high,retain
+502,Risk sizing,Fixed dollar baseline,verified,Config.max_trade_cost,$5 cap,Pricing.test_entry_sides_and_size,-,high,retain
+503,Risk sizing,Fixed fraction baseline,missing,-,Scaling up is pointless until an edge is shown,-,proven edge,low,reject
+504,Risk sizing,Fractional Kelly benchmark,missing,-,Scaling up is pointless until an edge is shown,-,proven edge,low,reject
+505,Risk sizing,Probability uncertainty adjustment,missing,-,Scaling up is pointless until an edge is shown,-,proven edge,low,reject
+506,Risk sizing,Liquidity-adjusted sizing,missing,-,Scaling up is pointless until an edge is shown,-,proven edge,low,reject
+507,Risk sizing,Volatility-adjusted sizing,missing,-,Scaling up is pointless until an edge is shown,-,proven edge,low,reject
+508,Risk sizing,Correlation-adjusted sizing,missing,-,Scaling up is pointless until an edge is shown,-,proven edge,low,reject
+509,Risk sizing,Maximum contract exposure,verified,strategy.py; Config.max_contracts,Capped at 5 contracts,Pricing.test_entry_sides_and_size,-,high,retain
+510,Risk sizing,Maximum asset exposure,verified,bot.py,One position at a time; most it can lose is its cost,Hold.test_stake_must_fit_daily_limit,-,high,retain
+511,Risk sizing,Maximum portfolio exposure,verified,bot.py,One position at a time; most it can lose is its cost,Hold.test_stake_must_fit_daily_limit,-,high,retain
+512,Risk sizing,Pending order reservations,does not apply,-,One order at a time from one process,-,-,none,reject
+513,Risk sizing,Available cash sizing,partial,bot.py main,Kalshi rejects orders without cash. The bot only checks at start,-,API key,medium,implement
+514,Risk sizing,Minimum quantity handling,verified,strategy.py hold_signal,$1 contracts; whole contracts only; size below 1 means no trade,Pricing.test_entry_sides_and_size,-,medium,retain
+515,Risk sizing,Maximum quantity handling,verified,strategy.py; Config.max_contracts,Capped at 5 contracts,Pricing.test_entry_sides_and_size,-,high,retain
+516,Risk sizing,Loss streak review,verified,bot.py halted,Stops for the day after 6 losses in a row,-,-,medium,retain
+517,Risk sizing,Drawdown sizing reduction,missing,-,Scaling up is pointless until an edge is shown,-,proven edge,low,reject
+518,Risk sizing,Risk budget allocation,verified,bot.py look_hold,"One trade per window, never added to",Hold.test_waits_for_confirmation_then_buys_and_settles,-,high,retain
+519,Risk sizing,Concentration measurement,verified,bot.py,One position at a time; most it can lose is its cost,Hold.test_stake_must_fit_daily_limit,-,high,retain
+520,Risk sizing,Stress loss estimate,verified,bot.py,One position at a time; most it can lose is its cost,Hold.test_stake_must_fit_daily_limit,-,high,retain
+521,Risk sizing,Worst-case payout loss,verified,bot.py,One position at a time; most it can lose is its cost,Hold.test_stake_must_fit_daily_limit,-,high,retain
+522,Risk sizing,Position addition limits,verified,bot.py look_hold,"One trade per window, never added to",Hold.test_waits_for_confirmation_then_buys_and_settles,-,high,retain
+523,Risk sizing,Sizing rounding tests,verified,strategy.py,-,Pricing.test_entry_sides_and_size,-,medium,retain
+524,Risk sizing,Sizing sensitivity,missing,-,Scaling up is pointless until an edge is shown,-,proven edge,low,reject
+525,Risk sizing,Sizing decision audit,partial,bot.py,"Trade size is saved, but not which limit set it",-,-,low,retain
+526,Portfolio controls,Daily loss limit,verified,"bot.py halted, look_hold","$10 daily limit counts the full stake, and survives a restart",Hold.test_stake_must_fit_daily_limit; Paper.test_daily_loss_limit_survives_restart,-,high,retain
+527,Portfolio controls,Weekly loss limit,missing,-,No weekly or total-loss limit. A losing bot could lose $10 every day,-,your choice of limit,high,implement
+528,Portfolio controls,Maximum drawdown limit,missing,-,No weekly or total-loss limit. A losing bot could lose $10 every day,-,your choice of limit,high,implement
+529,Portfolio controls,Peak equity definition,does not apply,-,One order at a time from one process,-,-,none,reject
+530,Portfolio controls,Cash flow adjusted equity,does not apply,-,One order at a time from one process,-,-,none,reject
+531,Portfolio controls,Manual trade exposure,"built, offline tests only",bot.py start_window,A position the bot did not open is left alone and the window skipped,Live.test_existing_position_is_left_alone,-,high,retain
+532,Portfolio controls,Automated trade exposure,verified,bot.py,One position at a time; most it can lose is its cost,Hold.test_stake_must_fit_daily_limit,-,high,retain
+533,Portfolio controls,Open position inventory,verified,bot.py,One position at a time; most it can lose is its cost,Hold.test_stake_must_fit_daily_limit,-,high,retain
+534,Portfolio controls,Pending exposure inventory,does not apply,-,One order at a time from one process,-,-,none,reject
+535,Portfolio controls,Shared market exposure,does not apply,-,"One market, one position",-,-,none,reject
+536,Portfolio controls,Correlated position clusters,does not apply,-,"One market, one position",-,-,none,reject
+537,Portfolio controls,Simultaneous settlement exposure,does not apply,-,"One market, one position",-,-,none,reject
+538,Portfolio controls,Gross exposure,verified,bot.py,One position at a time; most it can lose is its cost,Hold.test_stake_must_fit_daily_limit,-,high,retain
+539,Portfolio controls,Net directional exposure,verified,bot.py,One position at a time; most it can lose is its cost,Hold.test_stake_must_fit_daily_limit,-,high,retain
+540,Portfolio controls,Capital reservation atomicity,does not apply,-,One order at a time from one process,-,-,none,reject
+541,Portfolio controls,Emergency pause,"built, offline tests only",bot.py,Handles part fills. A STOP file blocks new trades,Live.test_partial_fill_cancels_rest_then_sells_exactly_that; Hold.test_stop_file_blocks_entries,-,high,retain
+542,Portfolio controls,Manual kill switch,verified,bot.py halted; shutdown,STOP file pauses; Ctrl-C stops,Hold.test_stop_file_blocks_entries; Live.test_shutdown_sells,-,high,retain
+543,Portfolio controls,Restart approval policy,missing,-,It resumes by itself the next day after a limit,-,your choice,medium,implement
+544,Portfolio controls,Limit breach logging,missing,-,No weekly or total-loss limit. A losing bot could lose $10 every day,-,your choice of limit,high,implement
+545,Portfolio controls,Risk configuration validation,verified,strategy.py Config,Bad or unknown settings stop the bot at start,Pricing.test_bad_config,-,high,retain
+546,Portfolio controls,Risk limit persistence,verified,"bot.py halted, look_hold","$10 daily limit counts the full stake, and survives a restart",Hold.test_stake_must_fit_daily_limit; Paper.test_daily_loss_limit_survives_restart,-,high,retain
+547,Portfolio controls,Risk check on replace,does not apply,-,"Orders are cancelled, never replaced",-,-,none,reject
+548,Portfolio controls,Risk check on add-on,verified,bot.py look_hold,"One trade per window, never added to",Hold.test_waits_for_confirmation_then_buys_and_settles,-,high,retain
+549,Portfolio controls,Risk check on reconnect,"built, offline tests only",bot.py resync,State is rebuilt before any new order,Hold.test_lost_reply_never_double_buys,-,high,retain
+550,Portfolio controls,Independent risk enforcement,missing,-,Limits live inside the bot. Kalshi order groups or a small account balance would be independent,-,-,medium,implement
+551,Accounting,Available cash,partial,bot.py main,"Cash is read once at start, for the right exchange shard",-,API key,medium,implement
+552,Accounting,Reserved cash,partial,bot.py main,Kalshi rejects orders without cash. The bot only checks at start,-,API key,medium,implement
+553,Accounting,Position cost basis,"built, offline tests only",bot.py Position,-,Live.test_stop_after_partial_target_never_oversells; Hold tests,-,high,retain
+554,Accounting,Average entry price,"built, offline tests only",bot.py Position,-,Live.test_stop_after_partial_target_never_oversells; Hold tests,-,high,retain
+555,Accounting,Realized PnL,"built, offline tests only",bot.py Position,-,Live.test_stop_after_partial_target_never_oversells; Hold tests,-,high,retain
+556,Accounting,Unrealized PnL,missing,-,Open profit is not shown,-,-,low,implement
+557,Accounting,Settlement PnL,"built, offline tests only",bot.py reduce,Paper and mock settlement only. Real cash credit never checked,Hold.test_waits_for_confirmation_then_buys_and_settles,Kalshi API key,high,implement
+558,Accounting,Maker fees,verified,strategy.py Fees,Kalshi's documented rounding ($0.0001 for direct accounts). The live bot uses the fee Kalshi reports,Pricing.test_fees,-,high,retain
+559,Accounting,Taker fees,verified,strategy.py Fees,Kalshi's documented rounding ($0.0001 for direct accounts). The live bot uses the fee Kalshi reports,Pricing.test_fees,-,high,retain
+560,Accounting,Fee rounding,verified,strategy.py Fees,Kalshi's documented rounding ($0.0001 for direct accounts). The live bot uses the fee Kalshi reports,Pricing.test_fees,-,high,retain
+561,Accounting,Deposits,missing,-,"Only closed trades are recorded, with no comparison to the Kalshi balance",-,API key,high,implement
+562,Accounting,Withdrawals,missing,-,"Only closed trades are recorded, with no comparison to the Kalshi balance",-,API key,high,implement
+563,Accounting,Manual fills,"built, offline tests only",bot.py start_window,A position the bot did not open is left alone and the window skipped,Live.test_existing_position_is_left_alone,-,high,retain
+564,Accounting,Automated fills,"built, offline tests only",broker.py recover,Position is re-read from Kalshi after any unclear reply,Hold.test_lost_reply_never_double_buys,API key,high,retain
+565,Accounting,Partial sale cost basis,"built, offline tests only",bot.py Position,-,Live.test_stop_after_partial_target_never_oversells; Hold tests,-,high,retain
+566,Accounting,Settlement credits,"built, offline tests only",bot.py reduce,Paper and mock settlement only. Real cash credit never checked,Hold.test_waits_for_confirmation_then_buys_and_settles,Kalshi API key,high,implement
+567,Accounting,Balance snapshots,missing,-,"Only closed trades are recorded, with no comparison to the Kalshi balance",-,API key,high,implement
+568,Accounting,Equity curve,missing,-,"Only closed trades are recorded, with no comparison to the Kalshi balance",-,API key,high,implement
+569,Accounting,Cash ledger,missing,-,"Only closed trades are recorded, with no comparison to the Kalshi balance",-,API key,high,implement
+570,Accounting,Position ledger,missing,-,"Only closed trades are recorded, with no comparison to the Kalshi balance",-,API key,high,implement
+571,Accounting,Order ledger,missing,-,"Only closed trades are recorded, with no comparison to the Kalshi balance",-,API key,high,implement
+572,Accounting,Fill ledger,missing,-,"Only closed trades are recorded, with no comparison to the Kalshi balance",-,API key,high,implement
+573,Accounting,Exchange reconciliation,"built, offline tests only",broker.py recover,Position is re-read from Kalshi after any unclear reply,Hold.test_lost_reply_never_double_buys,API key,high,retain
+574,Accounting,Discrepancy alerts,missing,-,"Only closed trades are recorded, with no comparison to the Kalshi balance",-,API key,high,implement
+575,Accounting,Accounting invariant tests,partial,test_scalper.py,Profit checked by hand-worked cases,Hold and Paper tests,-,medium,implement
+576,Backtesting,Chronological event replay,verified,backtest.py run,Reads only data up to each decision; seeded; full hour of warm-up required,Backtest tests,-,high,retain
+577,Backtesting,Historical contract discovery,verified,"backtest.py load_windows, load_index",Every settled window from Kalshi's own records; live fee settings,settlement check,-,high,retain
+578,Backtesting,Historical rules,partial,backtest.py,Assumes past windows had today's rules; the settlement check supports this,settlement check,-,medium,retain
+579,Backtesting,Historical fees,verified,"backtest.py load_windows, load_index",Every settled window from Kalshi's own records; live fee settings,settlement check,-,high,retain
+580,Backtesting,Historical order books,missing,-,"Kalshi publishes 1-minute quotes, not old order books. The report shows the cost of paying 1c more",-,recorded books,medium,research
+581,Backtesting,Historical reference prices,verified,"backtest.py load_windows, load_index",Every settled window from Kalshi's own records; live fee settings,settlement check,-,high,retain
+582,Backtesting,Decision-time feature availability,verified,backtest.py run,Reads only data up to each decision; seeded; full hour of warm-up required,Backtest tests,-,high,retain
+583,Backtesting,Latency simulation,partial,backtest.py run,Index is 2s behind the quote. The 4s confirmation is not simulated,-,second-by-second quotes,high,implement
+584,Backtesting,Queue simulation,missing,-,"Kalshi publishes 1-minute quotes, not old order books. The report shows the cost of paying 1c more",-,recorded books,medium,research
+585,Backtesting,Partial fills,missing,-,"Kalshi publishes 1-minute quotes, not old order books. The report shows the cost of paying 1c more",-,recorded books,medium,research
+586,Backtesting,Missed fills,missing,-,"Kalshi publishes 1-minute quotes, not old order books. The report shows the cost of paying 1c more",-,recorded books,medium,research
+587,Backtesting,Spread crossing,verified,backtest.py bet,Always pays the ask,-,-,high,retain
+588,Backtesting,Order cancellation delay,missing,-,"Kalshi publishes 1-minute quotes, not old order books. The report shows the cost of paying 1c more",-,recorded books,medium,research
+589,Backtesting,Order replacement delay,does not apply,-,"Orders are cancelled, never replaced",-,-,none,reject
+590,Backtesting,Capital constraints,does not apply,-,One small position at a time,-,-,none,reject
+591,Backtesting,Concurrent markets,does not apply,-,One small position at a time,-,-,none,reject
+592,Backtesting,Correlation exposure,does not apply,-,"One market, one position",-,-,none,reject
+593,Backtesting,Settlement replication,verified,backtest.py check_settlement,"See ""Settlement check"" in the report: index feed compared with Kalshi's targets, settlements and results",backtest.py output,live_data endpoint,high,retain
+594,Backtesting,No lookahead,verified,backtest.py run,Reads only data up to each decision; seeded; full hour of warm-up required,Backtest tests,-,high,retain
+595,Backtesting,No survivorship bias,verified,"backtest.py load_windows, load_index",Every settled window from Kalshi's own records; live fee settings,settlement check,-,high,retain
+596,Backtesting,No future normalization,verified,backtest.py run,Reads only data up to each decision; seeded; full hour of warm-up required,Backtest tests,-,high,retain
+597,Backtesting,Warmup period,verified,backtest.py run,Reads only data up to each decision; seeded; full hour of warm-up required,Backtest tests,-,high,retain
+598,Backtesting,Deterministic seed,verified,backtest.py run,Reads only data up to each decision; seeded; full hour of warm-up required,Backtest tests,-,high,retain
+599,Backtesting,Baseline comparison,verified,backtest.py run,Seeded coin flip on the same markets,Backtest.test_fair_market_has_no_edge,-,high,retain
+600,Backtesting,Reproducible report,verified,backtest.py,One command; data is cached,-,-,high,retain
+601,Validation design,Train validation test split,verified,backtest.py --split,Test period fixed as 2026-11-23 onward before any result was seen. Strategy settings were published on or before 2026-11-22,-,-,high,retain
+602,Validation design,Walk-forward folds,missing,-,"Nothing was tuned here, so these do not matter yet. They will if settings are changed",-,-,medium,implement
+603,Validation design,Purged cross-validation,missing,-,"Nothing was tuned here, so these do not matter yet. They will if settings are changed",-,-,medium,implement
+604,Validation design,Embargo periods,missing,-,"Nothing was tuned here, so these do not matter yet. They will if settings are changed",-,-,medium,implement
+605,Validation design,Grouped market windows,verified,backtest.py stats,At most one bet per window; same-day bets grouped,-,-,high,retain
+606,Validation design,Grouped correlated assets,does not apply,-,One asset,-,-,none,reject
+607,Validation design,Holdout date range,verified,backtest.py --split,Test period fixed as 2026-11-23 onward before any result was seen. Strategy settings were published on or before 2026-11-22,-,-,high,retain
+608,Validation design,Untouched final test,verified,backtest.py --split,Test period fixed as 2026-11-23 onward before any result was seen. Strategy settings were published on or before 2026-11-22,-,-,high,retain
+609,Validation design,Nested tuning,missing,-,"Nothing was tuned here, so these do not matter yet. They will if settings are changed",-,-,medium,implement
+610,Validation design,Multiple testing correction,missing,-,"Nothing was tuned here, so these do not matter yet. They will if settings are changed",-,-,medium,implement
+611,Validation design,Bootstrap by window,verified,backtest.py stats,95% ranges with same-day bets grouped,-,-,high,retain
+612,Validation design,Block bootstrap,verified,backtest.py stats,At most one bet per window; same-day bets grouped,-,-,high,retain
+613,Validation design,Confidence intervals,verified,backtest.py stats,95% ranges with same-day bets grouped,-,-,high,retain
+614,Validation design,Minimum sample size,partial,backtest.py; bot.py report,Range and count always shown. Paper run is the replication and has just started,-,time,high,retain
+615,Validation design,Power analysis,missing,-,"Nothing was tuned here, so these do not matter yet. They will if settings are changed",-,-,medium,implement
+616,Validation design,Effect size,partial,backtest.py; bot.py report,Range and count always shown. Paper run is the replication and has just started,-,time,high,retain
+617,Validation design,Parameter sensitivity,missing,-,"Nothing was tuned here, so these do not matter yet. They will if settings are changed",-,-,medium,implement
+618,Validation design,Stress period holdout,missing,-,"Nothing was tuned here, so these do not matter yet. They will if settings are changed",-,-,medium,implement
+619,Validation design,Weekend holdout,missing,-,"Nothing was tuned here, so these do not matter yet. They will if settings are changed",-,-,medium,implement
+620,Validation design,Asset holdout,missing,-,"Nothing was tuned here, so these do not matter yet. They will if settings are changed",-,-,medium,implement
+621,Validation design,Regime holdout,missing,-,"Nothing was tuned here, so these do not matter yet. They will if settings are changed",-,-,medium,implement
+622,Validation design,Feature ablation,partial,backtest.py run,Compared with and without the momentum filter only,-,-,medium,retain
+623,Validation design,Strategy ablation,partial,backtest.py run,Compared with and without the momentum filter only,-,-,medium,retain
+624,Validation design,Benchmark significance,missing,-,"Nothing was tuned here, so these do not matter yet. They will if settings are changed",-,-,medium,implement
+625,Validation design,Replication on new data,partial,backtest.py; bot.py report,Range and count always shown. Paper run is the replication and has just started,-,time,high,retain
+626,Performance metrics,Net profit,verified,bot.py report,Printed by the report command,-,-,high,retain
+627,Performance metrics,Gross profit,missing,-,Not in the report,-,trades,medium,implement
+628,Performance metrics,Gross loss,missing,-,Not in the report,-,trades,medium,implement
+629,Performance metrics,Profit factor,missing,-,Not in the report,-,trades,medium,implement
+630,Performance metrics,Return on capital,missing,-,Not in the report,-,trades,medium,implement
+631,Performance metrics,Return per contract,verified,bot.py report,Printed by the report command,-,-,high,retain
+632,Performance metrics,Expected value realized,missing,-,Not in the report,-,trades,medium,implement
+633,Performance metrics,Win rate,verified,bot.py report,Printed by the report command,-,-,high,retain
+634,Performance metrics,Average win,verified,bot.py report,Printed by the report command,-,-,high,retain
+635,Performance metrics,Average loss,verified,bot.py report,Printed by the report command,-,-,high,retain
+636,Performance metrics,Maximum drawdown,missing,-,Not in the report,-,trades,medium,implement
+637,Performance metrics,Drawdown duration,missing,-,Not in the report,-,trades,medium,implement
+638,Performance metrics,Recovery time,missing,-,Not in the report,-,trades,medium,implement
+639,Performance metrics,Sharpe limitations,missing,-,Not in the report,-,trades,medium,implement
+640,Performance metrics,Sortino limitations,missing,-,Not in the report,-,trades,medium,implement
+641,Performance metrics,Tail loss,missing,-,Not in the report,-,trades,medium,implement
+642,Performance metrics,Worst window,missing,-,Not in the report,-,trades,medium,implement
+643,Performance metrics,Best window,missing,-,Not in the report,-,trades,medium,implement
+644,Performance metrics,Median window PnL,missing,-,Not in the report,-,trades,medium,implement
+645,Performance metrics,Profit concentration,missing,-,Not in the report,-,trades,medium,implement
+646,Performance metrics,Turnover,missing,-,Not in the report,-,trades,medium,implement
+647,Performance metrics,Capital utilization,missing,-,Not in the report,-,trades,medium,implement
+648,Performance metrics,Fee drag,missing,-,Not in the report,-,trades,medium,implement
+649,Performance metrics,Slippage drag,missing,-,Not in the report,-,trades,medium,implement
+650,Performance metrics,Risk-adjusted benchmark comparison,verified,backtest.py show_calibration,Model compared with Kalshi's own price on the same moments; see report,-,-,high,retain
+651,Attribution,Prediction contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+652,Attribution,Execution contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+653,Attribution,Fee contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+654,Attribution,Spread contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+655,Attribution,Sizing contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+656,Attribution,Asset contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+657,Attribution,Strategy contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+658,Attribution,Time-left contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+659,Attribution,Price-band contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+660,Attribution,Regime contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+661,Attribution,Direction contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+662,Attribution,Liquidity contribution,missing,-,Size at the ask is not checked; an order for 5 fills what it can,-,-,medium,implement
+663,Attribution,Volatility contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+664,Attribution,Model version contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+665,Attribution,Entry policy contribution,partial,backtest.py run,Compared with and without the momentum filter only,-,-,medium,retain
+666,Attribution,Exit policy contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+667,Attribution,Manual trade separation,partial,bot.py main,"Cash is read once at start, for the right exchange shard",-,API key,medium,implement
+668,Attribution,Correlated window contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+669,Attribution,Outlier trade contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+670,Attribution,Lucky streak analysis,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+671,Attribution,Counterfactual baseline,verified,backtest.py run,Seeded coin flip on the same markets,Backtest.test_fair_market_has_no_edge,-,high,retain
+672,Attribution,Opportunity missed analysis,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+673,Attribution,Forecast error attribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+674,Attribution,Loss clustering,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+675,Attribution,Attribution reconciliation,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+676,Learning pipeline,Outcome labeling,verified,backtest.py load_windows,Labels are Kalshi's own results,settlement check,-,medium,retain
+677,Learning pipeline,Delayed label handling,verified,backtest.py load_windows,Labels are Kalshi's own results,settlement check,-,medium,retain
+678,Learning pipeline,Training snapshot creation,does not apply,-,No trained model,-,-,none,reject
+679,Learning pipeline,Dataset versioning,missing,-,"No dataset, feature or label versions",-,-,low,implement
+680,Learning pipeline,Feature versioning,missing,-,"No dataset, feature or label versions",-,-,low,implement
+681,Learning pipeline,Label versioning,missing,-,"No dataset, feature or label versions",-,-,low,implement
+682,Learning pipeline,Scheduled retraining,does not apply,-,No trained model,-,-,none,reject
+683,Learning pipeline,Drift-triggered candidate training,does not apply,-,No trained model,-,-,none,reject
+684,Learning pipeline,Training data quality gate,does not apply,-,No trained model,-,-,none,reject
+685,Learning pipeline,Champion model,does not apply,-,No trained model,-,-,none,reject
+686,Learning pipeline,Challenger model,does not apply,-,No trained model,-,-,none,reject
+687,Learning pipeline,Shadow inference,does not apply,-,No trained model,-,-,none,reject
+688,Learning pipeline,Shadow execution simulation,does not apply,-,No trained model,-,-,none,reject
+689,Learning pipeline,Promotion criteria,does not apply,-,No trained model,-,-,none,reject
+690,Learning pipeline,Minimum evidence requirement,does not apply,-,No trained model,-,-,none,reject
+691,Learning pipeline,Model registry,does not apply,-,No trained model,-,-,none,reject
+692,Learning pipeline,Model checksum,does not apply,-,No trained model,-,-,none,reject
+693,Learning pipeline,Model rollback,does not apply,-,No trained model,-,-,none,reject
+694,Learning pipeline,Training resource limits,does not apply,-,No trained model,-,-,none,reject
+695,Learning pipeline,Inference resource limits,does not apply,-,No trained model,-,-,none,reject
+696,Learning pipeline,Training failure recovery,does not apply,-,No trained model,-,-,none,reject
+697,Learning pipeline,Model expiration policy,does not apply,-,No trained model,-,-,none,reject
+698,Learning pipeline,Online learning safeguards,does not apply,-,No trained model,-,-,none,reject
+699,Learning pipeline,Learning audit trail,does not apply,-,No trained model,-,-,none,reject
+700,Learning pipeline,Human approval gate,does not apply,-,No trained model,-,-,none,reject
+701,Drift monitoring,Feature distribution drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+702,Drift monitoring,Prediction distribution drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+703,Drift monitoring,Label distribution drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+704,Drift monitoring,Calibration drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+705,Drift monitoring,Residual drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+706,Drift monitoring,Market baseline drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+707,Drift monitoring,Execution drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+708,Drift monitoring,Spread drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+709,Drift monitoring,Liquidity drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+710,Drift monitoring,Fee schedule drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+711,Drift monitoring,Reference index drift,missing,-,No independent index to compare against. The index feed is itself the settlement source,-,second source,low,research
+712,Drift monitoring,Asset correlation drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+713,Drift monitoring,Strategy frequency drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+714,Drift monitoring,Trade selection drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+715,Drift monitoring,Data latency drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+716,Drift monitoring,Missing data drift,verified,index_feed.py parse,"Any missing second makes the reading unusable, so no trade",Index.test_parse_rejects_gaps; Paper.test_no_entry_when_inputs_missing_or_late,-,high,retain
+717,Drift monitoring,Out-of-distribution score,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+718,Drift monitoring,Population stability index,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+719,Drift monitoring,KS test benchmark,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+720,Drift monitoring,Change-point alert,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+721,Drift monitoring,Drift false positive review,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+722,Drift monitoring,Drift severity ranking,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+723,Drift monitoring,Strategy quarantine,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+724,Drift monitoring,Recovery evidence,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+725,Drift monitoring,Drift incident history,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+726,Concurrency,Async market tasks,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+727,Concurrency,Per-market state isolation,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+728,Concurrency,Shared balance lock,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+729,Concurrency,Atomic reservations,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+730,Concurrency,Order event serialization,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+731,Concurrency,Bounded task queue,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+732,Concurrency,Backpressure,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+733,Concurrency,Task cancellation,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+734,Concurrency,Task timeout,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+735,Concurrency,Worker supervision,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+736,Concurrency,Race condition tests,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+737,Concurrency,Deadlock tests,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+738,Concurrency,Priority inversion tests,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+739,Concurrency,Duplicate event handling,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+740,Concurrency,Out-of-order event handling,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+741,Concurrency,Concurrent fill handling,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+742,Concurrency,Concurrent cancellation handling,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+743,Concurrency,Concurrent settlement handling,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+744,Concurrency,Concurrent configuration updates,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+745,Concurrency,Graceful shutdown,verified,bot.py shutdown,Ctrl-C and SIGTERM leave a held position to settle and remember it,Live.test_shutdown_sells; Hold.test_restart_settles_saved_position,-,high,retain
+746,Concurrency,Worker restart,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+747,Concurrency,CPU saturation monitoring,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+748,Concurrency,Memory saturation monitoring,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+749,Concurrency,Fair scheduling,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+750,Concurrency,Concurrency load test,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+751,Reliability,Process watchdog,missing,-,If the bot dies nothing restarts it. An open position still settles by itself,-,where it will run,high,implement
+752,Reliability,Health endpoint,missing,-,If the bot dies nothing restarts it. An open position still settles by itself,-,where it will run,high,implement
+753,Reliability,Startup checks,verified,bot.py main,"Checks clock, fees, key file and cash before starting",-,-,high,retain
+754,Reliability,Shutdown checks,verified,bot.py shutdown,Ctrl-C and SIGTERM leave a held position to settle and remember it,Live.test_shutdown_sells; Hold.test_restart_settles_saved_position,-,high,retain
+755,Reliability,Crash recovery,verified,"bot.py save_open, load_open",Open position survives a restart and is not counted twice,Hold.test_restart_settles_saved_position; test_crash_after_recording_does_not_count_trade_twice,-,high,retain
+756,Reliability,State checkpoint,verified,"bot.py save_open, load_open",Open position survives a restart and is not counted twice,Hold.test_restart_settles_saved_position; test_crash_after_recording_does_not_count_trade_twice,-,high,retain
+757,Reliability,Write-ahead log,does not apply,-,No database,-,-,none,reject
+758,Reliability,Atomic state writes,verified,bot.py save_open,"Written to a temporary file, then swapped in",-,-,medium,retain
+759,Reliability,Database transaction recovery,does not apply,-,No database,-,-,none,reject
+760,Reliability,Network outage handling,partial,kalshi.py call,Any network failure is caught and retried; only timeouts and lost replies are tested,Hold.test_lost_reply_never_double_buys,-,high,retain
+761,Reliability,DNS failure handling,partial,kalshi.py call,Any network failure is caught and retried; only timeouts and lost replies are tested,Hold.test_lost_reply_never_double_buys,-,high,retain
+762,Reliability,TLS failure handling,partial,kalshi.py call,Any network failure is caught and retried; only timeouts and lost replies are tested,Hold.test_lost_reply_never_double_buys,-,high,retain
+763,Reliability,API outage handling,partial,kalshi.py call,Any network failure is caught and retried; only timeouts and lost replies are tested,Hold.test_lost_reply_never_double_buys,-,high,retain
+764,Reliability,Feed outage handling,verified,index_feed.py get,Readings older than 6 seconds are ignored. Live lag measured at about 1.5s,Paper.test_no_entry_when_inputs_missing_or_late,-,high,retain
+765,Reliability,Clock drift handling,verified,bot.py step; kalshi.py clock_skew,Checked at start and every window; over 3s off means no trading,Hold.test_clock_drift_blocks_window,-,high,retain
+766,Reliability,Disk full handling,missing,-,A full disk would crash the bot,-,-,medium,implement
+767,Reliability,Memory exhaustion handling,missing,-,A full disk would crash the bot,-,-,medium,implement
+768,Reliability,Power interruption recovery,verified,"bot.py save_open, load_open",Open position survives a restart and is not counted twice,Hold.test_restart_settles_saved_position; test_crash_after_recording_does_not_count_trade_twice,-,high,retain
+769,Reliability,Sleep resume handling,verified,bot.py look_hold,A gap restarts confirmation and old readings are ignored,Hold.test_gap_between_looks_restarts_confirmation,-,high,retain
+770,Reliability,Stale state detection,verified,index_feed.py get,Readings older than 6 seconds are ignored. Live lag measured at about 1.5s,Paper.test_no_entry_when_inputs_missing_or_late,-,high,retain
+771,Reliability,Safe mode,partial,bot.py halted,STOP file and limits only,-,-,medium,retain
+772,Reliability,Fail-closed order gate,verified,"bot.py halted, look_hold","$10 daily limit counts the full stake, and survives a restart",Hold.test_stake_must_fit_daily_limit; Paper.test_daily_loss_limit_survives_restart,-,high,retain
+773,Reliability,Incident logging,missing,-,No runbook,-,-,medium,implement
+774,Reliability,Recovery runbook,missing,-,No runbook,-,-,medium,implement
+775,Reliability,Disaster recovery drill,missing,-,No runbook,-,-,medium,implement
+776,Security,Credential encryption,missing,bot.py main,Key is read from a file only you can read; not encrypted,-,-,medium,implement
+777,Security,OS keychain storage,missing,bot.py main,Key is read from a file only you can read; not encrypted,-,-,medium,implement
+778,Security,Secret redaction,partial,kalshi.py,The key is never printed. Error text from Kalshi is,-,-,medium,retain
+779,Security,Least privilege,partial,README.md,Kalshi supports trade-only keys. The README says which permissions to choose,-,your key setup,high,retain
+780,Security,API key rotation,missing,-,No rotation steps,-,-,low,implement
+781,Security,Revoked key handling,missing,-,No rotation steps,-,-,low,implement
+782,Security,Separate test credentials,verified,bot.py; kalshi.py HOSTS,Demo and live use different hosts and keys,-,-,high,retain
+783,Security,No secrets in source,verified,.gitignore,Keys and settings are git-ignored; none are in the code,-,-,high,retain
+784,Security,No secrets in logs,partial,kalshi.py,The key is never printed. Error text from Kalshi is,-,-,medium,retain
+785,Security,No secrets in crash reports,partial,kalshi.py,The key is never printed. Error text from Kalshi is,-,-,medium,retain
+786,Security,Dependency vulnerability scan,missing,-,No dependency scan or signed releases,-,-,low,implement
+787,Security,Dependency pinning,verified,requirements.txt,"Two pinned packages, both under permissive licences",-,-,medium,retain
+788,Security,Supply chain verification,missing,-,No dependency scan or signed releases,-,-,low,implement
+789,Security,Signed releases,missing,-,No dependency scan or signed releases,-,-,low,implement
+790,Security,Configuration permissions,partial,bot.py main,Refuses a key file other users can read (Mac and Linux only). No test,-,-,high,retain
+791,Security,Local database permissions,does not apply,-,"No database, remote access, webhooks or backups",-,-,none,reject
+792,Security,Remote access authentication,does not apply,-,"No database, remote access, webhooks or backups",-,-,none,reject
+793,Security,Remote access encryption,does not apply,-,"No database, remote access, webhooks or backups",-,-,none,reject
+794,Security,Session expiration,does not apply,-,"No database, remote access, webhooks or backups",-,-,none,reject
+795,Security,Access audit logs,does not apply,-,"No database, remote access, webhooks or backups",-,-,none,reject
+796,Security,Input validation,verified,strategy.py Config,Bad or unknown settings stop the bot at start,Pricing.test_bad_config,-,high,retain
+797,Security,Injection prevention,does not apply,-,"No database, remote access, webhooks or backups",-,-,none,reject
+798,Security,Webhook authentication,does not apply,-,"No database, remote access, webhooks or backups",-,-,none,reject
+799,Security,Backup encryption,does not apply,-,"No database, remote access, webhooks or backups",-,-,none,reject
+800,Security,Security incident response,missing,-,No runbook,-,-,medium,implement
+801,Testing,Unit tests,verified,test_scalper.py,39 tests pass,all,-,high,retain
+802,Testing,Integration tests,partial,-,Public Kalshi endpoints exercised live on 2026-12-21; account endpoints never,-,API key,high,implement
+803,Testing,Contract tests,"built, offline tests only",kalshi.py Signer,Matches Kalshi's official SDK; signature verified against a local server,Http.test_signature_book_and_errors,API key for a real check,high,retain
+804,Testing,Property tests,missing,-,"No property, fuzz, mutation or soak tests",-,-,low,implement
+805,Testing,Regression tests,verified,test_scalper.py,39 tests pass,all,-,high,retain
+806,Testing,Golden settlement fixtures,verified,backtest.py check_settlement,"See ""Settlement check"" in the report: index feed compared with Kalshi's targets, settlements and results",backtest.py output,live_data endpoint,high,retain
+807,Testing,Fee fixtures,"built, offline tests only",broker.py,Fields taken from the official SDK and docs; mocks only,Live tests,API key,high,retain
+808,Testing,Order lifecycle fixtures,"built, offline tests only",broker.py,Fields taken from the official SDK and docs; mocks only,Live tests,API key,high,retain
+809,Testing,Partial fill fixtures,"built, offline tests only",broker.py,Fields taken from the official SDK and docs; mocks only,Live tests,API key,high,retain
+810,Testing,Duplicate event fixtures,missing,-,"No property, fuzz, mutation or soak tests",-,-,low,implement
+811,Testing,Clock skew fixtures,verified,bot.py step; kalshi.py clock_skew,Checked at start and every window; over 3s off means no trading,Hold.test_clock_drift_blocks_window,-,high,retain
+812,Testing,Missing data fixtures,verified,strategy.py Book.ok,"Empty, one-sided or crossed books mean no trade",Pricing.test_entry_sides_and_size,-,high,retain
+813,Testing,Malformed data fixtures,verified,strategy.py Book.ok,"Empty, one-sided or crossed books mean no trade",Pricing.test_entry_sides_and_size,-,high,retain
+814,Testing,Rate limit fixtures,partial,kalshi.py; backtest.py get,429s seen and survived on 2026-12-21. Backtest backs off; the live loop just retries a second later,-,-,medium,implement
+815,Testing,Network disconnect fixtures,partial,kalshi.py call,Any network failure is caught and retried; only timeouts and lost replies are tested,Hold.test_lost_reply_never_double_buys,-,high,retain
+816,Testing,Crash fixtures,verified,"bot.py save_open, load_open",Open position survives a restart and is not counted twice,Hold.test_restart_settles_saved_position; test_crash_after_recording_does_not_count_trade_twice,-,high,retain
+817,Testing,Concurrency fixtures,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
+818,Testing,Risk breach fixtures,verified,"bot.py halted, look_hold","$10 daily limit counts the full stake, and survives a restart",Hold.test_stake_must_fit_daily_limit; Paper.test_daily_loss_limit_survives_restart,-,high,retain
+819,Testing,Accounting fixtures,"built, offline tests only",broker.py,Fields taken from the official SDK and docs; mocks only,Live tests,API key,high,retain
+820,Testing,Model inference fixtures,missing,-,"No property, fuzz, mutation or soak tests",-,-,low,implement
+821,Testing,Performance benchmarks,missing,-,"No property, fuzz, mutation or soak tests",-,-,low,implement
+822,Testing,Long-running soak tests,missing,-,"No property, fuzz, mutation or soak tests",-,-,low,implement
+823,Testing,Fuzz tests,missing,-,"No property, fuzz, mutation or soak tests",-,-,low,implement
+824,Testing,Mutation tests,missing,-,"No property, fuzz, mutation or soak tests",-,-,low,implement
+825,Testing,Release acceptance tests,partial,audit/REPORT.md,Go-live checklist in the report,-,-,high,retain
+826,Observability,Structured logs,verified,bot.py Journal,Entry context saved per trade; last refusal reason saved every second,Hold.test_entry_context_is_recorded,-,medium,retain
+827,Observability,Correlation IDs,missing,-,No metrics or alerts,-,-,medium,implement
+828,Observability,Decision IDs,verified,bot.py Journal,Entry context saved per trade; last refusal reason saved every second,Hold.test_entry_context_is_recorded,-,medium,retain
+829,Observability,Order IDs,"built, offline tests only",broker.py _body,Unique client order ID on every order,Live tests,-,high,retain
+830,Observability,Model version tags,missing,-,Settings version is not saved with trades,-,-,medium,implement
+831,Observability,Strategy version tags,missing,-,Settings version is not saved with trades,-,-,medium,implement
+832,Observability,Market tags,verified,bot.py Journal,Market ticker on every row,-,-,medium,retain
+833,Observability,Asset tags,verified,bot.py Journal,Market ticker on every row,-,-,medium,retain
+834,Observability,Latency histograms,missing,-,No counters,-,-,low,implement
+835,Observability,Error counters,missing,-,No counters,-,-,low,implement
+836,Observability,Fill counters,missing,-,No counters,-,-,low,implement
+837,Observability,Order counters,missing,-,No counters,-,-,low,implement
+838,Observability,Risk rejection counters,missing,-,No counters,-,-,low,implement
+839,Observability,Feed freshness gauges,verified,index_feed.py get,Readings older than 6 seconds are ignored. Live lag measured at about 1.5s,Paper.test_no_entry_when_inputs_missing_or_late,-,high,retain
+840,Observability,Queue depth gauges,missing,-,No metrics or alerts,-,-,medium,implement
+841,Observability,Memory gauges,missing,-,No metrics or alerts,-,-,medium,implement
+842,Observability,CPU gauges,missing,-,No metrics or alerts,-,-,medium,implement
+843,Observability,Disk gauges,missing,-,No metrics or alerts,-,-,medium,implement
+844,Observability,Balance gauges,missing,-,No metrics or alerts,-,-,medium,implement
+845,Observability,Exposure gauges,missing,-,No metrics or alerts,-,-,medium,implement
+846,Observability,Alert deduplication,missing,-,No metrics or alerts,-,-,medium,implement
+847,Observability,Alert severity,missing,-,No metrics or alerts,-,-,medium,implement
+848,Observability,Alert delivery testing,missing,-,No metrics or alerts,-,-,medium,implement
+849,Observability,Incident timeline,missing,-,No metrics or alerts,-,-,medium,implement
+850,Observability,Log retention,missing,-,Nothing is ever deleted,-,-,low,implement
+851,Dashboard,Account equity,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+852,Dashboard,Available cash display,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+853,Dashboard,Reserved cash display,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+854,Dashboard,Open positions,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+855,Dashboard,Pending orders,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+856,Dashboard,Recent fills,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+857,Dashboard,Market countdown,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+858,Dashboard,Reference price display,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+859,Dashboard,Strike display,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+860,Dashboard,Settlement average display,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+861,Dashboard,Model probability display,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+862,Dashboard,Market probability display,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+863,Dashboard,Expected value display,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+864,Dashboard,Uncertainty display,missing,-,No uncertainty range on the fair price,-,-,medium,research
+865,Dashboard,Spread display,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+866,Dashboard,Liquidity display,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+867,Dashboard,Strategy status,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+868,Dashboard,Risk status,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+869,Dashboard,Feed status,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+870,Dashboard,Connection status,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+871,Dashboard,Performance chart,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+872,Dashboard,Calibration chart,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+873,Dashboard,Decision history,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+874,Dashboard,Error history,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+875,Dashboard,Last update timestamp,missing,bot.py report,"No dashboard, only log lines and the report command",-,-,medium,implement
+876,User controls,Start control,verified,bot.py main,Paper mode uses live data with no account; --strategy picks the strategy,Paper tests,-,high,retain
+877,User controls,Pause control,verified,bot.py halted; shutdown,STOP file pauses; Ctrl-C stops,Hold.test_stop_file_blocks_entries; Live.test_shutdown_sells,-,high,retain
+878,User controls,Stop control,verified,bot.py halted; shutdown,STOP file pauses; Ctrl-C stops,Hold.test_stop_file_blocks_entries; Live.test_shutdown_sells,-,high,retain
+879,User controls,Cancel pending orders control,"built, offline tests only",bot.py shutdown,Resting orders are cancelled on stop,Live.test_shutdown_sells,-,medium,retain
+880,User controls,Read-only mode,verified,bot.py main,Paper mode uses live data with no account; --strategy picks the strategy,Paper tests,-,high,retain
+881,User controls,Shadow mode,verified,bot.py main,Paper mode uses live data with no account; --strategy picks the strategy,Paper tests,-,high,retain
+882,User controls,Live mode confirmation,verified,bot.py main,Paper by default; live needs --mode live and --confirm-live,-,-,high,retain
+883,User controls,Asset enable toggle,does not apply,-,One asset,-,-,none,reject
+884,User controls,Strategy enable toggle,verified,bot.py main,Paper mode uses live data with no account; --strategy picks the strategy,Paper tests,-,high,retain
+885,User controls,Risk limit editor,partial,config.json,"Edited by hand, checked at start",Pricing.test_bad_config,-,low,retain
+886,User controls,Position cap editor,partial,config.json,"Edited by hand, checked at start",Pricing.test_bad_config,-,low,retain
+887,User controls,Time-window editor,partial,config.json,"Edited by hand, checked at start",Pricing.test_bad_config,-,low,retain
+888,User controls,Price-band editor,partial,config.json,"Edited by hand, checked at start",Pricing.test_bad_config,-,low,retain
+889,User controls,Configuration preview,missing,-,No settings screen,-,dashboard,low,implement
+890,User controls,Configuration validation,verified,strategy.py Config,Bad or unknown settings stop the bot at start,Pricing.test_bad_config,-,high,retain
+891,User controls,Configuration version history,missing,-,No settings screen,-,dashboard,low,implement
+892,User controls,Restore defaults,missing,-,No settings screen,-,dashboard,low,implement
+893,User controls,Export settings,missing,-,No settings screen,-,dashboard,low,implement
+894,User controls,Import settings,missing,-,No settings screen,-,dashboard,low,implement
+895,User controls,Manual override audit,missing,-,No settings screen,-,dashboard,low,implement
+896,User controls,Emergency stop confirmation,verified,bot.py halted; shutdown,STOP file pauses; Ctrl-C stops,Hold.test_stop_file_blocks_entries; Live.test_shutdown_sells,-,high,retain
+897,User controls,Resume readiness check,missing,-,It resumes by itself the next day after a limit,-,your choice,medium,implement
+898,User controls,Remote read-only view,missing,-,No settings screen,-,dashboard,low,implement
+899,User controls,Notification preferences,missing,-,No settings screen,-,dashboard,low,implement
+900,User controls,Accessibility review,missing,-,No settings screen,-,dashboard,low,implement
+901,Deployment,Windows installer,missing,-,Runs from source; no installer,-,-,low,implement
+902,Deployment,Dependency installation,verified,README.md; requirements.txt,-,-,-,medium,retain
+903,Deployment,Python runtime verification,missing,-,README says Python 3.11+; not checked in code,-,-,low,implement
+904,Deployment,Virtual environment isolation,verified,README.md; requirements.txt,-,-,-,medium,retain
+905,Deployment,Configuration migration,missing,-,Runs from source; no installer,-,-,low,implement
+906,Deployment,Database migration,missing,-,Runs from source; no installer,-,-,low,implement
+907,Deployment,First-run wizard,missing,-,Runs from source; no installer,-,-,low,implement
+908,Deployment,Credential setup,partial,README.md,Written steps only,-,-,medium,retain
+909,Deployment,Connection test,verified,bot.py,Paper bot connected and read live markets on 2026-12-21,-,-,high,retain
+910,Deployment,Read-only smoke test,verified,bot.py,Paper bot connected and read live markets on 2026-12-21,-,-,high,retain
+911,Deployment,Shadow smoke test,verified,bot.py,Paper bot connected and read live markets on 2026-12-21,-,-,high,retain
+912,Deployment,Live readiness report,partial,audit/REPORT.md,Go-live checklist in the report,-,-,high,retain
+913,Deployment,Release manifest,missing,-,Runs from source; no installer,-,-,low,implement
+914,Deployment,Version numbering,missing,-,Runs from source; no installer,-,-,low,implement
+915,Deployment,Changelog,missing,-,Runs from source; no installer,-,-,low,implement
+916,Deployment,Build reproducibility,missing,-,Runs from source; no installer,-,-,low,implement
+917,Deployment,Installer checksum,missing,-,Runs from source; no installer,-,-,low,implement
+918,Deployment,Update signature,missing,-,Runs from source; no installer,-,-,low,implement
+919,Deployment,Update staging,missing,-,Runs from source; no installer,-,-,low,implement
+920,Deployment,Rollback package,missing,-,Runs from source; no installer,-,-,low,implement
+921,Deployment,Backup before upgrade,missing,-,Runs from source; no installer,-,-,low,implement
+922,Deployment,Upgrade interruption recovery,missing,-,Runs from source; no installer,-,-,low,implement
+923,Deployment,Startup service configuration,missing,-,If the bot dies nothing restarts it. An open position still settles by itself,-,where it will run,high,implement
+924,Deployment,Uninstall behavior,verified,-,Delete the folder,-,-,none,retain
+925,Deployment,User documentation,verified,README.md; requirements.txt,-,-,-,medium,retain
+926,Research governance,Official API documentation review,verified,audit/REPORT.md,"Official pages read: fee rounding, rate limits, lifecycle, maintenance, API keys, create order V2, plus the live rules text",-,-,high,retain
+927,Research governance,Official market rule review,verified,audit/REPORT.md,"Official pages read: fee rounding, rate limits, lifecycle, maintenance, API keys, create order V2, plus the live rules text",-,-,high,retain
+928,Research governance,Fee documentation review,verified,audit/REPORT.md,"Official pages read: fee rounding, rate limits, lifecycle, maintenance, API keys, create order V2, plus the live rules text",-,-,high,retain
+929,Research governance,Reference methodology review,missing,-,BRTI methodology version is not tracked,-,CF Benchmarks documents,low,research
+930,Research governance,Public repository discovery,verified,THIRD_PARTY.md,Eight projects downloaded and compared; licences checked before reuse,-,-,high,retain
+931,Research governance,Repository license verification,verified,THIRD_PARTY.md,Eight projects downloaded and compared; licences checked before reuse,-,-,high,retain
+932,Research governance,Repository maintenance review,verified,THIRD_PARTY.md,Eight projects downloaded and compared; licences checked before reuse,-,-,high,retain
+933,Research governance,Code provenance tracking,verified,THIRD_PARTY.md,Eight projects downloaded and compared; licences checked before reuse,-,-,high,retain
+934,Research governance,Dependency license review,verified,requirements.txt,"Two pinned packages, both under permissive licences",-,-,medium,retain
+935,Research governance,Research paper evaluation,partial,-,No academic papers. The hold strategy is itself a replication of a published bot,-,-,medium,research
+936,Research governance,Indicator source verification,partial,-,No academic papers. The hold strategy is itself a replication of a published bot,-,-,medium,research
+937,Research governance,Benchmark replication,partial,-,No academic papers. The hold strategy is itself a replication of a published bot,-,-,medium,research
+938,Research governance,Claim evidence grading,verified,audit/REPORT.md,Claims graded and rejected ideas listed,-,-,medium,retain
+939,Research governance,Vendor claim skepticism,verified,audit/REPORT.md,Claims graded and rejected ideas listed,-,-,medium,retain
+940,Research governance,Public strategy comparison,verified,THIRD_PARTY.md,Eight projects downloaded and compared; licences checked before reuse,-,-,high,retain
+941,Research governance,Data source terms review,partial,-,One of the reviewed projects says Kalshi's developer agreement limits API data to your own trading. I did not read the agreement. Data folder is git-ignored,-,your review of the terms,medium,research
+942,Research governance,API terms compliance,partial,-,One of the reviewed projects says Kalshi's developer agreement limits API data to your own trading. I did not read the agreement. Data folder is git-ignored,-,your review of the terms,medium,research
+943,Research governance,Market conduct compliance,verified,bot.py,One small order at a time on one side; the default strategy never rests orders,-,-,high,retain
+944,Research governance,No spoofing safeguard,verified,bot.py,One small order at a time on one side; the default strategy never rests orders,-,-,high,retain
+945,Research governance,No wash trading safeguard,verified,bot.py,One small order at a time on one side; the default strategy never rests orders,-,-,high,retain
+946,Research governance,No self-trade safeguard,"built, offline tests only",broker.py _body,self_trade_prevention_type is taker_at_cross,-,-,high,retain
+947,Research governance,No unauthorized access,verified,-,Official public API only,-,-,high,retain
+948,Research governance,Research citation log,verified,audit/REPORT.md,Claims graded and rejected ideas listed,-,-,medium,retain
+949,Research governance,Experiment registry,verified,THIRD_PARTY.md,Eight projects downloaded and compared; licences checked before reuse,-,-,high,retain
+950,Research governance,Rejected idea register,verified,audit/REPORT.md,Claims graded and rejected ideas listed,-,-,medium,retain
+951,Stress scenarios,Sudden price jump,partial,strategy.py,"Momentum and fair price react to jumps, but fat tails are not modelled. A flat market gives no trade",-,-,medium,research
+952,Stress scenarios,Sudden price crash,partial,strategy.py,"Momentum and fair price react to jumps, but fat tails are not modelled. A flat market gives no trade",-,-,medium,research
+953,Stress scenarios,Flat price window,partial,strategy.py,"Momentum and fair price react to jumps, but fat tails are not modelled. A flat market gives no trade",-,-,medium,research
+954,Stress scenarios,Exact strike tie,"built, offline tests only",strategy.py; kalshi.py,A tie counts as YES in rules check and settlement check,-,-,medium,retain
+955,Stress scenarios,Near strike rounding,"built, offline tests only",strategy.py; kalshi.py,A tie counts as YES in rules check and settlement check,-,-,medium,retain
+956,Stress scenarios,Extreme spread widening,verified,strategy.py hold_signal,Wide spread means no trade,-,-,medium,retain
+957,Stress scenarios,Empty order book,verified,strategy.py Book.ok,"Empty, one-sided or crossed books mean no trade",Pricing.test_entry_sides_and_size,-,high,retain
+958,Stress scenarios,One-sided order book,verified,strategy.py Book.ok,"Empty, one-sided or crossed books mean no trade",Pricing.test_entry_sides_and_size,-,high,retain
+959,Stress scenarios,Reference feed freeze,verified,index_feed.py get,Readings older than 6 seconds are ignored. Live lag measured at about 1.5s,Paper.test_no_entry_when_inputs_missing_or_late,-,high,retain
+960,Stress scenarios,External feed disagreement,verified,strategy.py hold_signal,Wide spread means no trade,-,-,medium,retain
+961,Stress scenarios,Exchange maintenance,partial,kalshi.py current_market,"Asks only for open markets. A pause makes orders fail with 409, which places nothing. No status display",-,-,medium,implement
+962,Stress scenarios,Kalshi maintenance,partial,kalshi.py current_market,"Asks only for open markets. A pause makes orders fail with 409, which places nothing. No status display",-,-,medium,implement
+963,Stress scenarios,API throttling burst,partial,kalshi.py; backtest.py get,429s seen and survived on 2026-12-21. Backtest backs off; the live loop just retries a second later,-,-,medium,implement
+964,Stress scenarios,Delayed order acknowledgement,"built, offline tests only",broker.py; bot.py resync,Position is re-read after a lost reply,Hold.test_lost_reply_never_double_buys,-,high,retain
+965,Stress scenarios,Lost fill event,"built, offline tests only",broker.py; bot.py resync,Position is re-read after a lost reply,Hold.test_lost_reply_never_double_buys,-,high,retain
+966,Stress scenarios,Duplicate fill event,does not apply,-,"Fills are read as totals, not events",-,-,none,reject
+967,Stress scenarios,Cancel fill race,"built, offline tests only",broker.py cancel,A failed cancel re-reads the order,Live.test_stop_after_partial_target_never_oversells,-,high,retain
+968,Stress scenarios,Settlement delay,"built, offline tests only",bot.py finish_window,Waits for a yes/no result before the next window,Paper.test_settles_if_nobody_buys,-,high,retain
+969,Stress scenarios,Unexpected fee change,verified,bot.py step,Fees are re-read every window,Hold.test_fee_change_is_picked_up_each_window,-,high,retain
+970,Stress scenarios,Simultaneous correlated losses,does not apply,-,"One market, one position",-,-,none,reject
+971,Stress scenarios,Manual balance withdrawal,missing,-,"Only closed trades are recorded, with no comparison to the Kalshi balance",-,API key,high,implement
+972,Stress scenarios,Computer sleep,verified,bot.py look_hold,A gap restarts confirmation and old readings are ignored,Hold.test_gap_between_looks_restarts_confirmation,-,high,retain
+973,Stress scenarios,Clock rollback,verified,bot.py step; kalshi.py clock_skew,Checked at start and every window; over 3s off means no trading,Hold.test_clock_drift_blocks_window,-,high,retain
+974,Stress scenarios,Database corruption,does not apply,-,No database,-,-,none,reject
+975,Stress scenarios,Model inference failure,verified,index_feed.py; bot.py,No model price means no trade,Paper.test_no_entry_when_inputs_missing_or_late,-,high,retain
+976,Continuous improvement,Weekly evidence review,missing,-,No regular review yet. Weekly report plus backtest is enough to start,-,trades,medium,implement
+977,Continuous improvement,Strategy scorecard,missing,-,No regular review yet. Weekly report plus backtest is enough to start,-,trades,medium,implement
+978,Continuous improvement,Asset scorecard,missing,-,No regular review yet. Weekly report plus backtest is enough to start,-,trades,medium,implement
+979,Continuous improvement,Execution scorecard,missing,-,No regular review yet. Weekly report plus backtest is enough to start,-,trades,medium,implement
+980,Continuous improvement,Calibration scorecard,missing,-,No regular review yet. Weekly report plus backtest is enough to start,-,trades,medium,implement
+981,Continuous improvement,Risk scorecard,missing,-,No regular review yet. Weekly report plus backtest is enough to start,-,trades,medium,implement
+982,Continuous improvement,Reliability scorecard,missing,-,No regular review yet. Weekly report plus backtest is enough to start,-,trades,medium,implement
+983,Continuous improvement,Data quality scorecard,missing,-,No regular review yet. Weekly report plus backtest is enough to start,-,trades,medium,implement
+984,Continuous improvement,Regression trend review,missing,-,No regular review yet. Weekly report plus backtest is enough to start,-,trades,medium,implement
+985,Continuous improvement,Technical debt inventory,verified,audit/REPORT.md,Ranked list in the report,-,-,medium,retain
+986,Continuous improvement,Bug severity ranking,verified,audit/REPORT.md,Ranked list in the report,-,-,medium,retain
+987,Continuous improvement,Feature priority ranking,verified,audit/REPORT.md,Ranked list in the report,-,-,medium,retain
+988,Continuous improvement,Experiment cost estimate,verified,audit/REPORT.md,Success and stop rules written before results,-,-,high,retain
+989,Continuous improvement,Experiment success criterion,verified,audit/REPORT.md,Success and stop rules written before results,-,-,high,retain
+990,Continuous improvement,Experiment stopping criterion,verified,audit/REPORT.md,Success and stop rules written before results,-,-,high,retain
+991,Continuous improvement,Candidate feature review,missing,-,No regular review yet. Weekly report plus backtest is enough to start,-,trades,medium,implement
+992,Continuous improvement,Candidate model review,missing,-,No regular review yet. Weekly report plus backtest is enough to start,-,trades,medium,implement
+993,Continuous improvement,Candidate strategy review,missing,-,No regular review yet. Weekly report plus backtest is enough to start,-,trades,medium,implement
+994,Continuous improvement,Failed experiment archive,verified,audit/REPORT.md,Claims graded and rejected ideas listed,-,-,medium,retain
+995,Continuous improvement,Independent code review,missing,-,Nobody but the author has reviewed this code,-,reviewer,high,implement
+996,Continuous improvement,Documentation freshness review,verified,README.md; requirements.txt,-,-,-,medium,retain
+997,Continuous improvement,Release readiness checklist,partial,audit/REPORT.md,Go-live checklist in the report,-,-,high,retain
+998,Continuous improvement,Post-release monitoring,verified,audit/REPORT.md,Rollback rules in the report,-,-,medium,retain
+999,Continuous improvement,Rollback decision criteria,verified,audit/REPORT.md,Rollback rules in the report,-,-,medium,retain
+1000,Continuous improvement,User feedback triage,does not apply,-,One user,-,-,none,reject

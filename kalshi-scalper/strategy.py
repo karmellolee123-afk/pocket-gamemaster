@@ -216,7 +216,10 @@ def exit_reason(cfg, book, fair, side, entry, held_s, secs_left, taker_fee_pc):
 
 
 class Fees:
-    """Fee = rate * n * P * (1-P), rounded up to a cent per order."""
+    """Fee = rate * n * P * (1-P), rounded up to $0.0001 per order.
+
+    That is Kalshi's rounding for accounts opened directly with Kalshi.
+    """
 
     def __init__(self, fee_type, multiplier):
         self.taker = 0.07 * multiplier
@@ -229,4 +232,4 @@ class Fees:
         return (self.taker if taker else self.maker) * p * (1 - p)
 
     def total(self, price, count, taker):
-        return math.ceil(self.per_contract(price, taker) * count * 100 - 1e-9) / 100
+        return math.ceil(self.per_contract(price, taker) * count * ONE - 1e-6) / ONE

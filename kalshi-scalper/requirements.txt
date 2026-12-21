@@ -1,2 +1,2 @@
-requests>=2.31
-cryptography>=42
+requests==2.34.2
+cryptography==50.0.1

@@ -59,12 +59,19 @@ def ts(iso):
 class Market:
     def __init__(self, m):
         self.ticker = m["ticker"]
+        self.event = m.get("event_ticker")
         self.open = ts(m["open_time"])
         self.close = ts(m["close_time"])
         self.strike = m.get("floor_strike")
         self.strike_type = m.get("strike_type")
         self.result = m.get("result") or ""
         self.shard = m.get("exchange_index")
+        rules = m.get("rules_primary") or ""
+        # Only trade the contract this bot was written for.
+        self.known_rules = (
+            self.strike_type == "greater_or_equal" and self.close - self.open == 900
+            and rules.count("simple average of the sixty seconds of CF Benchmarks' BRTI") == 2
+            and "is at least" in rules and "resolves to Yes" in rules)
         self.raw = m
         self.ranges = [
             (to_int(r["start"]), to_int(r["end"]), to_int(r["step"]))

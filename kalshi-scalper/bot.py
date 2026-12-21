@@ -2,7 +2,6 @@
 """Kalshi BTC 15-minute bot. Paper trading unless --mode says otherwise."""
 import argparse
 import csv
-from collections import deque
 import json
 import os
 import signal
@@ -13,9 +12,9 @@ from datetime import datetime
 from pathlib import Path
 
 from broker import LiveBroker, PaperBroker
-from feed import Feed
+from index_feed import IndexFeed
 from kalshi import Kalshi, Market, Rejected, Signer, Uncertain
-from strategy import (MOVES, ONE, SIGMA_WIDEN, Config, Fees, blend, entry_order,
+from strategy import (ONE, Config, Fees, blend, entry_order,
                       exit_reason, fair_yes, hold_signal, snap)
 
 SERIES = "KXBTC15M"
@@ -41,9 +40,11 @@ class Journal:
         if pos is None:
             self.open_file.unlink(missing_ok=True)
             return
-        self.open_file.write_text(json.dumps({
+        tmp = self.open_file.with_suffix(".tmp")
+        tmp.write_text(json.dumps({
             "market": pos.market.raw, "side": pos.side, "entry": pos.entry, "count": pos.count,
-            "opened": pos.opened, "fees": pos.fees, "size": pos.size}))
+            "opened": pos.opened, "fees": pos.fees, "size": pos.size, "why_in": pos.why_in}))
+        os.replace(tmp, self.open_file)  # a crash leaves the old file or the new one, never half
 
     def load_open(self):
         if not self.open_file.exists():
@@ -67,8 +68,8 @@ class Journal:
         with open(path, "a", newline="") as f:
             w = csv.writer(f)
             if new:
-                w.writerow(["time", "ticker", "secs_left", "spot", "strike", "basis",
-                            "sigma", "model_yes", "yes_bid", "yes_ask"])
+                w.writerow(["time", "ticker", "secs_left", "index_time", "spot", "strike",
+                            "sigma", "model_yes", "yes_bid", "yes_ask", "last_reason"])
             w.writerow(row)
 
 
@@ -82,6 +83,7 @@ class Position:
     fees: float
     gross: float = 0.0  # dollars, from the part already closed
     size: float = 0.0
+    why_in: dict = None  # model, price and signal at entry
 
 
 class Bot:
@@ -90,10 +92,10 @@ class Bot:
         self.cfg, self.journal = cfg, journal
         self.market = None
         self.entry = self.pos = self.exit = None
-        self.basis = None
-        self.gaps = deque(maxlen=8)  # (time, strike minus our own average)
-        self.measured = None
+        self.snap = self.model = None
         self.signal_since = None  # (side, time)
+        self.last_look = 0.0
+        self.reason = None  # why the last look did not trade
         self.limit = None
         self.window_trades = 0
         self.not_before = 0.0
@@ -106,12 +108,18 @@ class Bot:
         for t in done:
             self.losses = self.losses + 1 if t["pnl"] < 0 else 0
         self.pos = journal.load_open()
+        if self.pos and any(t.get("opened") == self.pos.opened for t in journal.read()):
+            self.pos = None  # already recorded; the last run stopped before clearing the file
+            journal.save_open(None)
         if self.pos:
             self.market, self.window_trades = self.pos.market, 1
+            self.feed.follow(self.market.event)
             say(f"picked up an open position in {self.market.ticker} from the last run")
 
     # ---- risk -----------------------------------------------------------
     def halted(self):
+        if (self.journal.folder / "STOP").exists():
+            return "STOP file present"
         today = f"{datetime.now():%Y-%m-%d}"
         if today != self.day:
             self.day, self.day_pnl, self.losses = today, 0.0, 0
@@ -132,7 +140,17 @@ class Bot:
             m = self.api.current_market(SERIES, now)
             if not m:
                 return
-            self.start_window(m, self.broker.recover(m.ticker))
+            held = self.broker.recover(m.ticker)
+            s = self.api.series(SERIES)
+            self.broker.fees = Fees(s["fee_type"], float(s["fee_multiplier"]))
+            skew = self.api.clock_skew()
+            self.start_window(m, held)
+            if abs(skew) > 3:
+                self.skip = f"clock off by {skew:+.0f}s"
+            elif not m.known_rules:
+                self.skip = "contract rules differ from the ones this bot knows"
+            if self.skip:
+                say(f"  sitting this window out: {self.skip}")
         m = self.market
         if m.strike is None:
             fresh = self.api.market(m.ticker)
@@ -154,34 +172,25 @@ class Bot:
 
     def start_window(self, market, held):
         self.market = market
+        self.feed.follow(market.event)
         self.window_trades, self.skip, self.signal_since = 0, None, None
         if held:
             self.skip = "account already holds a position here"
-            say(f"!! {held:+g} contracts already open in {self.market.ticker}. The bot did not "
-                "open them in this run, so it will leave them alone and sit this window out.")
+            say(f"!! {held:+g} contracts already open in {self.market.ticker}; leaving them alone.")
         say(f"window {self.market.ticker}  day P&L ${self.day_pnl:+.2f}")
 
     def fair(self, now, left, book):
         """Blended fair YES price, or None when any input is missing."""
-        m, spot, sigma = self.market, self.feed.price(now), self.feed.sigma(now)
-        if m.strike and self.measured != m.ticker:
-            self.measured = m.ticker
-            seen = self.feed.average(m.open - 60, m.open)
-            if seen and abs(m.strike / seen - 1) < 0.001:
-                self.gaps.append((m.open, m.strike - seen))
-        recent = [g for t, g in self.gaps if now - t < 9000]
-        self.basis = sum(recent) / len(recent) if recent else None
-        self.sigma = sigma = sigma and sigma * SIGMA_WIDEN
-        self.spot = spot
-        ready = (spot and sigma and self.basis is not None
-                 and m.strike_type in ("greater_or_equal", "greater"))
-        model = fair_yes(spot + self.basis, m.strike, left, sigma) if ready else None
-        self.model = model
-        self.journal.tick([round(now, 2), m.ticker, round(left, 1), spot, m.strike, self.basis,
-                           sigma, model, book.bid and book.bid / ONE, book.ask and book.ask / ONE])
-        if model is None or not book.ok:
+        m, s = self.market, self.feed.get(now)
+        self.snap = s
+        self.model = fair_yes(s.spot, m.strike, m.close - s.time, s.sigma) if s and m.strike else None
+        self.journal.tick([round(now, 2), m.ticker, round(left, 1), s and round(s.time, 1),
+                           s and round(s.spot, 2), m.strike, s and s.sigma, self.model,
+                           book.bid and book.bid / ONE, book.ask and book.ask / ONE, self.reason])
+        self.reason = None
+        if self.model is None or not book.ok:
             return None
-        return blend(model, book, self.cfg.model_weight)
+        return blend(self.model, book, self.cfg.model_weight)
 
     # ---- hold strategy --------------------------------------------------
     def look_hold(self, now, left, book):
@@ -189,17 +198,17 @@ class Bot:
         if self.skip or self.window_trades or left < c.hold_last_s or self.halted() or self.model is None:
             self.signal_since = None
             return
-        moves = self.feed.moves(now, self.spot, MOVES)
-        if moves is None:
-            self.signal_since = None
-            return
-        want, _ = hold_signal(c, book, self.model, self.sigma, moves, self.broker.fees, m.ranges)
+        want, self.reason = hold_signal(c, book, self.model, self.snap.sigma, self.snap.moves,
+                                        self.broker.fees, m.ranges)
         if not want:
             self.signal_since = None
             return
+        self.reason = "signal"
         side, limit, count = want
-        if not self.signal_since or self.signal_since[0] != side:
+        # A gap between looks (API error, computer asleep) breaks the confirmation.
+        if not self.signal_since or self.signal_since[0] != side or now - self.last_look > 3:
             self.signal_since = (side, now)
+        self.last_look = now
         if now - self.signal_since[1] < c.hold_confirm_s:
             return
         # The whole stake is at risk, so it has to fit in what is left of today's limit.
@@ -211,7 +220,10 @@ class Bot:
         self.dirty = False
         if got > EPS:
             self.window_trades = 1
-            self.pos = Position(m, side, round(avg), got, now, fee, size=got)
+            self.pos = Position(m, side, round(avg), got, now, fee, size=got, why_in={
+                "model_yes": round(self.model, 4), "bid": book.bid / ONE, "ask": book.ask / ONE,
+                "secs_left": round(left), "z": round(self.snap.moves[180] / (self.snap.sigma * 180 ** 0.5), 2),
+                "sigma": self.snap.sigma})
             self.journal.save_open(self.pos)
             say(f"  BOUGHT {'YES' if side == 1 else 'NO'} x{got:g} at {leg(side, avg):.4g}, model "
                 f"{self.model if side == 1 else 1 - self.model:.3f}; holding to settlement")
@@ -315,7 +327,8 @@ class Bot:
             "day": self.day, "time": round(now, 1), "ticker": p.market.ticker,
             "side": "yes" if p.side == 1 else "no", "count": p.size,
             "entry": leg(p.side, p.entry), "last_exit": round(leg(p.side, price), 4),
-            "fees": round(p.fees, 4), "pnl": pnl, "held_s": round(now - p.opened, 1), "why": why})
+            "fees": round(p.fees, 4), "pnl": pnl, "held_s": round(now - p.opened, 1), "why": why,
+            "opened": p.opened, "at_entry": p.why_in})
         say(f"  CLOSED ({why}) P&L ${pnl:+.2f}  day ${self.day_pnl:+.2f}")
         self.pos = None
         self.journal.save_open(None)
@@ -453,7 +466,10 @@ def main():
         key_id, key_file = os.getenv("KALSHI_KEY_ID"), os.getenv("KALSHI_KEY_FILE")
         if not key_id or not key_file:
             sys.exit("Set KALSHI_KEY_ID and KALSHI_KEY_FILE (path to the private key) first.")
-        signer = Signer(key_id, Path(key_file).expanduser().read_bytes())
+        path = Path(key_file).expanduser()
+        if os.name == "posix" and path.stat().st_mode & 0o077:
+            sys.exit(f"Other users can read {path}. Run: chmod 600 {path}")
+        signer = Signer(key_id, path.read_bytes())
     api = Kalshi("demo" if a.mode == "demo" else "prod", signer)
 
     skew = api.clock_skew()
@@ -469,13 +485,9 @@ def main():
         if cash < 1:
             sys.exit("No cash where BTC markets trade. Kalshi keeps separate balances per exchange "
                      "shard, so move some to the crypto one on the Kalshi site.")
-    feed = Feed()
-    try:
-        feed.seed()
-    except Exception as e:
-        say(f"couldn't load past prices ({type(e).__name__}); warming up takes an hour instead")
+    feed = IndexFeed(api)
     feed.start()
-    say("Watching. It must see one window open before it can trade, so expect up to 15 quiet minutes.")
+    say("Watching. Most looks end in no trade, so long quiet stretches are normal.")
     bot = Bot(api, (PaperBroker if a.mode == "paper" else LiveBroker)(api, fees), feed, cfg, journal)
 
     def stop(*_):

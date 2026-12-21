@@ -17,7 +17,8 @@ import broker as brokermod
 from bot import Bot, Journal
 from broker import LiveBroker, PaperBroker
 from kalshi import Kalshi, Market, Rejected, Signer, Uncertain
-from strategy import Book, Config, Fees, entry_order, exit_reason, fair_yes, snap
+from index_feed import Snapshot, parse, snapshot, unsmooth
+from strategy import MOVES, Book, Config, Fees, entry_order, exit_reason, fair_yes, snap
 
 R = [(0, 10000, 100)]
 FEES = Fees("quadratic", 1)
@@ -35,7 +36,8 @@ class Pricing(unittest.TestCase):
 
     def test_fees(self):
         self.assertEqual(FEES.total(5000, 100, True), 1.75)
-        self.assertEqual(FEES.total(5000, 1, True), 0.02)
+        self.assertEqual(FEES.total(5000, 1, True), 0.0175)
+        self.assertEqual(FEES.total(7000, 1, True), 0.0147)  # Kalshi's own example
         self.assertEqual(FEES.total(5000, 100, False), 0)
         self.assertGreater(Fees("something_new", 1).maker, 0)
 
@@ -68,21 +70,26 @@ class Pricing(unittest.TestCase):
                 Config(**bad)
 
 
-class FakeFeed:
-    spot, strike_seen = 90000.0, 90000.0
+# Copied from the live KXBTC15M-26DEC211800-00 market.
+RULES = ("If the simple average of the sixty seconds of CF Benchmarks' BRTI before 6:00 PM EST on Dec 21, "
+         "2026 is at least the simple average of the sixty seconds of CF Benchmarks' BRTI before 5:45 PM "
+         "EST on December 21, 2026, then the market resolves to Yes.")
 
-    def price(self, now): return self.spot
-    def sigma(self, now): return 5e-5
-    def average(self, a, b): return self.strike_seen
-    trend = 0.001
-    def moves(self, now, spot, backs): return {b: self.trend for b in backs}
+
+class FakeFeed:
+    spot, trend, ok = 90000.0, 0.001, True
+
+    def follow(self, event): pass
+    def get(self, now):
+        return Snapshot(now, self.spot, 5.25e-5, {b: self.trend for b in MOVES}) if self.ok else None
 
 
 def market(t0, strike=90000.0):
     iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
     return Market({"ticker": "M1", "open_time": iso(t0), "close_time": iso(t0 + 900),
                    "floor_strike": strike, "strike_type": "greater_or_equal",
-                   "price_ranges": [{"start": "0", "end": "1", "step": "0.01"}]})
+                   "price_ranges": [{"start": "0", "end": "1", "step": "0.01"}],
+                   "rules_primary": RULES})
 
 
 class FakeApi:
@@ -92,6 +99,10 @@ class FakeApi:
         self.m, self.b, self.pos = market(t0), book(5000, 5100), 0.0
         self.orders, self.script, self.bodies = {}, [], []
 
+    fee_type, skew = "quadratic", 0.0
+
+    def series(self, s): return {"fee_type": self.fee_type, "fee_multiplier": 1}
+    def clock_skew(self): return self.skew
     def current_market(self, s, now): return self.m if self.m.open <= now < self.m.close else None
     def market(self, t): return self.m
     def book(self, t): return self.b
@@ -180,7 +191,7 @@ class Paper(BotCase):
         self.step(63)
         t = self.journal.read()[0]
         self.assertEqual(t["why"], "stop")
-        self.assertAlmostEqual(t["pnl"], -0.30 - 0.09)
+        self.assertAlmostEqual(t["pnl"], -0.30 - FEES.total(4400, 5, True))
 
     def test_time_exit(self):
         self.enter()
@@ -203,8 +214,7 @@ class Paper(BotCase):
         self.feed.spot = 90100.0
         self.step(10)
         self.step(700)
-        self.feed.strike_seen = None
-        self.bot.gaps.clear()
+        self.feed.ok = False
         self.step(60)
         self.assertIsNone(self.bot.entry)
 
@@ -314,7 +324,7 @@ class Hold(BotCase):
         self.assertEqual(len(self.api.bodies), 1)  # one trade per window, never sold
         self.api.m.result = "yes"
         self.step(901)
-        self.assertAlmostEqual(self.bot.day_pnl, 5 * 0.48 - 0.09)
+        self.assertAlmostEqual(self.bot.day_pnl, 5 * 0.48 - FEES.total(5200, 5, True))
 
     def test_flicker_resets_confirmation(self):
         self.start()
@@ -328,30 +338,30 @@ class Hold(BotCase):
     def test_buys_no_on_a_downtrend(self):
         self.start()
         self.feed.spot, self.feed.trend = 89900.0, -0.001
-        self.step(60); self.step(64)
+        self.step(60); self.step(62); self.step(64)
         self.assertEqual((self.api.bodies[0]["side"], self.api.bodies[0]["price"]), ("ask", "0.4900"))
 
     def test_momentum_against_model_means_no_trade(self):
         self.start()
         self.feed.trend = -0.001
-        self.step(60); self.step(64)
+        self.step(60); self.step(62); self.step(64)
         self.assertEqual(self.api.bodies, [])
 
     def test_restart_settles_saved_position(self):
         self.start()
-        self.step(60); self.step(64)
+        self.step(60); self.step(62); self.step(64)
         self.bot.shutdown()
         self.make(LiveBroker, strategy="hold")
         self.assertEqual(self.bot.pos.count, 5)
         self.api.m.result = "no"
         self.step(901)
-        self.assertAlmostEqual(self.journal.read()[0]["pnl"], -5 * 0.52 - 0.09)
+        self.assertAlmostEqual(self.journal.read()[0]["pnl"], -5 * 0.52 - FEES.total(5200, 5, True))
         self.assertIsNone(self.journal.load_open())
 
     def test_lost_reply_never_double_buys(self):
         self.start()
         self.api.script = ["lost_filled"]
-        self.step(60)
+        self.step(60); self.step(62)
         with self.assertRaises(Uncertain):
             self.step(64)
         for t in range(65, 120):
@@ -359,9 +369,60 @@ class Hold(BotCase):
         self.assertEqual(len(self.api.bodies), 1)
         self.assertEqual((self.bot.pos.count, self.bot.pos.entry), (5, 5200))
 
+    def no_trade(self):
+        for t in range(60, 80):
+            self.step(t)
+        self.assertEqual(self.api.bodies, [])
+
+    def test_unknown_rules_are_not_traded(self):
+        self.api.m.raw["rules_primary"] = RULES.replace("is at least", "is above")
+        self.api.m = Market(self.api.m.raw)
+        self.start()
+        self.no_trade()
+
+    def test_clock_drift_blocks_window(self):
+        self.api.skew = 10.0
+        self.start()
+        self.no_trade()
+
+    def test_stop_file_blocks_entries(self):
+        (self.journal.folder / "STOP").touch()
+        self.start()
+        self.no_trade()
+
+    def test_gap_between_looks_restarts_confirmation(self):
+        self.start()
+        self.step(60)
+        self.step(200)  # computer was asleep
+        self.assertEqual(self.api.bodies, [])
+
+    def test_fee_change_is_picked_up_each_window(self):
+        self.api.fee_type = "flat"
+        self.start()
+        self.step(60)
+        self.assertGreater(self.bot.broker.fees.maker, 0)
+
+    def test_crash_after_recording_does_not_count_trade_twice(self):
+        self.start()
+        self.step(60); self.step(62); self.step(64)
+        saved = self.journal.open_file.read_text()
+        self.api.m.result = "no"
+        self.step(901)
+        self.journal.open_file.write_text(saved)
+        self.make(LiveBroker, strategy="hold")
+        self.assertIsNone(self.bot.pos)
+        self.assertEqual(len(self.journal.read()), 1)
+
+    def test_entry_context_is_recorded(self):
+        self.start()
+        self.step(60); self.step(62); self.step(64)
+        self.api.m.result = "yes"
+        self.step(901)
+        self.assertGreater(self.journal.read()[0]["at_entry"]["model_yes"], 0.5)
+
     def test_stake_must_fit_daily_limit(self):
         self.start(max_daily_loss=2.0)
-        self.step(60); self.step(64)
+        self.step(60); self.step(62); self.step(64)
         self.assertEqual(self.api.bodies, [])
 
 
@@ -369,24 +430,24 @@ class Backtest(unittest.TestCase):
     """Invented prices: a fair market must show no edge, a lagging one must show some."""
 
     def simulate(self, lag):
-        rng, sig, start = random.Random(7), 5e-5, 86400 * 20000
-        steps = 86400 * 6 // 60
-        p, spot = 90000.0, []
-        for i in range(steps + 61):
-            spot.append([start - 3600 + 60 * i, p, p])
-            p *= math.exp(rng.gauss(0, sig * math.sqrt(60)))
-        px = {t: c for t, c, _ in spot}
+        """Quotes come from the same model, fed prices `lag` seconds old."""
+        rng, sig, start, days = random.Random(7), 5e-5, 86400 * 20000, 3
+        x = [90000.0]
+        for _ in range(86400 * days + 3700):
+            x.append(x[-1] * math.exp(rng.gauss(0, sig)))
+        t0, total, index = start - 3700, sum(x[:60]), {}
+        for i in range(60, len(x)):
+            total += x[i] - x[i - 60]
+            index[t0 + i] = total / 60
         windows = []
-        for op in range(start, start + 86400 * 6 - 900, 900):
-            k, end = px[op], op + 900
-            quotes = []
+        for op in range(start, start + 86400 * days - 900, 900):
+            k, end, quotes = index[op], op + 900, []
             for t in range(op + 60, end, 60):
-                fair = 0.5 * (1 + math.erf(math.log(px[t - lag] / k) / sig / math.sqrt(2 * (end - t))))
-                mid = min(max(round(fair * 100), 2), 98) * 100
-                quotes.append([t, mid - 100, mid + 100 if mid < 9800 else 9850])
+                mid = min(max(round(fair_yes(x[t - t0 - lag], k, end - t, sig) * 100), 2), 98) * 100
+                quotes.append([t, mid - 100, mid + 100])
             windows.append({"open": op, "close": end, "strike": k, "ranges": R, "quotes": quotes,
-                            "result": "yes" if px[end] >= k else "no"})
-        return backtest.run(windows, spot, Config(), FEES)
+                            "result": "yes" if index[end] >= k else "no"})
+        return backtest.run(windows, index, Config(), FEES)[0]
 
     def test_fair_market_has_no_edge(self):
         for name, bets in self.simulate(0).items():
@@ -396,20 +457,37 @@ class Backtest(unittest.TestCase):
 
     def test_lagging_market_is_found(self):
         n, _, mean, lo, _ = backtest.stats(self.simulate(120)["model + momentum"])
-        self.assertGreater(n, 100)
+        self.assertGreater(n, 50)
         self.assertGreater(lo, 0)
 
 
-class FeedMath(unittest.TestCase):
-    def test_sigma_and_moves(self):
-        from feed import Feed
-        f, rng, p = Feed(), random.Random(3), 90000.0
-        for i in range(4000):
-            p *= math.exp(rng.gauss(0, 5e-5))
-            f.history.append((1000.0 + i, p))
-        self.assertAlmostEqual(f.sigma(4999), 5e-5, delta=1.2e-5)
-        self.assertAlmostEqual(f.moves(4999, p, (60,))[60], math.log(p / f.history[-61][1]), places=4)
-        self.assertIsNone(f.moves(4999, p, (7200,)))
+class Index(unittest.TestCase):
+    def setUp(self):
+        rng, x = random.Random(3), [45000.0]
+        for _ in range(3659):
+            x.append(x[-1] * math.exp(rng.gauss(0, 5e-5)))
+        self.x = x
+        self.avg = [sum(x[i - 59:i + 1]) / 60 for i in range(59, len(x))]
+
+    def test_unsmooth_recovers_prices(self):
+        got = unsmooth(self.avg)
+        err = [abs(a - b) for a, b in zip(got, self.x[60:])]
+        self.assertLess(sum(err) / len(err), 2.0)  # dollars, on a $45,000 price
+        late = abs(self.avg[-1] - self.x[-1])
+        self.assertLess(err[-1], max(late, 3.0))
+
+    def test_snapshot(self):
+        s = snapshot(1000.0, self.avg)
+        self.assertAlmostEqual(s.sigma, 5.25e-5, delta=1.3e-5)
+        self.assertAlmostEqual(s.moves[60], math.log(self.x[-1] / self.x[-61]), places=4)
+        self.assertIsNone(snapshot(1000.0, self.avg[:100]))
+
+    def test_parse_rejects_gaps(self):
+        pts = [{"t": 1000 * i, "v": v} for i, v in enumerate(self.avg)]
+        wrap = lambda p: {"live_data": {"details": {"timeseries": p}}}
+        self.assertEqual(parse(wrap(pts))[0], len(pts) - 1)
+        self.assertIsNone(parse(wrap(pts[:50] + pts[51:])))
+        self.assertIsNone(parse(wrap([])))
 
 
 class Http(unittest.TestCase):

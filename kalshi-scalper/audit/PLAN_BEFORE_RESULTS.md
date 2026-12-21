@@ -1,0 +1,13 @@
+# Test plan, written before seeing any result
+
+- **Rule tested:** the `hold` strategy with its default settings. The settings come from a published bot
+  whose last change was 2026-11-22.
+- **Test period:** windows closing 2026-11-23 to 2026-12-20 (UTC). 2026-10-30 to 2026-11-22 is shown for
+  context only, because the published settings may have been fitted to it.
+- **Already seen:** one day, 2026-12-20, was run to check the download worked. Its rule table was only partly
+  printed: the "model + momentum" lines were cut off. No setting was changed because of it.
+- **Pass:** net profit per contract is above zero across its whole 95% range in the test period, and the
+  average is still above zero when paying 1c more per contract.
+- **Fail:** the average is at or below zero.
+- **Unclear:** anything else. Then the answer is more paper trading, not live trading.
+- **No tuning** on the test period. If a setting changes, it needs new data from after 2026-12-21.
