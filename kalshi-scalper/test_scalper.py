@@ -540,6 +540,18 @@ class Learning(BotCase):
         self.assertIsNone(self.ledger.refuse(1.5))
         self.assertIn("paper money", self.ledger.refuse(2.5))
 
+    def test_stopping_keeps_the_bet(self):
+        self.start()
+        self.feed.moves = dict.fromkeys(ai.MOVES, 0.0)
+        self.open_window("early")
+        self.api.script = ["ioc"]
+        for t in range(280, 292, 2):
+            self.step(t)
+        self.assertIsNotNone(self.bot.pos)
+        self.bot.shutdown()
+        self.assertEqual(len(self.api.bodies), 1)  # nothing sold
+        self.assertIsNotNone(self.journal.load_open("BTC"))
+
     def test_learns_after_settlement_and_remembers(self):
         self.start()
         self.open_window("late")

@@ -551,7 +551,7 @@ class Bot:
         """Cancel orders and sell what is open."""
         if not self.market or not (self.entry or self.pos or self.exit or self.dirty):
             return
-        if self.cfg.strategy == "hold" and not self.dirty:
+        if self.cfg.strategy != "scalp" and not self.dirty:
             return say("Stopping with a position open. It will settle on its own; start the bot "
                        "again to record the result.")
         say("closing up...")
@@ -566,7 +566,7 @@ class Bot:
                     if o.filled > EPS:
                         self.pos = Position(self.market, o.side, o.price, o.filled, now, o.fee,
                                             size=o.filled)
-                if not self.pos or self.cfg.strategy == "hold":
+                if not self.pos or self.cfg.strategy != "scalp":
                     return
                 if now >= self.market.close:
                     break
