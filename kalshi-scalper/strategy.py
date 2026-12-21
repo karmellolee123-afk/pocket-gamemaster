@@ -10,15 +10,19 @@ from dataclasses import dataclass, fields
 ONE = 10_000
 # coin: decimals Kalshi rounds its settlement price to
 COINS = {"BTC": 2, "ETH": 2, "SOL": 4, "XRP": 4, "DOGE": 7, "BNB": 2, "HYPE": 4}
+# Thirds of a window, by seconds left. The learning bot spreads its bets evenly over them.
+TIMES = {"early": (600, 900), "mid": (300, 600), "late": (0, 300)}
 MIN_SIGMA = 3.6e-5  # per sqrt(second), about 20% annualised
 
 
 @dataclass
 class Config:
-    strategy: str = "hold"  # "hold" or "scalp"
+    strategy: str = "learn"  # "learn", "hold" (the trend rule alone) or "scalp"
     coins: tuple = ("BTC", "ETH", "SOL", "XRP", "DOGE")
     max_open_trades: int = 3  # across all coins, which tend to move together
-    use_ai: bool = False  # let a passed AI model block trades it disagrees with
+
+    paper_money: float = 1000.0  # what the paper account starts with
+    ai_min_edge: float = 0.02  # the learning strategy bets when it sees this much after fees
 
     # hold: buy when model and momentum agree, keep to settlement
     hold_min_edge: float = 0.02
@@ -55,15 +59,13 @@ class Config:
     max_consecutive_losses: int = 6
 
     def __post_init__(self):
-        if self.strategy not in ("hold", "scalp"):
-            raise ValueError('config: strategy must be "hold" or "scalp"')
+        if self.strategy not in ("learn", "hold", "scalp"):
+            raise ValueError('config: strategy must be "learn", "hold" or "scalp"')
         self.coins = tuple(self.coins)
         if not self.coins or len(set(self.coins)) != len(self.coins) or not set(self.coins) <= set(COINS):
             raise ValueError(f"config: coins must be a list from {', '.join(COINS)}")
-        if not isinstance(self.use_ai, bool):
-            raise ValueError("config: use_ai must be true or false")
         for f in fields(self):
-            if f.name in ("strategy", "coins", "use_ai"):
+            if f.name in ("strategy", "coins"):
                 continue
             v = getattr(self, f.name)
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0:
@@ -207,6 +209,10 @@ def hold_signal(cfg, book, model_p, sigma, moves, fees, ranges):
     cost = (limit if side == 1 else ONE - limit) / ONE + fees.per_contract(limit, True)
     count = min(int(cfg.max_contracts), int(cfg.max_trade_cost / cost))
     return ((side, limit, count), None) if count >= 1 else (None, "size")
+
+
+def time_of(left):
+    return next(k for k, (lo, hi) in TIMES.items() if lo < left <= hi or k == "late" or left > 900)
 
 
 def exit_reason(cfg, book, fair, side, entry, held_s, secs_left, taker_fee_pc):

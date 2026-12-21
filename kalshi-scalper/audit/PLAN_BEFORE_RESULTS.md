@@ -22,3 +22,12 @@ Checking windows before 2026-11-23 turned up two faults, now fixed:
 
 The entry rules are unchanged. The fixed version is the one judged. The run already downloading data uses
 the old code, so its result is reported as well.
+
+## Added on 2026-12-21, before running the fixed code or the learning strategy on the test period
+
+The old code's test-period result had been seen at this point: +1.21c per contract, range -1.61 to +4.04.
+
+The `learn` strategy (the live paper bot's default) is also replayed once over the test period, starting from
+the older days' experience and learning as it goes. Each window gets one slot (early, mid or late), always the
+one with the fewest bets so far. Its settings are those in the code at this commit. It is a second look at the
+same weeks, so it can support or weaken the main result but not replace it.

@@ -466,29 +466,106 @@ class ManyCoins(BotCase):
                 Config(coins=bad)
 
 
-class Brain(BotCase):
-    def trade(self, passed, use_ai):
-        self.brain = ai.Model([1.0] + [0.0] * 9, -3.0, passed)  # always thinks DOWN
-        self.make(LiveBroker, strategy="hold", use_ai=use_ai)
-        self.feed.spot, self.api.script = 90100.0, ["ioc"]
-        self.step(60); self.step(62); self.step(64)
-        return len(self.api.bodies)
+class Learning(BotCase):
+    def start(self, paper=True, **cfg):
+        self.brain = ai.Learner()
+        self.make(LiveBroker, strategy="learn", **cfg)
+        self.ledger.paper = paper
+        return self.bot
 
-    def test_unproven_ai_cannot_block(self):
-        self.assertEqual(self.trade(False, True), 1)
+    def open_window(self, slot):
+        self.ledger.times = {k: int(k != slot) for k in self.ledger.times}
+        self.step(5)
+        self.assertEqual(self.bot.slot, slot)
 
-    def test_ai_off_cannot_block(self):
-        self.assertEqual(self.trade(True, False), 1)
+    def test_waits_for_its_slot_then_guesses_with_one_contract(self):
+        self.start()
+        self.feed.moves = dict.fromkeys(ai.MOVES, 0.0)  # nothing worth betting on
+        self.open_window("mid")
+        for t in range(300, 575, 2):
+            self.step(t)
+        self.assertEqual(self.api.bodies, [])
+        self.api.script = ["ioc"]
+        for t in range(580, 592, 2):
+            self.step(t)
+        self.assertEqual([b["count"] for b in self.api.bodies], ["1.00"])
+        self.assertEqual(self.bot.pos.why_in["idea"], "best guess")
+        self.assertEqual(self.ledger.times["mid"], 1)
 
-    def test_passed_ai_blocks_when_it_disagrees(self):
-        self.assertEqual(self.trade(True, True), 0)
+    def test_no_guesses_with_real_orders(self):
+        self.start(paper=False)
+        self.feed.moves = dict.fromkeys(ai.MOVES, 0.0)
+        self.open_window("early")
+        for t in range(6, 800, 2):
+            self.step(t)
+        self.assertEqual(self.api.bodies, [])
+
+    def test_slots_even_out(self):
+        self.start()
+        for i in range(90):
+            slot = self.ledger.pick_time("BTC", 880)
+            if slot != "late" or i % 2:  # late slots often go unfilled
+                self.ledger.times[slot] += 1
+        self.assertLessEqual(max(self.ledger.times.values()) - min(self.ledger.times.values()), 1)
+        self.ledger.slots = {}
+        self.assertEqual({self.ledger.pick_time(c, 880) for c in "ABC"}, {"early", "mid", "late"})
+
+    def test_limits_only_lift_on_paper(self):
+        self.start()
+        self.ledger.day_pnl = -50
+        self.assertIsNone(self.ledger.refuse(5))
+        self.ledger.paper = False
+        self.assertIn("daily loss", self.ledger.refuse(5))
+        self.ledger.paper = True
+        (self.journal.folder / "STOP").touch()
+        self.assertIn("STOP", self.ledger.refuse(5))
+
+    def test_sizes_itself_from_its_record(self):
+        m, good, bad = ai.Learner(), ["good"], ["good", "bad"]
+        self.assertEqual(m.size(good, 0.5, 1000), 1)  # no record yet
+        for i in range(60):
+            m.learn_bet(["good"], 0.5 if i % 3 else -0.5)
+            m.learn_bet(["bad"], -0.5 if i % 3 else 0.5)
+        some = m.size(good, 0.5, 1000)
+        self.assertGreater(some, 10)
+        self.assertAlmostEqual(m.size(good, 0.5, 500), some / 2, delta=1)  # smaller after losses
+        self.assertEqual(m.size(bad, 0.5, 1000), 1)
+        for i in range(300):
+            m.learn_bet(["good"], 0.5 if i % 3 else -0.5)
+        self.assertGreater(m.size(good, 0.5, 1000), some)
+
+    def test_paper_cannot_spend_money_it_lacks(self):
+        self.start()
+        self.ledger.money, self.ledger.stakes = 10.0, {"ETH": 8.0}
+        self.assertIsNone(self.ledger.refuse(1.5))
+        self.assertIn("paper money", self.ledger.refuse(2.5))
+
+    def test_learns_after_settlement_and_remembers(self):
+        self.start()
+        self.open_window("late")
+        for t in range(6, 200, 2):
+            self.step(t)
+        self.assertGreater(len(self.bot.looks), 1)
+        self.api.m.result = "yes"
+        self.step(901)
+        self.step(910)
+        self.assertEqual(self.brain.windows, 1)
+        self.assertEqual(ai.Learner.load(self.bot.brain_file).weights, self.brain.weights)
+
+    def test_stops_a_losing_kind_and_lets_it_back(self):
+        m = ai.Learner()
+        for i in range(40):
+            m.learn_bet(["k"], -0.5 if i % 4 else 0.5)
+        self.assertEqual(m.avoid(["k"]), "k")
+        for _ in range(60):
+            m.learn_bet(["k"], 0.4)
+        self.assertIsNone(m.avoid(["k"]))
 
     def test_learns_a_planted_pattern_and_explains_it(self):
-        rng, rows = random.Random(5), []
+        rng, m = random.Random(5), ai.Learner()
         for _ in range(4000):
             x = [rng.gauss(0, 1) for _ in ai.NAMES]
-            rows.append((x, rng.random() < ai.squash(x[0] + 0.8 * x[5])))
-        m = ai.fit(rows)
+            m.learn_odds([x], rng.random() < ai.squash(x[0] + 0.8 * x[5]))
         self.assertAlmostEqual(m.weights[5], 0.8, delta=0.15)
         self.assertAlmostEqual(m.weights[0], 1.0, delta=0.15)
         self.assertIn("1-minute move says up", m.reasons([0, 0, 0, 0, 0, 2, 0, 0, 0, 0]))

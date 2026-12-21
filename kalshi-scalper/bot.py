@@ -15,8 +15,8 @@ import ai
 from broker import LiveBroker, PaperBroker
 from index_feed import SETTLE_OFFSET, IndexFeed
 from kalshi import Kalshi, Market, Rejected, Signer, Uncertain
-from strategy import (ONE, Config, Fees, blend, entry_order,
-                      exit_reason, fair_yes, hold_signal, snap)
+from strategy import (ONE, TIMES, Config, Fees, blend, entry_order, exit_reason,
+                      fair_yes, hold_signal, snap, time_of)
 
 HERE = Path(__file__).resolve().parent
 EPS = 0.005
@@ -88,21 +88,45 @@ class Position:
     why_in: dict = None  # model, price and signal at entry
 
 
-class Ledger:
-    """Losses and open trades across every coin, checked before each new trade."""
+GUESS_S = 20  # a paper best guess is made this long before its slot ends
 
-    def __init__(self, cfg, journal):
-        self.cfg, self.journal = cfg, journal
+
+class Ledger:
+    """Money, losses and open trades across every coin, checked before each new trade.
+
+    With real orders the limits in the config apply. On paper there are none: the learning
+    strategy sizes its own bets and drops the kinds that lose, and only needs the money.
+    """
+
+    def __init__(self, cfg, journal, paper=False):
+        self.cfg, self.journal, self.paper = cfg, journal, paper
+        self.times = dict.fromkeys(TIMES, 0)  # bets made in each third of a window
+        self.slots = {}  # coin -> the third it is waiting to bet in
         self.stakes = {}  # coin -> dollars that could still be lost
         self.day = f"{datetime.now():%Y-%m-%d}"
+        self.money = cfg.paper_money
         self.day_pnl, self.losses = 0.0, 0
         for t in journal.read():
+            if t.get("timing") in self.times:
+                self.times[t["timing"]] += 1
             if t["day"] == self.day:
                 self.book(t["pnl"])
+            else:
+                self.money += t["pnl"]
 
     def book(self, pnl):
+        self.money += pnl
         self.day_pnl += pnl
         self.losses = self.losses + 1 if pnl < 0 else 0
+
+    def pick_time(self, coin, left):
+        """Give this window the third with the fewest bets so far, so the split evens out."""
+        self.slots.pop(coin, None)
+        waiting = list(self.slots.values())
+        options = [k for k, (lo, _) in TIMES.items() if left > max(lo, self.cfg.hold_last_s) + GUESS_S]
+        if options:
+            self.slots[coin] = min(options, key=lambda k: self.times[k] + waiting.count(k))
+        return self.slots.get(coin)
 
     def halted(self):
         if (self.journal.folder / "STOP").exists():
@@ -110,16 +134,23 @@ class Ledger:
         today = f"{datetime.now():%Y-%m-%d}"
         if today != self.day:
             self.day, self.day_pnl, self.losses = today, 0.0, 0
+        if self.paper:
+            return None
         if self.day_pnl <= -self.cfg.max_daily_loss:
             return f"daily loss limit reached (${self.day_pnl:.2f})"
         if self.losses >= self.cfg.max_consecutive_losses:
             return f"{self.losses} losses in a row"
         return None
 
+    def free(self):
+        return self.money - sum(self.stakes.values())
+
     def refuse(self, stake):
         """Why a new trade costing `stake` is not allowed, or None. Assumes every open trade loses."""
         if self.halted():
             return self.halted()
+        if self.paper:
+            return "not enough paper money" if stake > self.free() else None
         if len(self.stakes) >= self.cfg.max_open_trades:
             return "too many open trades"
         if self.day_pnl - sum(self.stakes.values()) - stake < -self.cfg.max_daily_loss:
@@ -130,10 +161,15 @@ class Ledger:
 class Bot:
     """Trades one coin."""
 
-    def __init__(self, coin, api, broker, feed, cfg, journal, ledger, brain=None):
+    def __init__(self, coin, api, broker, feed, cfg, journal, ledger, brain=None,
+                 brain_file=None):
         self.coin, self.series = coin, f"KX{coin}15M"
         self.ledger, self.brain = ledger, brain
-        self.ai_yes = self.ai_said = None
+        self.brain_file = brain_file or journal.folder / f"brain-{journal.mode}.json"
+        self.ai_yes = self.ai_said = self.x = None
+        self.slot = None
+        self.looks, self.ideas = [], {}  # what this window will teach
+        self.to_score = []  # closed windows waiting for their result
         self.api, self.broker, self.feed = api, broker, feed
         self.cfg, self.journal = cfg, journal
         self.market = None
@@ -163,6 +199,8 @@ class Bot:
         self.ledger.stakes[self.coin] = leg(p.side, p.entry) * p.count + p.fees
 
     def step(self, now, books=None):
+        if self.brain:
+            self.learn(now)
         if self.dirty:
             self.resync(now)
         if self.market and now >= self.market.close:
@@ -176,7 +214,7 @@ class Bot:
             s = self.api.series(self.series)
             self.broker.fees = Fees(s["fee_type"], float(s["fee_multiplier"]))
             skew = self.api.clock_skew()
-            self.start_window(m, held)
+            self.start_window(m, held, now)
             if abs(skew) > 3:
                 self.skip = f"clock off by {skew:+.0f}s"
             elif not m.known_rules:
@@ -192,7 +230,9 @@ class Bot:
         left = m.close - now
         fair = self.fair(now, left, book)
 
-        if self.cfg.strategy == "hold":
+        if self.cfg.strategy == "learn":
+            self.watch(left, book)
+        if self.cfg.strategy != "scalp":
             if not self.pos:
                 self.look_hold(now, left, book)
         elif self.pos:
@@ -202,10 +242,11 @@ class Bot:
         else:
             self.look(now, left, book, fair)
 
-    def start_window(self, market, held):
+    def start_window(self, market, held, now):
         self.market = market
         self.feed.follow(market.event)
         self.window_trades, self.skip, self.signal_since = 0, None, None
+        self.slot = self.ledger.pick_time(self.coin, market.close - now)
         if held:
             self.skip = "account already holds a position here"
             say(f"!! {held:+g} contracts already open in {self.market.ticker}; leaving them alone.")
@@ -216,9 +257,10 @@ class Bot:
         m, s = self.market, self.feed.get(now)
         self.snap = s
         self.model = fair_yes(s.spot, m.strike, m.close - SETTLE_OFFSET - s.time, s.sigma) if s and m.strike else None
-        self.ai_yes = None
+        self.ai_yes = self.x = None
         if self.brain and self.model is not None and book.ok:
             x = ai.features(book, self.model, s)
+            self.x = x
             self.ai_yes = self.brain.up(x)
             if left < 600 and self.ai_said != m.ticker:
                 self.ai_said = m.ticker
@@ -236,27 +278,36 @@ class Bot:
     # ---- hold strategy --------------------------------------------------
     def look_hold(self, now, left, book):
         c, m = self.cfg, self.market
+        if c.strategy == "learn" and time_of(left) != self.slot:
+            self.reason, self.signal_since = f"waiting for its {self.slot} slot", None
+            return
         if self.skip or self.window_trades or left < c.hold_last_s or self.ledger.halted() or self.model is None:
             self.signal_since = None
             return
-        want, self.reason = hold_signal(c, book, self.model, self.snap.sigma, self.snap.moves,
-                                        self.broker.fees, m.ranges)
+        want, self.reason, source = None, None, None
+        for source, want, why in self.wants(book, left):
+            if want and source != "best guess" and c.strategy == "learn":
+                bad = self.brain.avoid(self.kinds(source, want, book, left))
+                want, why = (None, f"learned to avoid: {bad}") if bad else (want, None)
+            self.reason = self.reason or why
+            if want:
+                break
         if not want:
             self.signal_since = None
             return
         self.reason = "signal"
         side, limit, count = want
         # A gap between looks (API error, computer asleep) breaks the confirmation.
-        if not self.signal_since or self.signal_since[0] != side or now - self.last_look > 3:
-            self.signal_since = (side, now)
+        side_now = (source, side)
+        if not self.signal_since or self.signal_since[0] != side_now or now - self.last_look > 3:
+            self.signal_since = (side_now, now)
         self.last_look = now
         if now - self.signal_since[1] < c.hold_confirm_s:
             return
         cost = leg(side, limit) + self.broker.fees.per_contract(limit, True)
-        if c.use_ai and self.brain and self.brain.passed and (
-                self.ai_yes if side == 1 else 1 - self.ai_yes) <= cost:
-            self.reason = "AI disagrees"
-            return
+        if c.strategy == "learn" and self.ledger.paper and source != "best guess":
+            count = min(self.brain.size(self.kinds(source, want, book, left), leg(side, limit), self.ledger.free()),
+                        max(1, int(self.ledger.free() / cost)))
         no = self.ledger.refuse(cost * count)
         if no:
             self.reason = no
@@ -270,11 +321,66 @@ class Bot:
             self.pos = Position(m, side, round(avg), got, now, fee, size=got, why_in={
                 "model_yes": round(self.model, 4), "bid": book.bid / ONE, "ask": book.ask / ONE,
                 "secs_left": round(left), "z": round(self.snap.moves[180] / (self.snap.sigma * 180 ** 0.5), 2),
-                "sigma": self.snap.sigma, "ai_yes": self.ai_yes})
+                "sigma": self.snap.sigma, "ai_yes": self.ai_yes, "idea": source, "timing": time_of(left)})
+            self.ledger.times[time_of(left)] += 1
+            self.ledger.slots.pop(self.coin, None)
             self.stake_open()
             self.journal.save_open(self.coin, self.pos)
-            say(f"  {self.coin} BOUGHT {'YES' if side == 1 else 'NO'} x{got:g} at {leg(side, avg):.4g}, model "
-                f"{self.model if side == 1 else 1 - self.model:.3f}; holding to settlement")
+            say(f"  {self.coin} BOUGHT {'YES' if side == 1 else 'NO'} x{got:g} at {leg(side, avg):.4g} ({source}), "
+                f"model {self.model if side == 1 else 1 - self.model:.3f}; holding to settlement")
+
+    def wants(self, book, left):
+        """The bets on offer right now, best source first: (source, order or None, reason)."""
+        yield ("trend rule", *hold_signal(self.cfg, book, self.model, self.snap.sigma, self.snap.moves,
+                                          self.broker.fees, self.market.ranges))
+        if self.cfg.strategy == "learn" and self.x:
+            if self.ledger.paper or self.brain.passed:
+                yield ("own idea", *self.brain.want(self.cfg, book, self.x, self.broker.fees, self.market.ranges))
+            end = max(TIMES[self.slot][0], self.cfg.hold_last_s) if self.slot else 0
+            if self.ledger.paper and self.slot == time_of(left) and left <= end + GUESS_S:
+                yield ("best guess", *self.brain.guess(self.cfg, book, self.x, self.market.ranges))
+
+    def kinds(self, source, want, book, left):
+        side = want[0]
+        return self.brain.kinds_of(source, self.coin, side, leg(side, book.ask if side == 1 else book.bid),
+                                   left, self.x)
+
+    # ---- learning -------------------------------------------------------
+    def watch(self, left, book):
+        """Once a minute, note what the AI saw, and any bet it wanted, taken or not."""
+        if not self.x or left < 120 or self.skip:
+            return
+        minute = int(left // 60)
+        if self.looks and self.looks[-1][0] == minute:
+            return
+        self.looks.append((minute, self.x))
+        for source, want, _ in self.wants(book, left):
+            if want and source not in self.ideas and source != "best guess":
+                side = want[0]
+                price = book.ask if side == 1 else book.bid
+                self.ideas[source] = (self.kinds(source, want, book, left), side,
+                                      leg(side, price) + self.broker.fees.per_contract(price, True))
+
+    def learn(self, now):
+        """Teach the AI from closed windows once Kalshi has published their results."""
+        if not self.to_score or now < self.to_score[0][0]:
+            return
+        due, ticker, looks, ideas = self.to_score[0]
+        result = self.api.market(ticker).result
+        if result not in ("yes", "no"):
+            self.to_score[0] = (now + 20, ticker, looks, ideas)
+            return
+        self.to_score.pop(0)
+        up = result == "yes"
+        self.brain.learn_odds([x for _, x in looks], up)
+        for kinds, side, cost in ideas.values():
+            before = {k for k in kinds if self.brain.avoid([k])}
+            self.brain.learn_bet(kinds, (up == (side == 1)) - cost)
+            for k in kinds:
+                now_bad = bool(self.brain.avoid([k]))
+                if now_bad != (k in before):
+                    say(f"  LEARNED: {'stop making' if now_bad else 'go back to'} bets of the kind '{k}'")
+        self.brain.save(self.brain_file)
 
     # ---- scalp entry ----------------------------------------------------
     def look(self, now, left, book, fair):
@@ -378,7 +484,8 @@ class Bot:
             "side": "yes" if p.side == 1 else "no", "count": p.size,
             "entry": leg(p.side, p.entry), "last_exit": round(leg(p.side, price), 4),
             "fees": round(p.fees, 4), "pnl": pnl, "held_s": round(now - p.opened, 1), "why": why,
-            "opened": p.opened, "at_entry": p.why_in})
+            "opened": p.opened, "at_entry": p.why_in,
+            "timing": (p.why_in or {}).get("timing"), "idea": (p.why_in or {}).get("idea")})
         say(f"  {self.coin} CLOSED ({why}) P&L ${pnl:+.2f}  day ${self.ledger.day_pnl:+.2f}")
         self.pos = None
         self.journal.save_open(self.coin, None)
@@ -404,6 +511,9 @@ class Bot:
             if result not in ("yes", "no"):
                 return False
             self.reduce(now, self.pos.count, ONE if result == "yes" else 0, 0.0, "settled")
+        if self.looks:
+            self.to_score.append((now + 5, self.market.ticker, self.looks, self.ideas))
+        self.looks, self.ideas = [], {}
         self.market = None
         return True
 
@@ -429,7 +539,7 @@ class Bot:
             self.pos = Position(self.market, side, price, abs(held), now,
                                 self.broker.fees.total(price, abs(held), taker=not entry), size=abs(held))
             self.stake_open()
-            if self.cfg.strategy == "hold":
+            if self.cfg.strategy != "scalp":
                 self.journal.save_open(self.coin, self.pos)
         self.dirty = False
 
@@ -491,6 +601,8 @@ def report(journal):
         se = (sum((p - mean) ** 2 for p in pnl) / (n - 1) / n) ** 0.5
         print(f"95% range for the true average trade: ${mean - 1.96 * se:+.3f} to ${mean + 1.96 * se:+.3f}")
     for label, key in (("how it closed", lambda t: t["why"]),
+                       ("time of bet", lambda t: t.get("timing", "?")),
+                       ("whose idea", lambda t: t.get("idea", "?")),
                        ("coin", lambda t: t["ticker"][2:].split("15M")[0])):
         print(label)
         for k in sorted({key(t) for t in trades}):
@@ -500,9 +612,9 @@ def report(journal):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("command", nargs="?", choices=["run", "report"], default="run")
+    ap.add_argument("command", nargs="?", choices=["run", "report", "lessons"], default="run")
     ap.add_argument("--mode", choices=["paper", "demo", "live"], default="paper")
-    ap.add_argument("--strategy", choices=["hold", "scalp"], help="overrides the config file")
+    ap.add_argument("--strategy", choices=["learn", "hold", "scalp"], help="overrides the config file")
     ap.add_argument("--confirm-live", action="store_true", help="required with --mode live")
     ap.add_argument("--config", type=Path, default=HERE / "config.json")
     ap.add_argument("--data", type=Path, default=HERE / "data")
@@ -513,6 +625,9 @@ def main():
     journal = Journal(a.data, f"{a.mode}-{cfg.strategy}")
     if a.command == "report":
         return report(journal)
+    if a.command == "lessons":
+        mine = a.data / f"brain-{journal.mode}.json"
+        return print(ai.Learner.load(mine if mine.exists() else ai.FILE).lessons())
     if a.mode == "live" and not a.confirm_live:
         sys.exit("Live mode trades real money. Add --confirm-live if you mean it.")
 
@@ -538,12 +653,12 @@ def main():
         if cash < 1:
             sys.exit("No cash where crypto markets trade. Kalshi keeps separate balances per exchange "
                      "shard, so move some to the crypto one on the Kalshi site.")
-    brain = ai.Model.load()
-    if brain:
-        say("AI model loaded. " + ("It can block trades." if cfg.use_ai and brain.passed else
-                                   "It only watches and explains." if not brain.passed else
-                                   "It passed its test, but use_ai is off, so it only watches."))
-    ledger = Ledger(cfg, journal)
+    brain = None
+    if cfg.strategy == "learn":
+        mine = a.data / f"brain-{journal.mode}.json"
+        brain = ai.Learner.load(mine if mine.exists() else ai.FILE)
+        say(f"AI has learned from {brain.windows} windows; it keeps learning from every one it sees.")
+    ledger = Ledger(cfg, journal, paper=a.mode == "paper")
     bots = []
     for coin in cfg.coins:
         feed = IndexFeed(api)
