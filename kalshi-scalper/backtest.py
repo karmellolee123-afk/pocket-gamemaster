@@ -15,7 +15,9 @@ import calendar
 import json
 import math
 import random
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from index_feed import SETTLE_OFFSET, parse, snapshot
@@ -26,9 +28,15 @@ DAY = 86400
 CACHE = Path(__file__).resolve().parent / "data" / "history"
 
 
+PACE_S = 0.17  # Kalshi throttles keyless reads, so requests are spaced out across all threads
+_turn, _next = threading.Lock(), [0.0]
+
+
 def get(api, path, **params):
     for attempt in range(60):
-        time.sleep(0.4)  # Kalshi throttles keyless reads
+        with _turn:
+            time.sleep(max(0, _next[0] - time.monotonic()))
+            _next[0] = time.monotonic() + PACE_S
         try:
             return api.call("GET", path, params)
         except Rejected as e:
@@ -40,16 +48,53 @@ def get(api, path, **params):
         time.sleep(min(2 ** attempt, 3) * random.uniform(0.7, 1.3))  # the budget refills in 3s
 
 
-def load_windows(api, coin, day):
-    """Settled markets closing on a UTC day, each with [end time, bid, ask] quotes."""
-    ms, cursor = [], None
+KEEP = ("ticker", "event_ticker", "open_time", "close_time", "floor_strike", "custom_strike", "strike_type",
+        "result", "price_ranges", "expiration_value", "rules_primary", "exchange_index")
+
+
+def pages(api, path, **params):
+    cursor = None
     while True:
-        d = get(api, "/markets", series_ticker=f"KX{coin}15M", min_close_ts=day,
-                max_close_ts=day + DAY - 1, limit=100, cursor=cursor)
-        ms += [m for m in d["markets"] if m.get("result") in ("yes", "no") and m.get("floor_strike")]
+        d = get(api, path, cursor=cursor, **params)
+        yield d["markets"]
         cursor = d.get("cursor")
         if not cursor:
+            return
+
+
+def archive(api, coin, first_day):
+    """{day: markets} from Kalshi's archive, which can only be read from newest to oldest."""
+    path = CACHE / f"archive-{coin}.json"
+    if path.exists():
+        saved = json.loads(path.read_text())
+        if saved["from"] <= first_day:
+            return {int(k): v for k, v in saved["days"].items()}
+    days = {}
+    for page in pages(api, "/historical/markets", series_ticker=f"KX{coin}15M", limit=1000):
+        for m in page:
+            days.setdefault(int(Market(m).close // DAY) * DAY, []).append({k: m[k] for k in KEEP if k in m})
+        if not page or min(days) < first_day:
             break
+    CACHE.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"from": first_day, "days": days}))
+    return days
+
+
+def minute(c):
+    """[end time, bid, ask, lowest trade, highest trade, volume]; no trades gives None for both."""
+    def price(kind, name):
+        v = c[kind].get(name + "_dollars", c[kind].get(name))  # the archive leaves out the suffix
+        return None if v is None else to_int(v)
+    return [c["end_period_ts"], price("yes_bid", "close"), price("yes_ask", "close"), price("price", "low"),
+            price("price", "high"), float(c.get("volume_fp") or c.get("volume") or 0)]
+
+
+def load_windows(api, coin, day, old=None):
+    """Settled markets closing on a UTC day, each with [end time, bid, ask, low, high, volume] per minute."""
+    ms = old if old is not None else [m for page in pages(
+        api, "/markets", series_ticker=f"KX{coin}15M", min_close_ts=day, max_close_ts=day + DAY - 1,
+        limit=100) for m in page]
+    ms = [m for m in ms if m.get("result") in ("yes", "no") and m.get("floor_strike")]
     out = {}
     for m in ms:
         k = Market(m)
@@ -57,6 +102,12 @@ def load_windows(api, coin, day):
                          "ranges": k.ranges, "quotes": [], "event": k.event,
                          "settle": float(m["expiration_value"]) if m.get("expiration_value") else None}
     names = sorted(out, key=lambda t: out[t]["close"])
+    if old is not None:  # archived windows can only be read one at a time
+        for t in names:
+            d = get(api, f"/historical/markets/{t}/candlesticks", period_interval=1,
+                    start_ts=int(out[t]["open"]), end_ts=int(out[t]["close"]))
+            out[t]["quotes"] = [minute(c) for c in d["candlesticks"]]
+        return list(out.values())
     while names:
         # One request may cover at most 10,000 market-minutes.
         n = 1
@@ -67,9 +118,7 @@ def load_windows(api, coin, day):
                 start_ts=int(out[group[0]]["open"]), end_ts=int(out[group[-1]]["close"]))
         for row in d["markets"]:
             if row["market_ticker"] in out:
-                out[row["market_ticker"]]["quotes"] = [
-                    [c["end_period_ts"], to_int(c["yes_bid"]["close_dollars"]),
-                     to_int(c["yes_ask"]["close_dollars"])] for c in row["candlesticks"]]
+                out[row["market_ticker"]]["quotes"] = [minute(c) for c in row["candlesticks"]]
     return list(out.values())
 
 
@@ -85,8 +134,12 @@ def load_index(api, windows, scale):
     return sorted(out.items())
 
 
+def cache_file(name, day):
+    return CACHE / f"{name}-{time.strftime('%Y%m%d', time.gmtime(day))}.json"
+
+
 def cached(name, day, load):
-    path = CACHE / f"{name}-{time.strftime('%Y%m%d', time.gmtime(day))}.json"
+    path = cache_file(name, day)
     if path.exists():
         return json.loads(path.read_text())
     data = load()
@@ -96,7 +149,7 @@ def cached(name, day, load):
     return data
 
 
-def load(coin, days, until=float("inf")):
+def load(coin, days, until=float("inf"), every=1):
     """Windows, {second: index average} and fees for the last `days` full days before `until`."""
     api = Kalshi("prod")
     s = get(api, f"/series/KX{coin}15M")["series"]
@@ -104,17 +157,25 @@ def load(coin, days, until=float("inf")):
     # Averages of 60 prices are whole multiples of this, so they can be stored exactly.
     scale = 6000 if coin == "BTC" else 60 * 10 ** (COINS[coin] + 3)
     today = int(time.time() // DAY) * DAY
+    wanted = [d for d in range(today - days * DAY, today, DAY) if d < until and d // DAY % every == 0]
+    names = (prefix + "windows", prefix + "index")
+    missing = [d for d in wanted if not all(cache_file(n, d).exists() for n in names)]
+    cutoff = calendar.timegm(time.strptime(get(api, "/historical/cutoff")["market_settled_ts"], "%Y-%m-%dT%H:%M:%SZ"))
+    old = archive(api, coin, missing[0]) if missing and missing[0] < cutoff else {}
+
+    def fetch(day):
+        mine = Kalshi("prod")
+        w = cached(names[0], day, lambda: load_windows(mine, coin, day, old.get(day, []) if day < cutoff else None))
+        cached(names[1], day, lambda: load_index(mine, w, scale))
+        print(f"\r{coin}: downloaded {time.strftime('%Y-%m-%d', time.gmtime(day))} ", end="", flush=True)
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(fetch, random.Random(1).sample(missing, len(missing))))
     windows, index = [], {}
-    for i in range(days, 0, -1):
-        day = today - i * DAY
-        if day >= until:
-            break
-        w = cached(prefix + "windows", day, lambda: load_windows(api, coin, day))
-        windows += w
-        index.update((t, v / scale) for t, v in
-                     cached(prefix + "index", day, lambda: load_index(api, w, scale)))
-        print(f"\r{coin} {time.strftime('%Y-%m-%d', time.gmtime(day))}: {len(windows)} windows",
-              end="", flush=True)
+    for day in wanted:
+        if all(cache_file(n, day).exists() for n in names):
+            windows += json.loads(cache_file(names[0], day).read_text())
+            index.update((t, v / scale) for t, v in json.loads(cache_file(names[1], day).read_text()))
+    print(f"{coin}: {len(windows)} windows", end="")
     print()
     return windows, index, Fees(s["fee_type"], float(s["fee_multiplier"]))
 
@@ -126,7 +187,7 @@ def looks(windows, index, last_s, lag=2):
     """
     for w in sorted(windows, key=lambda w: w["close"]):
         op, end = int(w["open"]), int(w["close"])
-        quotes = {int(t): (b, a) for t, b, a in w["quotes"]}
+        quotes = {int(t): (b, a) for t, b, a, *_ in w["quotes"]}
         for t in range(op + 60, end - int(last_s) + 1, 60):
             avg = [index.get(s) for s in range(t - lag - 3600, t - lag + 1)]
             if t not in quotes or None in avg:
@@ -248,13 +309,14 @@ def show(rules, split):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--days", type=int, default=30)
+    ap.add_argument("--every", type=int, default=1, help="use only every Nth day, to download less")
     ap.add_argument("--coin", choices=list(COINS), default="BTC")
     ap.add_argument("--split", help="first day (YYYY-MM-DD) of the test period; default: newest third")
     ap.add_argument("--config", type=Path, default=Path(__file__).resolve().parent / "config.json")
     a = ap.parse_args()
     cfg = Config.load(a.config) if a.config.exists() else Config()
     today = int(time.time() // DAY) * DAY
-    windows, index, fees = load(a.coin, a.days)
+    windows, index, fees = load(a.coin, a.days, every=a.every)
     if not windows:
         raise SystemExit("\nKalshi returned no settled windows for those days.")
     first = min(w["close"] for w in windows)
