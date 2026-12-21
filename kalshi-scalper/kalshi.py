@@ -1,5 +1,6 @@
 """Small Kalshi REST client (trade API v2, V2 order endpoints)."""
 import base64
+import re
 import time
 from datetime import datetime
 from email.utils import parsedate_to_datetime
@@ -62,15 +63,20 @@ class Market:
         self.event = m.get("event_ticker")
         self.open = ts(m["open_time"])
         self.close = ts(m["close_time"])
-        self.strike = m.get("floor_strike")
+        # Very small prices carry their full precision only in custom_strike.
+        self.strike = (m.get("custom_strike") or {}).get("floor_strike") or m.get("floor_strike")
+        self.strike = float(self.strike) if self.strike is not None else None
         self.strike_type = m.get("strike_type")
         self.result = m.get("result") or ""
         self.shard = m.get("exchange_index")
         rules = m.get("rules_primary") or ""
+        index = re.findall(r"simple average of the sixty seconds of CF Benchmarks' (\w+) before", rules)
+        coin = re.match(r"KX(\w+?)15M-", self.ticker)
+        expected = {"BTC": "BRTI"}.get(coin[1], f"{coin[1]}USDRTI") if coin else None
         # Only trade the contract this bot was written for.
         self.known_rules = (
             self.strike_type == "greater_or_equal" and self.close - self.open == 900
-            and rules.count("simple average of the sixty seconds of CF Benchmarks' BRTI") == 2
+            and len(index) == 2 and index[0] == index[1] == expected
             and "is at least" in rules and "resolves to Yes" in rules)
         self.raw = m
         self.ranges = [
@@ -120,8 +126,16 @@ class Kalshi:
     def market(self, ticker):
         return Market(self.call("GET", f"/markets/{ticker}")["market"])
 
+    def books(self, tickers):
+        """Several order books in one request."""
+        d = self.call("GET", "/markets/orderbooks", {"tickers": tickers})
+        return {b["ticker"]: self._book(b["orderbook_fp"]) for b in d["orderbooks"]}
+
     def book(self, ticker):
-        b = self.call("GET", f"/markets/{ticker}/orderbook")["orderbook_fp"]
+        return self._book(self.call("GET", f"/markets/{ticker}/orderbook")["orderbook_fp"])
+
+    @staticmethod
+    def _book(b):
         bids = [(to_int(p), float(n)) for p, n in b.get("yes_dollars") or []]
         asks = [(ONE - to_int(p), float(n)) for p, n in b.get("no_dollars") or []]
         return Book(sorted(bids, reverse=True), sorted(asks))

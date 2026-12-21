@@ -8,12 +8,17 @@ import math
 from dataclasses import dataclass, fields
 
 ONE = 10_000
+# coin: decimals Kalshi rounds its settlement price to
+COINS = {"BTC": 2, "ETH": 2, "SOL": 4, "XRP": 4, "DOGE": 7, "BNB": 2, "HYPE": 4}
 MIN_SIGMA = 3.6e-5  # per sqrt(second), about 20% annualised
 
 
 @dataclass
 class Config:
     strategy: str = "hold"  # "hold" or "scalp"
+    coins: tuple = ("BTC", "ETH", "SOL", "XRP", "DOGE")
+    max_open_trades: int = 3  # across all coins, which tend to move together
+    use_ai: bool = False  # let a passed AI model block trades it disagrees with
 
     # hold: buy when model and momentum agree, keep to settlement
     hold_min_edge: float = 0.02
@@ -52,8 +57,13 @@ class Config:
     def __post_init__(self):
         if self.strategy not in ("hold", "scalp"):
             raise ValueError('config: strategy must be "hold" or "scalp"')
+        self.coins = tuple(self.coins)
+        if not self.coins or len(set(self.coins)) != len(self.coins) or not set(self.coins) <= set(COINS):
+            raise ValueError(f"config: coins must be a list from {', '.join(COINS)}")
+        if not isinstance(self.use_ai, bool):
+            raise ValueError("config: use_ai must be true or false")
         for f in fields(self):
-            if f.name == "strategy":
+            if f.name in ("strategy", "coins", "use_ai"):
                 continue
             v = getattr(self, f.name)
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0:
@@ -166,7 +176,7 @@ def entry_order(cfg, book, fair, ranges, maker_fee_pc=0.0):
     return (side, price, count) if count >= 1 else None
 
 
-MOVES = (60, 180, 300, 3600)  # look-backs in seconds
+MOVES = (5, 10, 20, 60, 180, 300, 900, 3600)  # look-backs in seconds
 SIGMA_WIDEN = 1.05
 
 

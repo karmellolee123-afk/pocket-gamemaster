@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Kalshi BTC 15-minute bot. Paper trading unless --mode says otherwise."""
+"""Kalshi 15-minute crypto bot. Paper trading unless --mode says otherwise."""
 import argparse
 import csv
 import json
@@ -11,13 +11,13 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+import ai
 from broker import LiveBroker, PaperBroker
 from index_feed import SETTLE_OFFSET, IndexFeed
 from kalshi import Kalshi, Market, Rejected, Signer, Uncertain
 from strategy import (ONE, Config, Fees, blend, entry_order,
                       exit_reason, fair_yes, hold_signal, snap)
 
-SERIES = "KXBTC15M"
 HERE = Path(__file__).resolve().parent
 EPS = 0.005
 
@@ -33,23 +33,25 @@ class Journal:
         folder.mkdir(parents=True, exist_ok=True)
         self.trades = folder / f"trades-{mode}.jsonl"
         self.folder, self.mode = folder, mode
-        self.open_file = folder / f"open-{mode}.json"
 
-    def save_open(self, pos):
+    def open_path(self, coin):
+        return self.folder / f"open-{self.mode}-{coin}.json"
+
+    def save_open(self, coin, pos):
         """Remember a position held to settlement so a restart can still settle it."""
         if pos is None:
-            self.open_file.unlink(missing_ok=True)
+            self.open_path(coin).unlink(missing_ok=True)
             return
-        tmp = self.open_file.with_suffix(".tmp")
+        tmp = self.open_path(coin).with_suffix(".tmp")
         tmp.write_text(json.dumps({
             "market": pos.market.raw, "side": pos.side, "entry": pos.entry, "count": pos.count,
             "opened": pos.opened, "fees": pos.fees, "size": pos.size, "why_in": pos.why_in}))
-        os.replace(tmp, self.open_file)  # a crash leaves the old file or the new one, never half
+        os.replace(tmp, self.open_path(coin))  # a crash leaves the old file or the new one, never half
 
-    def load_open(self):
-        if not self.open_file.exists():
+    def load_open(self, coin):
+        if not self.open_path(coin).exists():
             return None
-        d = json.loads(self.open_file.read_text())
+        d = json.loads(self.open_path(coin).read_text())
         d["market"] = Market(d["market"])
         return Position(**d)
 
@@ -69,7 +71,7 @@ class Journal:
             w = csv.writer(f)
             if new:
                 w.writerow(["time", "ticker", "secs_left", "index_time", "spot", "strike",
-                            "sigma", "model_yes", "yes_bid", "yes_ask", "last_reason"])
+                            "sigma", "model_yes", "yes_bid", "yes_ask", "last_reason", "ai_yes"])
             w.writerow(row)
 
 
@@ -86,8 +88,52 @@ class Position:
     why_in: dict = None  # model, price and signal at entry
 
 
+class Ledger:
+    """Losses and open trades across every coin, checked before each new trade."""
+
+    def __init__(self, cfg, journal):
+        self.cfg, self.journal = cfg, journal
+        self.stakes = {}  # coin -> dollars that could still be lost
+        self.day = f"{datetime.now():%Y-%m-%d}"
+        self.day_pnl, self.losses = 0.0, 0
+        for t in journal.read():
+            if t["day"] == self.day:
+                self.book(t["pnl"])
+
+    def book(self, pnl):
+        self.day_pnl += pnl
+        self.losses = self.losses + 1 if pnl < 0 else 0
+
+    def halted(self):
+        if (self.journal.folder / "STOP").exists():
+            return "STOP file present"
+        today = f"{datetime.now():%Y-%m-%d}"
+        if today != self.day:
+            self.day, self.day_pnl, self.losses = today, 0.0, 0
+        if self.day_pnl <= -self.cfg.max_daily_loss:
+            return f"daily loss limit reached (${self.day_pnl:.2f})"
+        if self.losses >= self.cfg.max_consecutive_losses:
+            return f"{self.losses} losses in a row"
+        return None
+
+    def refuse(self, stake):
+        """Why a new trade costing `stake` is not allowed, or None. Assumes every open trade loses."""
+        if self.halted():
+            return self.halted()
+        if len(self.stakes) >= self.cfg.max_open_trades:
+            return "too many open trades"
+        if self.day_pnl - sum(self.stakes.values()) - stake < -self.cfg.max_daily_loss:
+            return "could pass the daily loss limit"
+        return None
+
+
 class Bot:
-    def __init__(self, api, broker, feed, cfg, journal):
+    """Trades one coin."""
+
+    def __init__(self, coin, api, broker, feed, cfg, journal, ledger, brain=None):
+        self.coin, self.series = coin, f"KX{coin}15M"
+        self.ledger, self.brain = ledger, brain
+        self.ai_yes = self.ai_said = None
         self.api, self.broker, self.feed = api, broker, feed
         self.cfg, self.journal = cfg, journal
         self.market = None
@@ -101,47 +147,33 @@ class Bot:
         self.not_before = 0.0
         self.dirty = False
         self.skip = None
-        today = f"{datetime.now():%Y-%m-%d}"
-        done = [t for t in journal.read() if t["day"] == today]
-        self.day, self.day_pnl = today, sum(t["pnl"] for t in done)
-        self.losses = 0
-        for t in done:
-            self.losses = self.losses + 1 if t["pnl"] < 0 else 0
-        self.pos = journal.load_open()
+        self.pos = journal.load_open(coin)
         if self.pos and any(t.get("opened") == self.pos.opened for t in journal.read()):
             self.pos = None  # already recorded; the last run stopped before clearing the file
-            journal.save_open(None)
+            journal.save_open(coin, None)
         if self.pos:
             self.market, self.window_trades = self.pos.market, 1
             self.feed.follow(self.market.event)
+            self.stake_open()
             say(f"picked up an open position in {self.market.ticker} from the last run")
 
-    # ---- risk -----------------------------------------------------------
-    def halted(self):
-        if (self.journal.folder / "STOP").exists():
-            return "STOP file present"
-        today = f"{datetime.now():%Y-%m-%d}"
-        if today != self.day:
-            self.day, self.day_pnl, self.losses = today, 0.0, 0
-        if self.day_pnl <= -self.cfg.max_daily_loss:
-            return f"daily loss limit reached (${self.day_pnl:.2f})"
-        if self.losses >= self.cfg.max_consecutive_losses:
-            return f"{self.losses} losses in a row"
-        return None
-
     # ---- main step ------------------------------------------------------
-    def step(self, now):
+    def stake_open(self):
+        p = self.pos
+        self.ledger.stakes[self.coin] = leg(p.side, p.entry) * p.count + p.fees
+
+    def step(self, now, books=None):
         if self.dirty:
             self.resync(now)
         if self.market and now >= self.market.close:
             if not self.finish_window(now):
                 return
         if not self.market:
-            m = self.api.current_market(SERIES, now)
+            m = self.api.current_market(self.series, now)
             if not m:
                 return
             held = self.broker.recover(m.ticker)
-            s = self.api.series(SERIES)
+            s = self.api.series(self.series)
             self.broker.fees = Fees(s["fee_type"], float(s["fee_multiplier"]))
             skew = self.api.clock_skew()
             self.start_window(m, held)
@@ -156,7 +188,7 @@ class Bot:
             fresh = self.api.market(m.ticker)
             m.strike, m.strike_type = fresh.strike, fresh.strike_type
 
-        book = self.api.book(m.ticker)
+        book = (books or {}).get(m.ticker) or self.api.book(m.ticker)
         left = m.close - now
         fair = self.fair(now, left, book)
 
@@ -177,16 +209,25 @@ class Bot:
         if held:
             self.skip = "account already holds a position here"
             say(f"!! {held:+g} contracts already open in {self.market.ticker}; leaving them alone.")
-        say(f"window {self.market.ticker}  day P&L ${self.day_pnl:+.2f}")
+        say(f"window {self.market.ticker}  day P&L ${self.ledger.day_pnl:+.2f}")
 
     def fair(self, now, left, book):
         """Blended fair YES price, or None when any input is missing."""
         m, s = self.market, self.feed.get(now)
         self.snap = s
         self.model = fair_yes(s.spot, m.strike, m.close - SETTLE_OFFSET - s.time, s.sigma) if s and m.strike else None
+        self.ai_yes = None
+        if self.brain and self.model is not None and book.ok:
+            x = ai.features(book, self.model, s)
+            self.ai_yes = self.brain.up(x)
+            if left < 600 and self.ai_said != m.ticker:
+                self.ai_said = m.ticker
+                say(f"  {self.coin} AI: {self.ai_yes:.0%} up, Kalshi's price says {book.mid / ONE:.0%}. "
+                    f"{self.brain.reasons(x)}")
         self.journal.tick([round(now, 2), m.ticker, round(left, 1), s and round(s.time, 1),
-                           s and round(s.spot, 2), m.strike, s and s.sigma, self.model,
-                           book.bid and book.bid / ONE, book.ask and book.ask / ONE, self.reason])
+                           s and float(f"{s.spot:.9g}"), m.strike, s and s.sigma, self.model,
+                           book.bid and book.bid / ONE, book.ask and book.ask / ONE, self.reason,
+                           self.ai_yes and round(self.ai_yes, 4)])
         self.reason = None
         if self.model is None or not book.ok:
             return None
@@ -195,7 +236,7 @@ class Bot:
     # ---- hold strategy --------------------------------------------------
     def look_hold(self, now, left, book):
         c, m = self.cfg, self.market
-        if self.skip or self.window_trades or left < c.hold_last_s or self.halted() or self.model is None:
+        if self.skip or self.window_trades or left < c.hold_last_s or self.ledger.halted() or self.model is None:
             self.signal_since = None
             return
         want, self.reason = hold_signal(c, book, self.model, self.snap.sigma, self.snap.moves,
@@ -211,8 +252,14 @@ class Bot:
         self.last_look = now
         if now - self.signal_since[1] < c.hold_confirm_s:
             return
-        # The whole stake is at risk, so it has to fit in what is left of today's limit.
-        if self.day_pnl - leg(side, limit) * count < -c.max_daily_loss:
+        cost = leg(side, limit) + self.broker.fees.per_contract(limit, True)
+        if c.use_ai and self.brain and self.brain.passed and (
+                self.ai_yes if side == 1 else 1 - self.ai_yes) <= cost:
+            self.reason = "AI disagrees"
+            return
+        no = self.ledger.refuse(cost * count)
+        if no:
+            self.reason = no
             return
         self.signal_since = None
         self.limit, self.dirty = limit, True
@@ -223,15 +270,16 @@ class Bot:
             self.pos = Position(m, side, round(avg), got, now, fee, size=got, why_in={
                 "model_yes": round(self.model, 4), "bid": book.bid / ONE, "ask": book.ask / ONE,
                 "secs_left": round(left), "z": round(self.snap.moves[180] / (self.snap.sigma * 180 ** 0.5), 2),
-                "sigma": self.snap.sigma})
-            self.journal.save_open(self.pos)
-            say(f"  BOUGHT {'YES' if side == 1 else 'NO'} x{got:g} at {leg(side, avg):.4g}, model "
+                "sigma": self.snap.sigma, "ai_yes": self.ai_yes})
+            self.stake_open()
+            self.journal.save_open(self.coin, self.pos)
+            say(f"  {self.coin} BOUGHT {'YES' if side == 1 else 'NO'} x{got:g} at {leg(side, avg):.4g}, model "
                 f"{self.model if side == 1 else 1 - self.model:.3f}; holding to settlement")
 
     # ---- scalp entry ----------------------------------------------------
     def look(self, now, left, book, fair):
         c, m = self.cfg, self.market
-        if (fair is None or self.skip or now < self.not_before or self.halted()
+        if (fair is None or self.skip or now < self.not_before or self.ledger.halted()
                 or self.window_trades >= c.max_trades_per_window
                 or now - m.open < c.no_entry_first_s or left < c.no_entry_last_s):
             return
@@ -240,12 +288,14 @@ class Bot:
         if not want:
             return
         side, price, count = want
+        if self.ledger.refuse(leg(side, price) * count):
+            return
         self.dirty = True
         self.entry = self.broker.rest(m, side, price, count, now + c.entry_ttl_s + 15, book)
         self.dirty = False
         if self.entry:
             self.entry.placed = now
-            say(f"  bid {'YES' if side == 1 else 'NO'} x{count} at "
+            say(f"  {self.coin} bid {'YES' if side == 1 else 'NO'} x{count} at "
                 f"{leg(side, price):.4g}  (fair {leg(side, fair):.3f})")
         else:
             self.not_before = now + 5
@@ -264,7 +314,8 @@ class Bot:
         if o.filled > EPS:
             self.window_trades += 1
             self.pos = Position(self.market, o.side, o.price, o.filled, now, o.fee, size=o.filled)
-            say(f"  FILLED {'YES' if o.side == 1 else 'NO'} x{o.filled:g} at {leg(o.side, o.price):.4g}")
+            self.stake_open()
+            say(f"  {self.coin} FILLED {'YES' if o.side == 1 else 'NO'} x{o.filled:g} at {leg(o.side, o.price):.4g}")
 
     # ---- exit -----------------------------------------------------------
     def manage(self, now, left, book, fair):
@@ -321,20 +372,20 @@ class Bot:
         if p.count > EPS:
             return
         pnl = round(p.gross - p.fees, 4)
-        self.day_pnl += pnl
-        self.losses = self.losses + 1 if pnl < 0 else 0
+        self.ledger.book(pnl)
         self.journal.add({
-            "day": self.day, "time": round(now, 1), "ticker": p.market.ticker,
+            "day": self.ledger.day, "time": round(now, 1), "ticker": p.market.ticker,
             "side": "yes" if p.side == 1 else "no", "count": p.size,
             "entry": leg(p.side, p.entry), "last_exit": round(leg(p.side, price), 4),
             "fees": round(p.fees, 4), "pnl": pnl, "held_s": round(now - p.opened, 1), "why": why,
             "opened": p.opened, "at_entry": p.why_in})
-        say(f"  CLOSED ({why}) P&L ${pnl:+.2f}  day ${self.day_pnl:+.2f}")
+        say(f"  {self.coin} CLOSED ({why}) P&L ${pnl:+.2f}  day ${self.ledger.day_pnl:+.2f}")
         self.pos = None
-        self.journal.save_open(None)
+        self.journal.save_open(self.coin, None)
+        self.ledger.stakes.pop(self.coin, None)
         self.not_before = now + self.cfg.cooldown_s
-        if self.halted():
-            say(f"!! no more entries today: {self.halted()}")
+        if self.ledger.halted():
+            say(f"!! no more entries today: {self.ledger.halted()}")
 
     # ---- window end and recovery ----------------------------------------
     def finish_window(self, now):
@@ -377,8 +428,9 @@ class Bot:
             self.window_trades += 1
             self.pos = Position(self.market, side, price, abs(held), now,
                                 self.broker.fees.total(price, abs(held), taker=not entry), size=abs(held))
+            self.stake_open()
             if self.cfg.strategy == "hold":
-                self.journal.save_open(self.pos)
+                self.journal.save_open(self.coin, self.pos)
         self.dirty = False
 
     def last_mid(self, pos):
@@ -438,9 +490,12 @@ def report(journal):
     if n > 1:
         se = (sum((p - mean) ** 2 for p in pnl) / (n - 1) / n) ** 0.5
         print(f"95% range for the true average trade: ${mean - 1.96 * se:+.3f} to ${mean + 1.96 * se:+.3f}")
-    for why in sorted({t["why"] for t in trades}):
-        g = [t["pnl"] for t in trades if t["why"] == why]
-        print(f"  {why:10} {len(g):4}  ${sum(g):+.2f}")
+    for label, key in (("how it closed", lambda t: t["why"]),
+                       ("coin", lambda t: t["ticker"][2:].split("15M")[0])):
+        print(label)
+        for k in sorted({key(t) for t in trades}):
+            g = [t["pnl"] for t in trades if key(t) == k]
+            print(f"  {k:10} {len(g):4}  ${sum(g):+.2f}")
 
 
 def main():
@@ -475,20 +530,27 @@ def main():
     skew = api.clock_skew()
     if abs(skew) > 3:
         sys.exit(f"This computer's clock is off by about {skew:+.0f}s. Fix it before trading.")
-    s = api.series(SERIES)
-    fees = Fees(s["fee_type"], float(s["fee_multiplier"]))
-    say(f"{a.mode.upper()} mode, {cfg.strategy} strategy. Fees: {s['fee_type']} x{s['fee_multiplier']}")
+    say(f"{a.mode.upper()} mode, {cfg.strategy} strategy, {', '.join(cfg.coins)}")
     if signer:
-        m = api.current_market(SERIES, time.time())
+        m = api.current_market(f"KX{cfg.coins[0]}15M", time.time())
         cash = api.balance(m.shard if m else None)
-        say(f"cash available to this market: ${cash:.2f}")
+        say(f"cash available to these markets: ${cash:.2f}")
         if cash < 1:
-            sys.exit("No cash where BTC markets trade. Kalshi keeps separate balances per exchange "
+            sys.exit("No cash where crypto markets trade. Kalshi keeps separate balances per exchange "
                      "shard, so move some to the crypto one on the Kalshi site.")
-    feed = IndexFeed(api)
-    feed.start()
+    brain = ai.Model.load()
+    if brain:
+        say("AI model loaded. " + ("It can block trades." if cfg.use_ai and brain.passed else
+                                   "It only watches and explains." if not brain.passed else
+                                   "It passed its test, but use_ai is off, so it only watches."))
+    ledger = Ledger(cfg, journal)
+    bots = []
+    for coin in cfg.coins:
+        feed = IndexFeed(api)
+        feed.start()
+        broker = (PaperBroker if a.mode == "paper" else LiveBroker)(api, Fees("unknown", 1))
+        bots.append(Bot(coin, api, broker, feed, cfg, journal, ledger, brain))
     say("Watching. Most looks end in no trade, so long quiet stretches are normal.")
-    bot = Bot(api, (PaperBroker if a.mode == "paper" else LiveBroker)(api, fees), feed, cfg, journal)
 
     def stop(*_):
         raise KeyboardInterrupt
@@ -496,16 +558,26 @@ def main():
     try:
         while True:
             t0 = time.time()
+            books = {}
             try:
-                bot.step(t0)
-            except (Uncertain, Rejected, RuntimeError) as e:
+                open_now = [b.market.ticker for b in bots if b.market and t0 < b.market.close]
+                books = api.books(open_now) if open_now else {}
+            except (Uncertain, Rejected) as e:
                 say(f"  !! {e}")
                 time.sleep(1)
+            for bot in bots:
+                if bot.market and time.time() < bot.market.close and bot.market.ticker not in books:
+                    continue  # no fresh prices for this one; try again next time round
+                try:
+                    bot.step(time.time(), books)
+                except (Uncertain, Rejected, RuntimeError) as e:
+                    say(f"  !! {bot.coin}: {e}")
             time.sleep(max(0.05, 1 - (time.time() - t0)))
     except KeyboardInterrupt:
         pass
     finally:
-        bot.shutdown()
+        for bot in bots:
+            bot.shutdown()
 
 
 if __name__ == "__main__":

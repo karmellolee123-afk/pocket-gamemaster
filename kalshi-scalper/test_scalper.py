@@ -11,10 +11,11 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest import mock
 
+import ai
 import backtest
 import bot as botmod
 import broker as brokermod
-from bot import Bot, Journal
+from bot import Bot, Journal, Ledger
 from broker import LiveBroker, PaperBroker
 from kalshi import Kalshi, Market, Rejected, Signer, Uncertain
 from index_feed import Snapshot, parse, snapshot, unsmooth
@@ -86,7 +87,7 @@ class FakeFeed:
 
 def market(t0, strike=90000.0):
     iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
-    return Market({"ticker": "M1", "open_time": iso(t0), "close_time": iso(t0 + 900),
+    return Market({"ticker": "KXBTC15M-M1", "open_time": iso(t0), "close_time": iso(t0 + 900),
                    "floor_strike": strike, "strike_type": "greater_or_equal",
                    "price_ranges": [{"start": "0", "end": "1", "step": "0.01"}],
                    "rules_primary": RULES})
@@ -147,6 +148,8 @@ class FakeApi:
 
 
 class BotCase(unittest.TestCase):
+    brain = None
+
     def setUp(self):
         self.t0 = float(int(time.time()))
         self.api, self.feed = FakeApi(self.t0), FakeFeed()
@@ -159,7 +162,10 @@ class BotCase(unittest.TestCase):
 
     def make(self, cls, **cfg):
         cfg.setdefault("strategy", "scalp")
-        self.bot = Bot(self.api, cls(self.api, FEES), self.feed, Config(**cfg), self.journal)
+        cfg = Config(**cfg)
+        self.ledger = Ledger(cfg, self.journal)
+        self.bot = Bot("BTC", self.api, cls(self.api, FEES), self.feed, cfg, self.journal, self.ledger,
+                       self.brain)
         return self.bot
 
     def step(self, t): self.bot.step(self.t0 + t)
@@ -182,7 +188,7 @@ class Paper(BotCase):
         self.api.b = book(5400, 5500)
         self.step(63)
         self.assertIsNone(self.bot.pos)
-        self.assertAlmostEqual(self.bot.day_pnl, 0.20)
+        self.assertAlmostEqual(self.ledger.day_pnl, 0.20)
 
     def test_stop_costs_slippage_and_fee(self):
         self.enter()
@@ -207,7 +213,7 @@ class Paper(BotCase):
         self.assertIsNotNone(self.bot.pos)  # waits for the result
         self.api.m.result = "no"
         self.step(905)
-        self.assertAlmostEqual(self.bot.day_pnl, -2.5)
+        self.assertAlmostEqual(self.ledger.day_pnl, -2.5)
 
     def test_no_entry_when_inputs_missing_or_late(self):
         self.make(PaperBroker)
@@ -225,7 +231,7 @@ class Paper(BotCase):
         self.feed.spot = 90100.0
         self.step(60)
         self.assertIsNone(self.bot.entry)
-        self.assertIn("daily loss", self.bot.halted())
+        self.assertIn("daily loss", self.ledger.halted())
 
 
 class Live(BotCase):
@@ -249,7 +255,7 @@ class Live(BotCase):
         self.api.fill("o1", 2)
         self.step(63)
         self.assertEqual(self.api.pos, 0)
-        self.assertAlmostEqual(self.bot.day_pnl, 0.08)
+        self.assertAlmostEqual(self.ledger.day_pnl, 0.08)
 
     def test_stop_after_partial_target_never_oversells(self):
         self.start()
@@ -277,7 +283,7 @@ class Live(BotCase):
             self.step(60)
         self.feed.spot = 90000.0
         self.step(61)
-        self.assertEqual(self.api.resting("M1"), [])
+        self.assertEqual(self.api.resting("KXBTC15M-M1"), [])
         self.assertIsNone(self.bot.pos)
 
     def test_existing_position_is_left_alone(self):
@@ -301,7 +307,7 @@ class Live(BotCase):
         self.api.script = ["ioc"]
         self.bot.shutdown()
         self.assertEqual(self.api.pos, 0)
-        self.assertEqual(self.api.resting("M1"), [])
+        self.assertEqual(self.api.resting("KXBTC15M-M1"), [])
 
 
 class Hold(BotCase):
@@ -324,7 +330,7 @@ class Hold(BotCase):
         self.assertEqual(len(self.api.bodies), 1)  # one trade per window, never sold
         self.api.m.result = "yes"
         self.step(901)
-        self.assertAlmostEqual(self.bot.day_pnl, 5 * 0.48 - FEES.total(5200, 5, True))
+        self.assertAlmostEqual(self.ledger.day_pnl, 5 * 0.48 - FEES.total(5200, 5, True))
 
     def test_flicker_resets_confirmation(self):
         self.start()
@@ -356,7 +362,7 @@ class Hold(BotCase):
         self.api.m.result = "no"
         self.step(901)
         self.assertAlmostEqual(self.journal.read()[0]["pnl"], -5 * 0.52 - FEES.total(5200, 5, True))
-        self.assertIsNone(self.journal.load_open())
+        self.assertIsNone(self.journal.load_open("BTC"))
 
     def test_lost_reply_never_double_buys(self):
         self.start()
@@ -405,10 +411,10 @@ class Hold(BotCase):
     def test_crash_after_recording_does_not_count_trade_twice(self):
         self.start()
         self.step(60); self.step(62); self.step(64)
-        saved = self.journal.open_file.read_text()
+        saved = self.journal.open_path("BTC").read_text()
         self.api.m.result = "no"
         self.step(901)
-        self.journal.open_file.write_text(saved)
+        self.journal.open_path("BTC").write_text(saved)
         self.make(LiveBroker, strategy="hold")
         self.assertIsNone(self.bot.pos)
         self.assertEqual(len(self.journal.read()), 1)
@@ -424,6 +430,68 @@ class Hold(BotCase):
         self.start(max_daily_loss=2.0)
         self.step(60); self.step(62); self.step(64)
         self.assertEqual(self.api.bodies, [])
+
+
+class ManyCoins(BotCase):
+    def test_limits_are_shared(self):
+        self.make(LiveBroker, strategy="hold", max_open_trades=2)
+        L = self.ledger
+        self.assertIsNone(L.refuse(3))
+        L.stakes = {"ETH": 4.0}
+        self.assertIsNone(L.refuse(3))
+        self.assertIn("daily loss", L.refuse(6.5))  # ETH and this could both lose
+        L.stakes = {"ETH": 1.0, "SOL": 1.0}
+        self.assertIn("too many", L.refuse(1))
+
+    def test_each_coin_keeps_its_own_open_position(self):
+        self.make(LiveBroker, strategy="hold")
+        self.feed.spot, self.api.script = 90100.0, ["ioc"]
+        self.step(60); self.step(62); self.step(64)
+        self.assertGreater(self.ledger.stakes["BTC"], 2.5)
+        self.assertIsNone(self.journal.load_open("ETH"))
+        self.make(LiveBroker, strategy="hold")
+        self.assertGreater(self.ledger.stakes["BTC"], 2.5)  # still counted after a restart
+        self.api.m.result = "yes"
+        self.step(901)
+        self.assertEqual(self.ledger.stakes, {})
+
+    def test_other_coins_rules(self):
+        raw = dict(self.api.m.raw, ticker="KXETH15M-X", rules_primary=RULES.replace("BRTI", "ETHUSDRTI"))
+        self.assertTrue(Market(raw).known_rules)
+        self.assertFalse(Market(dict(raw, rules_primary=RULES)).known_rules)
+
+    def test_bad_coins(self):
+        for bad in ((), ("BTC", "BTC"), ("NOPE",)):
+            with self.assertRaises(ValueError):
+                Config(coins=bad)
+
+
+class Brain(BotCase):
+    def trade(self, passed, use_ai):
+        self.brain = ai.Model([1.0] + [0.0] * 9, -3.0, passed)  # always thinks DOWN
+        self.make(LiveBroker, strategy="hold", use_ai=use_ai)
+        self.feed.spot, self.api.script = 90100.0, ["ioc"]
+        self.step(60); self.step(62); self.step(64)
+        return len(self.api.bodies)
+
+    def test_unproven_ai_cannot_block(self):
+        self.assertEqual(self.trade(False, True), 1)
+
+    def test_ai_off_cannot_block(self):
+        self.assertEqual(self.trade(True, False), 1)
+
+    def test_passed_ai_blocks_when_it_disagrees(self):
+        self.assertEqual(self.trade(True, True), 0)
+
+    def test_learns_a_planted_pattern_and_explains_it(self):
+        rng, rows = random.Random(5), []
+        for _ in range(4000):
+            x = [rng.gauss(0, 1) for _ in ai.NAMES]
+            rows.append((x, rng.random() < ai.squash(x[0] + 0.8 * x[5])))
+        m = ai.fit(rows)
+        self.assertAlmostEqual(m.weights[5], 0.8, delta=0.15)
+        self.assertAlmostEqual(m.weights[0], 1.0, delta=0.15)
+        self.assertIn("1-minute move says up", m.reasons([0, 0, 0, 0, 0, 2, 0, 0, 0, 0]))
 
 
 class Backtest(unittest.TestCase):

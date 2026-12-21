@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Replay the hold strategy over settled KXBTC15M windows. Public data, no key.
+"""Replay the hold strategy over settled 15-minute windows. Public data, no key.
 
-    python backtest.py --days 30
+    python backtest.py --days 30 --coin BTC
 
 Uses the same hold_signal() as the live bot, once a minute, on Kalshi's
 1-minute quote candles and the one-second settlement index. The Kalshi loader follows
@@ -20,9 +20,8 @@ from pathlib import Path
 
 from index_feed import SETTLE_OFFSET, parse, snapshot
 from kalshi import Kalshi, Market, Rejected, Uncertain
-from strategy import MOVES, ONE, Book, Config, Fees, fair_yes, hold_signal, to_int
+from strategy import COINS, MOVES, ONE, Book, Config, Fees, fair_yes, hold_signal, to_int
 
-SERIES = "KXBTC15M"
 DAY = 86400
 CACHE = Path(__file__).resolve().parent / "data" / "history"
 
@@ -41,11 +40,11 @@ def get(api, path, **params):
         time.sleep(min(2 ** attempt, 3) * random.uniform(0.7, 1.3))  # the budget refills in 3s
 
 
-def load_windows(api, day):
+def load_windows(api, coin, day):
     """Settled markets closing on a UTC day, each with [end time, bid, ask] quotes."""
     ms, cursor = [], None
     while True:
-        d = get(api, "/markets", series_ticker=SERIES, min_close_ts=day,
+        d = get(api, "/markets", series_ticker=f"KX{coin}15M", min_close_ts=day,
                 max_close_ts=day + DAY - 1, limit=100, cursor=cursor)
         ms += [m for m in d["markets"] if m.get("result") in ("yes", "no") and m.get("floor_strike")]
         cursor = d.get("cursor")
@@ -74,16 +73,15 @@ def load_windows(api, day):
     return list(out.values())
 
 
-def load_index(api, day, windows):
-    """{second: settlement-index average} for a UTC day, from each hour's last window."""
+def load_index(api, windows, scale):
+    """{second: settlement-index average} for one day, from each hour's last window."""
     out = {}
     for w in windows:
         if w["close"] % 3600 == 0:
             got = parse(get(api, f"/live_data/events/{w['event']}"))
             if got:
                 end, avg = int(got[0]), got[1]
-                # Exact values are multiples of 1/6000.
-                out.update((end - len(avg) + 1 + i, round(v * 6000)) for i, v in enumerate(avg))
+                out.update((end - len(avg) + 1 + i, round(v * scale)) for i, v in enumerate(avg))
     return sorted(out.items())
 
 
@@ -98,68 +96,98 @@ def cached(name, day, load):
     return data
 
 
-def run(windows, index, cfg, fees, seed=1, lag=2):
-    """Replay every rule. Returns ({rule: bets}, probability records).
+def load(coin, days, until=float("inf")):
+    """Windows, {second: index average} and fees for the last `days` full days before `until`."""
+    api = Kalshi("prod")
+    s = get(api, f"/series/KX{coin}15M")["series"]
+    prefix = "" if coin == "BTC" else coin + "-"
+    # Averages of 60 prices are whole multiples of this, so they can be stored exactly.
+    scale = 6000 if coin == "BTC" else 60 * 10 ** (COINS[coin] + 3)
+    today = int(time.time() // DAY) * DAY
+    windows, index = [], {}
+    for i in range(days, 0, -1):
+        day = today - i * DAY
+        if day >= until:
+            break
+        w = cached(prefix + "windows", day, lambda: load_windows(api, coin, day))
+        windows += w
+        index.update((t, v / scale) for t, v in
+                     cached(prefix + "index", day, lambda: load_index(api, w, scale)))
+        print(f"\r{coin} {time.strftime('%Y-%m-%d', time.gmtime(day))}: {len(windows)} windows",
+              end="", flush=True)
+    print()
+    return windows, index, Fees(s["fee_type"], float(s["fee_multiplier"]))
 
-    A bet is (close time, side, entry, profit per contract in dollars). `lag` is
-    how many seconds old the index reading is when the quote is seen.
+
+def looks(windows, index, last_s, lag=2):
+    """Every usable minute: (window, time, book, index snapshot, formula price).
+
+    `lag` is how many seconds old the index reading is when the quote is seen.
     """
-    rng = random.Random(seed)
-    no_trend = Config(**{**vars(cfg), "momentum_z": 0.0})
-    rules = {"model + momentum": [], "model, no momentum": [], "coin flip": []}
-    probs = []
-
-    def bet(name, w, side, price):
-        n = cfg.max_contracts
-        won = (w["result"] == "yes") == (side == 1)
-        cost = (price if side == 1 else ONE - price) / ONE
-        rules[name].append((w["close"], side, price, won - cost - fees.total(price, n, True) / n))
-
     for w in sorted(windows, key=lambda w: w["close"]):
         op, end = int(w["open"]), int(w["close"])
         quotes = {int(t): (b, a) for t, b, a in w["quotes"]}
-        done = set()
-        for t in range(op + 60, end - int(cfg.hold_last_s) + 1, 60):
+        for t in range(op + 60, end - int(last_s) + 1, 60):
             avg = [index.get(s) for s in range(t - lag - 3600, t - lag + 1)]
             if t not in quotes or None in avg:
                 continue
             bid, ask = quotes[t]
             snap = snapshot(t - lag, avg)
-            if not snap or not 0 < bid < ask < ONE:
-                continue
-            book = Book([(bid, 1e9)], [(ask, 1e9)])
-            p = fair_yes(snap.spot, w["strike"], end - SETTLE_OFFSET - snap.time, snap.sigma)
-            if end - t in (720, 480, 240, 120):
-                probs.append((end, end - t, p, (bid + ask) / 2 / ONE, w["result"] == "yes"))
-            if end - t == 480:
-                side = rng.choice((1, -1))
-                bet("coin flip", w, side, ask if side == 1 else bid)
-            ranges = [tuple(r) for r in w["ranges"]]
-            for name, c, mv in (
-                    ("model + momentum", cfg, (snap.moves,)),
-                    ("model, no momentum", no_trend, ({b: s * 1e-9 for b in MOVES} for s in (1, -1)))):
-                if name in done:
-                    continue
-                for m in mv:
-                    want, _ = hold_signal(c, book, p, snap.sigma, m, fees, ranges)
-                    if want:
-                        bet(name, w, want[0], ask if want[0] == 1 else bid)
-                        done.add(name)
-                        break
+            if snap and 0 < bid < ask < ONE:
+                yield (w, t, Book([(bid, 1e9)], [(ask, 1e9)]), snap,
+                       fair_yes(snap.spot, w["strike"], end - SETTLE_OFFSET - snap.time, snap.sigma))
+
+
+def run(windows, index, cfg, fees, seed=1):
+    """Replay every rule. Returns ({rule: bets}, probability records).
+
+    A bet is (close time, side, entry, profit per contract in dollars).
+    """
+    rng = random.Random(seed)
+    no_trend = Config(**{**vars(cfg), "momentum_z": 0.0})
+    rules = {"model + momentum": [], "model, no momentum": [], "coin flip": []}
+    probs, done = [], set()
+
+    def bet(name, w, side, book):
+        n = cfg.max_contracts
+        price = book.ask if side == 1 else book.bid
+        won = (w["result"] == "yes") == (side == 1)
+        cost = (price if side == 1 else ONE - price) / ONE
+        rules[name].append((w["close"], side, price, won - cost - fees.total(price, n, True) / n))
+
+    for w, t, book, snap, p in looks(windows, index, cfg.hold_last_s):
+        left = int(w["close"]) - t
+        if left in (720, 480, 240, 120):
+            probs.append((w["close"], left, p, book.mid / ONE, w["result"] == "yes"))
+        if left == 480:
+            bet("coin flip", w, rng.choice((1, -1)), book)
+        ranges = [tuple(r) for r in w["ranges"]]
+        for name, c, mv in (
+                ("model + momentum", cfg, (snap.moves,)),
+                ("model, no momentum", no_trend, ({b: s * 1e-9 for b in MOVES} for s in (1, -1)))):
+            for m in mv:
+                if (name, w["close"]) in done:
+                    break
+                want, _ = hold_signal(c, book, p, snap.sigma, m, fees, ranges)
+                if want:
+                    bet(name, w, want[0], book)
+                    done.add((name, w["close"]))
     return rules, probs
 
 
-def check_settlement(windows, index):
+def check_settlement(windows, index, coin="BTC"):
     """Does the index feed reproduce Kalshi's own targets, settlements and results?"""
     n = strike = settle = result = 0
+    digits = COINS[coin]
+    near = 1.1 * 10 ** -digits
     for w in windows:
         a, b = (index.get(int(w[k]) - SETTLE_OFFSET) for k in ("open", "close"))
         if a is None or b is None or w["settle"] is None:
             continue
         n += 1
-        strike += abs(a - w["strike"]) < 0.011
-        settle += abs(b - w["settle"]) < 0.011
-        result += (round(b, 2) >= w["strike"]) == (w["result"] == "yes")
+        strike += abs(a - w["strike"]) < near
+        settle += abs(b - w["settle"]) < near
+        result += (round(b, digits) >= w["strike"]) == (w["result"] == "yes")
     print(f"index feed vs Kalshi over {n} windows: target matches {strike}, "
           f"settlement matches {settle}, YES/NO result matches {result}")
 
@@ -220,27 +248,19 @@ def show(rules, split):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--days", type=int, default=30)
+    ap.add_argument("--coin", choices=list(COINS), default="BTC")
     ap.add_argument("--split", help="first day (YYYY-MM-DD) of the test period; default: newest third")
     ap.add_argument("--config", type=Path, default=Path(__file__).resolve().parent / "config.json")
     a = ap.parse_args()
     cfg = Config.load(a.config) if a.config.exists() else Config()
-    api = Kalshi("prod")
-    s = api.series(SERIES)
-    fees = Fees(s["fee_type"], float(s["fee_multiplier"]))
     today = int(time.time() // DAY) * DAY
-    windows, index = [], {}
-    for i in range(a.days, 0, -1):
-        day = today - i * DAY
-        w = cached("windows", day, lambda: load_windows(api, day))
-        windows += w
-        index.update((t, v / 6000) for t, v in cached("index", day, lambda: load_index(api, day, w)))
-        print(f"\r{time.strftime('%Y-%m-%d', time.gmtime(day))}: {len(windows)} windows", end="", flush=True)
+    windows, index, fees = load(a.coin, a.days)
     if not windows:
         raise SystemExit("\nKalshi returned no settled windows for those days.")
     first = min(w["close"] for w in windows)
     print(f"\ncovering {time.strftime('%Y-%m-%d', time.gmtime(first))} to yesterday"
           "  (Kalshi moves older markets to a separate archive this script doesn't read)")
-    check_settlement(windows, index)
+    check_settlement(windows, index, a.coin)
     split = first + (today - first) * 2 / 3
     if a.split:
         split = calendar.timegm(time.strptime(a.split, "%Y-%m-%d"))
