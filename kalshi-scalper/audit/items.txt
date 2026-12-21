@@ -210,3 +210,14 @@
 995 | M | - | Nobody but the author has reviewed this code | - | reviewer | high | implement
 998,999 | D | audit/REPORT.md | Rollback rules in the report | - | - | medium | retain
 1000 | X | - | One user | - | - | none | reject
+# UPDATES 2026-12-21: these replace the lines above
+1 | D | strategy.py COINS; bot.py main | Five coins by default, seven allowed; seen trading live on paper | ManyCoins tests | - | low | retain
+251-253,535-537,592,606,970 | P | bot.py Ledger | Coins trade side by side under one count of open trades and one worst-case loss limit; how closely they move together is not measured | ManyCoins.test_limits_are_shared | - | medium | implement
+254,262,267,275,508,712 | M | - | Coins are traded together but their correlation is not measured | - | - | medium | implement
+504 | T | ai.py Learner.size | Quarter Kelly from its own record, marked down for few bets; paper only | Learning.test_sizes_itself_from_its_record | - | medium | retain
+668,978 | P | bot.py report | Results by coin | - | - | medium | retain
+683 | M | - | Learning is continuous; nothing trains a separate candidate when results drift | - | - | medium | research
+698 | P | ai.py; bot.py wants | Own ideas need to beat Kalshi's price before real orders may use them; losing kinds are refused | Learning tests | - | high | retain
+723,724 | T | ai.py avoid | A losing kind of bet is stopped, still scored, and let back if it recovers | Learning.test_stops_a_losing_kind_and_lets_it_back | - | high | retain
+977 | P | bot.py report, lessons | Results by idea, time of bet and coin | - | - | medium | retain
+29 | D | backtest.py check_settlement | Settling value is stamped one second before close; 2,649 of 2,649 test-period windows match | backtest.py output | live_data endpoint | high | retain

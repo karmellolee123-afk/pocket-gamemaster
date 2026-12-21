@@ -1,5 +1,5 @@
 item,area,name,status,code,evidence,tests,depends on,priority,decision
-1,Market discovery,Series enumeration,partial,bot.py SERIES,"One series, KXBTC15M, is fixed in code",-,-,low,retain
+1,Market discovery,Series enumeration,verified,strategy.py COINS; bot.py main,"Five coins by default, seven allowed; seen trading live on paper",ManyCoins tests,-,low,retain
 2,Market discovery,Ticker parsing,does not apply,-,Tickers are never parsed; times and target come from API fields,-,-,none,reject
 3,Market discovery,Asset mapping,verified,kalshi.py Market.known_rules,"Live rules text checked 2026-12-21: BRTI, two 60-second averages, ""at least"" (tie is YES). Any other wording is not traded",Hold.test_unknown_rules_are_not_traded,rules_primary field,high,retain
 4,Market discovery,Contract direction,verified,kalshi.py book; strategy.py,"YES ask is 1 minus best NO bid, per official docs",Http.test_signature_book_and_errors; Hold.test_buys_no_on_a_downtrend,-,high,retain
@@ -27,7 +27,7 @@ item,area,name,status,code,evidence,tests,depends on,priority,decision
 26,Settlement mechanics,Official index identification,verified,kalshi.py Market.known_rules,"Live rules text checked 2026-12-21: BRTI, two 60-second averages, ""at least"" (tie is YES). Any other wording is not traded",Hold.test_unknown_rules_are_not_traded,rules_primary field,high,retain
 27,Settlement mechanics,Index methodology version,missing,-,BRTI methodology version is not tracked,-,CF Benchmarks documents,low,research
 28,Settlement mechanics,Reference observation window,verified,kalshi.py Market.known_rules,"Live rules text checked 2026-12-21: BRTI, two 60-second averages, ""at least"" (tie is YES). Any other wording is not traded",Hold.test_unknown_rules_are_not_traded,rules_primary field,high,retain
-29,Settlement mechanics,Opening reference value,verified,backtest.py check_settlement,"See ""Settlement check"" in the report: index feed compared with Kalshi's targets, settlements and results",backtest.py output,live_data endpoint,high,retain
+29,Settlement mechanics,Opening reference value,verified,backtest.py check_settlement,"Settling value is stamped one second before close; 2,649 of 2,649 test-period windows match",backtest.py output,live_data endpoint,high,retain
 30,Settlement mechanics,Closing reference value,verified,backtest.py check_settlement,"See ""Settlement check"" in the report: index feed compared with Kalshi's targets, settlements and results",backtest.py output,live_data endpoint,high,retain
 31,Settlement mechanics,Average calculation,verified,backtest.py check_settlement,"See ""Settlement check"" in the report: index feed compared with Kalshi's targets, settlements and results",backtest.py output,live_data endpoint,high,retain
 32,Settlement mechanics,Sample frequency,verified,backtest.py check_settlement,"See ""Settlement check"" in the report: index feed compared with Kalshi's targets, settlements and results",backtest.py output,live_data endpoint,high,retain
@@ -249,10 +249,10 @@ item,area,name,status,code,evidence,tests,depends on,priority,decision
 248,Trade flow,Trade classification uncertainty,missing,-,Trade tape is not used,-,-,low,research
 249,Trade flow,Trade deduplication,missing,-,Trade tape is not used,-,-,low,research
 250,Trade flow,Flow feature decay,missing,-,Trade tape is not used,-,-,low,research
-251,Cross-asset intelligence,BTC ETH correlation,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
-252,Cross-asset intelligence,BTC SOL correlation,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
-253,Cross-asset intelligence,BTC XRP correlation,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
-254,Cross-asset intelligence,Rolling correlation matrix,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+251,Cross-asset intelligence,BTC ETH correlation,partial,bot.py Ledger,Coins trade side by side under one count of open trades and one worst-case loss limit; how closely they move together is not measured,ManyCoins.test_limits_are_shared,-,medium,implement
+252,Cross-asset intelligence,BTC SOL correlation,partial,bot.py Ledger,Coins trade side by side under one count of open trades and one worst-case loss limit; how closely they move together is not measured,ManyCoins.test_limits_are_shared,-,medium,implement
+253,Cross-asset intelligence,BTC XRP correlation,partial,bot.py Ledger,Coins trade side by side under one count of open trades and one worst-case loss limit; how closely they move together is not measured,ManyCoins.test_limits_are_shared,-,medium,implement
+254,Cross-asset intelligence,Rolling correlation matrix,missing,-,Coins are traded together but their correlation is not measured,-,-,medium,implement
 255,Cross-asset intelligence,Lead-lag estimation,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
 256,Cross-asset intelligence,Lag stability,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
 257,Cross-asset intelligence,Common factor extraction,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
@@ -260,12 +260,12 @@ item,area,name,status,code,evidence,tests,depends on,priority,decision
 259,Cross-asset intelligence,Market breadth,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
 260,Cross-asset intelligence,Relative strength,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
 261,Cross-asset intelligence,Sector divergence,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
-262,Cross-asset intelligence,Correlation breakdown,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+262,Cross-asset intelligence,Correlation breakdown,missing,-,Coins are traded together but their correlation is not measured,-,-,medium,implement
 263,Cross-asset intelligence,Shared volatility shock,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
 264,Cross-asset intelligence,Cross-asset liquidity shock,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
 265,Cross-asset intelligence,Asset-specific beta,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
 266,Cross-asset intelligence,Dynamic beta,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
-267,Cross-asset intelligence,Factor exposure,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
+267,Cross-asset intelligence,Factor exposure,missing,-,Coins are traded together but their correlation is not measured,-,-,medium,implement
 268,Cross-asset intelligence,Residual volatility,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
 269,Cross-asset intelligence,Coin-specific momentum,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
 270,Cross-asset intelligence,Cross-market timestamp synchronization,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
@@ -273,7 +273,7 @@ item,area,name,status,code,evidence,tests,depends on,priority,decision
 272,Cross-asset intelligence,Stablecoin dislocation,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
 273,Cross-asset intelligence,Exchange-specific divergence,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
 274,Cross-asset intelligence,Cross-asset feature ablation,does not apply,-,"Bitcoin only, so no other assets are read",-,-,low,reject
-275,Cross-asset intelligence,Correlation stress scenarios,does not apply,-,"One market, one position",-,-,none,reject
+275,Cross-asset intelligence,Correlation stress scenarios,missing,-,Coins are traded together but their correlation is not measured,-,-,medium,implement
 276,Probability mathematics,Binary payoff model,verified,strategy.py fair_yes,"Chance the final average ends at or above target, no drift",Pricing.test_fair_value,-,high,retain
 277,Probability mathematics,Normal diffusion benchmark,verified,strategy.py fair_yes,"Chance the final average ends at or above target, no drift",Pricing.test_fair_value,-,high,retain
 278,Probability mathematics,Driftless benchmark,verified,strategy.py fair_yes,"Chance the final average ends at or above target, no drift",Pricing.test_fair_value,-,high,retain
@@ -502,11 +502,11 @@ item,area,name,status,code,evidence,tests,depends on,priority,decision
 501,Risk sizing,Fixed quantity baseline,verified,Config.max_contracts,Fixed size of 5,-,-,high,retain
 502,Risk sizing,Fixed dollar baseline,verified,Config.max_trade_cost,$5 cap,Pricing.test_entry_sides_and_size,-,high,retain
 503,Risk sizing,Fixed fraction baseline,missing,-,Scaling up is pointless until an edge is shown,-,proven edge,low,reject
-504,Risk sizing,Fractional Kelly benchmark,missing,-,Scaling up is pointless until an edge is shown,-,proven edge,low,reject
+504,Risk sizing,Fractional Kelly benchmark,"built, offline tests only",ai.py Learner.size,"Quarter Kelly from its own record, marked down for few bets; paper only",Learning.test_sizes_itself_from_its_record,-,medium,retain
 505,Risk sizing,Probability uncertainty adjustment,missing,-,Scaling up is pointless until an edge is shown,-,proven edge,low,reject
 506,Risk sizing,Liquidity-adjusted sizing,missing,-,Scaling up is pointless until an edge is shown,-,proven edge,low,reject
 507,Risk sizing,Volatility-adjusted sizing,missing,-,Scaling up is pointless until an edge is shown,-,proven edge,low,reject
-508,Risk sizing,Correlation-adjusted sizing,missing,-,Scaling up is pointless until an edge is shown,-,proven edge,low,reject
+508,Risk sizing,Correlation-adjusted sizing,missing,-,Coins are traded together but their correlation is not measured,-,-,medium,implement
 509,Risk sizing,Maximum contract exposure,verified,strategy.py; Config.max_contracts,Capped at 5 contracts,Pricing.test_entry_sides_and_size,-,high,retain
 510,Risk sizing,Maximum asset exposure,verified,bot.py,One position at a time; most it can lose is its cost,Hold.test_stake_must_fit_daily_limit,-,high,retain
 511,Risk sizing,Maximum portfolio exposure,verified,bot.py,One position at a time; most it can lose is its cost,Hold.test_stake_must_fit_daily_limit,-,high,retain
@@ -533,9 +533,9 @@ item,area,name,status,code,evidence,tests,depends on,priority,decision
 532,Portfolio controls,Automated trade exposure,verified,bot.py,One position at a time; most it can lose is its cost,Hold.test_stake_must_fit_daily_limit,-,high,retain
 533,Portfolio controls,Open position inventory,verified,bot.py,One position at a time; most it can lose is its cost,Hold.test_stake_must_fit_daily_limit,-,high,retain
 534,Portfolio controls,Pending exposure inventory,does not apply,-,One order at a time from one process,-,-,none,reject
-535,Portfolio controls,Shared market exposure,does not apply,-,"One market, one position",-,-,none,reject
-536,Portfolio controls,Correlated position clusters,does not apply,-,"One market, one position",-,-,none,reject
-537,Portfolio controls,Simultaneous settlement exposure,does not apply,-,"One market, one position",-,-,none,reject
+535,Portfolio controls,Shared market exposure,partial,bot.py Ledger,Coins trade side by side under one count of open trades and one worst-case loss limit; how closely they move together is not measured,ManyCoins.test_limits_are_shared,-,medium,implement
+536,Portfolio controls,Correlated position clusters,partial,bot.py Ledger,Coins trade side by side under one count of open trades and one worst-case loss limit; how closely they move together is not measured,ManyCoins.test_limits_are_shared,-,medium,implement
+537,Portfolio controls,Simultaneous settlement exposure,partial,bot.py Ledger,Coins trade side by side under one count of open trades and one worst-case loss limit; how closely they move together is not measured,ManyCoins.test_limits_are_shared,-,medium,implement
 538,Portfolio controls,Gross exposure,verified,bot.py,One position at a time; most it can lose is its cost,Hold.test_stake_must_fit_daily_limit,-,high,retain
 539,Portfolio controls,Net directional exposure,verified,bot.py,One position at a time; most it can lose is its cost,Hold.test_stake_must_fit_daily_limit,-,high,retain
 540,Portfolio controls,Capital reservation atomicity,does not apply,-,One order at a time from one process,-,-,none,reject
@@ -590,7 +590,7 @@ item,area,name,status,code,evidence,tests,depends on,priority,decision
 589,Backtesting,Order replacement delay,does not apply,-,"Orders are cancelled, never replaced",-,-,none,reject
 590,Backtesting,Capital constraints,does not apply,-,One small position at a time,-,-,none,reject
 591,Backtesting,Concurrent markets,does not apply,-,One small position at a time,-,-,none,reject
-592,Backtesting,Correlation exposure,does not apply,-,"One market, one position",-,-,none,reject
+592,Backtesting,Correlation exposure,partial,bot.py Ledger,Coins trade side by side under one count of open trades and one worst-case loss limit; how closely they move together is not measured,ManyCoins.test_limits_are_shared,-,medium,implement
 593,Backtesting,Settlement replication,verified,backtest.py check_settlement,"See ""Settlement check"" in the report: index feed compared with Kalshi's targets, settlements and results",backtest.py output,live_data endpoint,high,retain
 594,Backtesting,No lookahead,verified,backtest.py run,Reads only data up to each decision; seeded; full hour of warm-up required,Backtest tests,-,high,retain
 595,Backtesting,No survivorship bias,verified,"backtest.py load_windows, load_index",Every settled window from Kalshi's own records; live fee settings,settlement check,-,high,retain
@@ -604,7 +604,7 @@ item,area,name,status,code,evidence,tests,depends on,priority,decision
 603,Validation design,Purged cross-validation,missing,-,"Nothing was tuned here, so these do not matter yet. They will if settings are changed",-,-,medium,implement
 604,Validation design,Embargo periods,missing,-,"Nothing was tuned here, so these do not matter yet. They will if settings are changed",-,-,medium,implement
 605,Validation design,Grouped market windows,verified,backtest.py stats,At most one bet per window; same-day bets grouped,-,-,high,retain
-606,Validation design,Grouped correlated assets,does not apply,-,One asset,-,-,none,reject
+606,Validation design,Grouped correlated assets,partial,bot.py Ledger,Coins trade side by side under one count of open trades and one worst-case loss limit; how closely they move together is not measured,ManyCoins.test_limits_are_shared,-,medium,implement
 607,Validation design,Holdout date range,verified,backtest.py --split,Test period fixed as 2026-11-23 onward before any result was seen. Strategy settings were published on or before 2026-11-22,-,-,high,retain
 608,Validation design,Untouched final test,verified,backtest.py --split,Test period fixed as 2026-11-23 onward before any result was seen. Strategy settings were published on or before 2026-11-22,-,-,high,retain
 609,Validation design,Nested tuning,missing,-,"Nothing was tuned here, so these do not matter yet. They will if settings are changed",-,-,medium,implement
@@ -666,7 +666,7 @@ item,area,name,status,code,evidence,tests,depends on,priority,decision
 665,Attribution,Entry policy contribution,partial,backtest.py run,Compared with and without the momentum filter only,-,-,medium,retain
 666,Attribution,Exit policy contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
 667,Attribution,Manual trade separation,partial,bot.py main,"Cash is read once at start, for the right exchange shard",-,API key,medium,implement
-668,Attribution,Correlated window contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
+668,Attribution,Correlated window contribution,partial,bot.py report,Results by coin,-,-,medium,retain
 669,Attribution,Outlier trade contribution,missing,-,Too few trades to split up,-,several hundred trades,low,implement
 670,Attribution,Lucky streak analysis,missing,-,Too few trades to split up,-,several hundred trades,low,implement
 671,Attribution,Counterfactual baseline,verified,backtest.py run,Seeded coin flip on the same markets,Backtest.test_fair_market_has_no_edge,-,high,retain
@@ -681,7 +681,7 @@ item,area,name,status,code,evidence,tests,depends on,priority,decision
 680,Learning pipeline,Feature versioning,missing,-,"No dataset, feature or label versions",-,-,low,implement
 681,Learning pipeline,Label versioning,missing,-,"No dataset, feature or label versions",-,-,low,implement
 682,Learning pipeline,Scheduled retraining,does not apply,-,No trained model,-,-,none,reject
-683,Learning pipeline,Drift-triggered candidate training,does not apply,-,No trained model,-,-,none,reject
+683,Learning pipeline,Drift-triggered candidate training,missing,-,Learning is continuous; nothing trains a separate candidate when results drift,-,-,medium,research
 684,Learning pipeline,Training data quality gate,does not apply,-,No trained model,-,-,none,reject
 685,Learning pipeline,Champion model,does not apply,-,No trained model,-,-,none,reject
 686,Learning pipeline,Challenger model,does not apply,-,No trained model,-,-,none,reject
@@ -696,7 +696,7 @@ item,area,name,status,code,evidence,tests,depends on,priority,decision
 695,Learning pipeline,Inference resource limits,does not apply,-,No trained model,-,-,none,reject
 696,Learning pipeline,Training failure recovery,does not apply,-,No trained model,-,-,none,reject
 697,Learning pipeline,Model expiration policy,does not apply,-,No trained model,-,-,none,reject
-698,Learning pipeline,Online learning safeguards,does not apply,-,No trained model,-,-,none,reject
+698,Learning pipeline,Online learning safeguards,partial,ai.py; bot.py wants,Own ideas need to beat Kalshi's price before real orders may use them; losing kinds are refused,Learning tests,-,high,retain
 699,Learning pipeline,Learning audit trail,does not apply,-,No trained model,-,-,none,reject
 700,Learning pipeline,Human approval gate,does not apply,-,No trained model,-,-,none,reject
 701,Drift monitoring,Feature distribution drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
@@ -710,7 +710,7 @@ item,area,name,status,code,evidence,tests,depends on,priority,decision
 709,Drift monitoring,Liquidity drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
 710,Drift monitoring,Fee schedule drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
 711,Drift monitoring,Reference index drift,missing,-,No independent index to compare against. The index feed is itself the settlement source,-,second source,low,research
-712,Drift monitoring,Asset correlation drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+712,Drift monitoring,Asset correlation drift,missing,-,Coins are traded together but their correlation is not measured,-,-,medium,implement
 713,Drift monitoring,Strategy frequency drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
 714,Drift monitoring,Trade selection drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
 715,Drift monitoring,Data latency drift,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
@@ -721,8 +721,8 @@ item,area,name,status,code,evidence,tests,depends on,priority,decision
 720,Drift monitoring,Change-point alert,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
 721,Drift monitoring,Drift false positive review,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
 722,Drift monitoring,Drift severity ranking,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
-723,Drift monitoring,Strategy quarantine,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
-724,Drift monitoring,Recovery evidence,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
+723,Drift monitoring,Strategy quarantine,"built, offline tests only",ai.py avoid,"A losing kind of bet is stopped, still scored, and let back if it recovers",Learning.test_stops_a_losing_kind_and_lets_it_back,-,high,retain
+724,Drift monitoring,Recovery evidence,"built, offline tests only",ai.py avoid,"A losing kind of bet is stopped, still scored, and let back if it recovers",Learning.test_stops_a_losing_kind_and_lets_it_back,-,high,retain
 725,Drift monitoring,Drift incident history,missing,bot.py start_window,"No drift tracking, except that fees are re-read every window (710)",Hold.test_fee_change_is_picked_up_each_window,trades,medium,implement
 726,Concurrency,Async market tasks,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
 727,Concurrency,Per-market state isolation,does not apply,bot.py; index_feed.py,"One trading loop plus one read-only polling thread, so there is little to race",-,-,none,reject
@@ -968,15 +968,15 @@ item,area,name,status,code,evidence,tests,depends on,priority,decision
 967,Stress scenarios,Cancel fill race,"built, offline tests only",broker.py cancel,A failed cancel re-reads the order,Live.test_stop_after_partial_target_never_oversells,-,high,retain
 968,Stress scenarios,Settlement delay,"built, offline tests only",bot.py finish_window,Waits for a yes/no result before the next window,Paper.test_settles_if_nobody_buys,-,high,retain
 969,Stress scenarios,Unexpected fee change,verified,bot.py step,Fees are re-read every window,Hold.test_fee_change_is_picked_up_each_window,-,high,retain
-970,Stress scenarios,Simultaneous correlated losses,does not apply,-,"One market, one position",-,-,none,reject
+970,Stress scenarios,Simultaneous correlated losses,partial,bot.py Ledger,Coins trade side by side under one count of open trades and one worst-case loss limit; how closely they move together is not measured,ManyCoins.test_limits_are_shared,-,medium,implement
 971,Stress scenarios,Manual balance withdrawal,missing,-,"Only closed trades are recorded, with no comparison to the Kalshi balance",-,API key,high,implement
 972,Stress scenarios,Computer sleep,verified,bot.py look_hold,A gap restarts confirmation and old readings are ignored,Hold.test_gap_between_looks_restarts_confirmation,-,high,retain
 973,Stress scenarios,Clock rollback,verified,bot.py step; kalshi.py clock_skew,Checked at start and every window; over 3s off means no trading,Hold.test_clock_drift_blocks_window,-,high,retain
 974,Stress scenarios,Database corruption,does not apply,-,No database,-,-,none,reject
 975,Stress scenarios,Model inference failure,verified,index_feed.py; bot.py,No model price means no trade,Paper.test_no_entry_when_inputs_missing_or_late,-,high,retain
 976,Continuous improvement,Weekly evidence review,missing,-,No regular review yet. Weekly report plus backtest is enough to start,-,trades,medium,implement
-977,Continuous improvement,Strategy scorecard,missing,-,No regular review yet. Weekly report plus backtest is enough to start,-,trades,medium,implement
-978,Continuous improvement,Asset scorecard,missing,-,No regular review yet. Weekly report plus backtest is enough to start,-,trades,medium,implement
+977,Continuous improvement,Strategy scorecard,partial,"bot.py report, lessons","Results by idea, time of bet and coin",-,-,medium,retain
+978,Continuous improvement,Asset scorecard,partial,bot.py report,Results by coin,-,-,medium,retain
 979,Continuous improvement,Execution scorecard,missing,-,No regular review yet. Weekly report plus backtest is enough to start,-,trades,medium,implement
 980,Continuous improvement,Calibration scorecard,missing,-,No regular review yet. Weekly report plus backtest is enough to start,-,trades,medium,implement
 981,Continuous improvement,Risk scorecard,missing,-,No regular review yet. Weekly report plus backtest is enough to start,-,trades,medium,implement

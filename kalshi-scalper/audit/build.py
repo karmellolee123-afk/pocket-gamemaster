@@ -20,8 +20,9 @@ for line in open(sys.argv[1], encoding="utf-8"):
     elif m := re.match(r"(\d+)\. \*\*(.+?):\*\*", line):
         names[int(m[1])] = (area, m[2])
 
-rows, twice = {}, []
+rows, twice, updating = {}, [], False
 for line in (HERE / "items.txt").read_text().splitlines():
+    updating = updating or line.startswith("# UPDATES")
     if not line.strip() or line.startswith("#"):
         continue
     f = [x.strip() for x in line.split("|")]
@@ -29,7 +30,7 @@ for line in (HERE / "items.txt").read_text().splitlines():
     for part in f[0].split(","):
         a, _, b = part.partition("-")
         for i in range(int(a), int(b or a) + 1):
-            if i in rows:
+            if i in rows and not updating:
                 twice.append(i)
             rows[i] = f[1:]
 missing = sorted(set(names) - set(rows))
