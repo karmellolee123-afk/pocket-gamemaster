@@ -31,3 +31,14 @@ The `learn` strategy (the live paper bot's default) is also replayed once over t
 the older days' experience and learning as it goes. Each window gets one slot (early, mid or late), always the
 one with the fewest bets so far. Its settings are those in the code at this commit. It is a second look at the
 same weeks, so it can support or weaken the main result but not replace it.
+
+# Second plan, 2026-12-21: most of a year of older data, written before downloading it
+
+- **Trend rule check:** the unchanged `hold` rule on BTC windows closing before 2026-10-30, as far back as 2026-01-15.
+  Same pass rule as above. The rule's published settings may have been fitted to some of this period, so a pass is
+  weaker evidence than it looks, and a fail is strong evidence against it.
+- **New ideas** are built only on windows before 2026-09-01. The best few are checked once on 2026-09-01 to
+  2026-10-29. Whatever passes that is run once on 2026-10-30 to 2026-12-20.
+- An idea is kept only if it makes money after fees in all three periods and its whole 95% range is above zero in
+  the last two put together, paying the listed ask. The number of ideas tried is reported.
+- Fees are today's. Kalshi's fees earlier in the year were not checked.
