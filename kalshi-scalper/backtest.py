@@ -18,7 +18,7 @@ import random
 import time
 from pathlib import Path
 
-from index_feed import parse, snapshot
+from index_feed import SETTLE_OFFSET, parse, snapshot
 from kalshi import Kalshi, Market, Rejected, Uncertain
 from strategy import MOVES, ONE, Book, Config, Fees, fair_yes, hold_signal, to_int
 
@@ -128,7 +128,7 @@ def run(windows, index, cfg, fees, seed=1, lag=2):
             if not snap or not 0 < bid < ask < ONE:
                 continue
             book = Book([(bid, 1e9)], [(ask, 1e9)])
-            p = fair_yes(snap.spot, w["strike"], end - snap.time, snap.sigma)
+            p = fair_yes(snap.spot, w["strike"], end - SETTLE_OFFSET - snap.time, snap.sigma)
             if end - t in (720, 480, 240, 120):
                 probs.append((end, end - t, p, (bid + ask) / 2 / ONE, w["result"] == "yes"))
             if end - t == 480:
@@ -153,7 +153,7 @@ def check_settlement(windows, index):
     """Does the index feed reproduce Kalshi's own targets, settlements and results?"""
     n = strike = settle = result = 0
     for w in windows:
-        a, b = index.get(int(w["open"])), index.get(int(w["close"]))
+        a, b = (index.get(int(w[k]) - SETTLE_OFFSET) for k in ("open", "close"))
         if a is None or b is None or w["settle"] is None:
             continue
         n += 1

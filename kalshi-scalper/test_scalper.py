@@ -441,12 +441,12 @@ class Backtest(unittest.TestCase):
             index[t0 + i] = total / 60
         windows = []
         for op in range(start, start + 86400 * days - 900, 900):
-            k, end, quotes = index[op], op + 900, []
+            k, end, quotes = index[op - 1], op + 900, []
             for t in range(op + 60, end, 60):
                 mid = min(max(round(fair_yes(x[t - t0 - lag], k, end - t, sig) * 100), 2), 98) * 100
                 quotes.append([t, mid - 100, mid + 100])
             windows.append({"open": op, "close": end, "strike": k, "ranges": R, "quotes": quotes,
-                            "result": "yes" if index[end] >= k else "no"})
+                            "result": "yes" if index[end - 1] >= k else "no"})
         return backtest.run(windows, index, Config(), FEES)[0]
 
     def test_fair_market_has_no_edge(self):
@@ -481,6 +481,11 @@ class Index(unittest.TestCase):
         self.assertAlmostEqual(s.sigma, 5.25e-5, delta=1.3e-5)
         self.assertAlmostEqual(s.moves[60], math.log(self.x[-1] / self.x[-61]), places=4)
         self.assertIsNone(snapshot(1000.0, self.avg[:100]))
+
+    def test_one_second_blip_is_ignored(self):
+        clean = snapshot(0.0, self.avg).spot
+        self.avg[-1] += 100 / 60  # the last second alone is $100 higher
+        self.assertLess(abs(snapshot(0.0, self.avg).spot - clean), 5)
 
     def test_parse_rejects_gaps(self):
         pts = [{"t": 1000 * i, "v": v} for i, v in enumerate(self.avg)]

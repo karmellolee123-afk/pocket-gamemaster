@@ -1,13 +1,15 @@
 """The settlement index itself, from Kalshi's public event data.
 
 GET /live_data/events/{event} returns, for each of the last 3,600 seconds, the
-trailing 60-second average of CF Benchmarks' BRTI. The value at a window's open
-is its target price and the value at its close is what it settles on.
+trailing 60-second average of CF Benchmarks' BRTI. The value one second before a
+window opens is its target price, and the value one second before it closes is
+what it settles on.
 
 Because the feed is an average it trails the current price by about 30 seconds,
 so unsmooth() works out the underlying one-second prices.
 """
 import math
+import statistics
 import threading
 import time
 from dataclasses import dataclass
@@ -15,6 +17,7 @@ from dataclasses import dataclass
 from strategy import MOVES, SIGMA_WIDEN
 
 SPAN = 60
+SETTLE_OFFSET = 1  # the settling value is stamped this many seconds before close
 MAX_AGE_S = 6
 NEED = 3500  # seconds of history
 
@@ -66,8 +69,9 @@ def snapshot(end, avg):
     sigma = SIGMA_WIDEN * math.sqrt(sum(r * r for r in rets) / (60 * len(rets)))
     if not sigma:
         return None
-    moves = {b: math.log(x[last] / x[max(last - b, 0)]) for b in MOVES}
-    return Snapshot(end, x[last], sigma, moves)
+    moves = {b: math.log(statistics.median(x[-3:]) / x[max(last - b, 0)]) for b in MOVES}
+    # Single seconds can jump and snap straight back, so take the middle of three.
+    return Snapshot(end, statistics.median(x[-3:]), sigma, moves)
 
 
 def parse(payload):

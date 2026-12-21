@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 from broker import LiveBroker, PaperBroker
-from index_feed import IndexFeed
+from index_feed import SETTLE_OFFSET, IndexFeed
 from kalshi import Kalshi, Market, Rejected, Signer, Uncertain
 from strategy import (ONE, Config, Fees, blend, entry_order,
                       exit_reason, fair_yes, hold_signal, snap)
@@ -183,7 +183,7 @@ class Bot:
         """Blended fair YES price, or None when any input is missing."""
         m, s = self.market, self.feed.get(now)
         self.snap = s
-        self.model = fair_yes(s.spot, m.strike, m.close - s.time, s.sigma) if s and m.strike else None
+        self.model = fair_yes(s.spot, m.strike, m.close - SETTLE_OFFSET - s.time, s.sigma) if s and m.strike else None
         self.journal.tick([round(now, 2), m.ticker, round(left, 1), s and round(s.time, 1),
                            s and round(s.spot, 2), m.strike, s and s.sigma, self.model,
                            book.bid and book.bid / ONE, book.ask and book.ask / ONE, self.reason])

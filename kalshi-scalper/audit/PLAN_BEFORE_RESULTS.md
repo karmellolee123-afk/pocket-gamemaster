@@ -11,3 +11,14 @@
 - **Fail:** the average is at or below zero.
 - **Unclear:** anything else. Then the answer is more paper trading, not live trading.
 - **No tuning** on the test period. If a setting changes, it needs new data from after 2026-12-21.
+
+## Change on 2026-12-21, still before any test-period result
+
+Checking windows before 2026-11-23 turned up two faults, now fixed:
+
+- The feed was read one second late. Shifted by one second it matches all 1,805 settlement prices checked.
+- One-second blips in the recovered price made predictions worse. The price is now the median of the last
+  three seconds, chosen on the older days only (log loss 0.3125 before, 0.3080 after).
+
+The entry rules are unchanged. The fixed version is the one judged. The run already downloading data uses
+the old code, so its result is reported as well.
