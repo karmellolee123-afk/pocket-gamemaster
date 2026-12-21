@@ -1,0 +1,6 @@
+config.json
+*.pem
+*.key
+data/
+__pycache__/
+.venv/

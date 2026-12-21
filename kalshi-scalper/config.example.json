@@ -1,0 +1,11 @@
+{
+  "strategy": "hold",
+  "hold_min_edge": 0.02,
+  "hold_confirm_s": 4,
+  "momentum_z": 1.0,
+  "max_hour_move": 0.003,
+  "max_contracts": 5,
+  "max_trade_cost": 5.0,
+  "max_daily_loss": 10.0,
+  "max_consecutive_losses": 6
+}
