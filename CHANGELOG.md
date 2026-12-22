@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.42
+
+The gamemaster looks up the rules before answering.
+
+- **Rules lookup.** Ask a rules question and the app first finds the matching built-in rules, spells, feats, conditions, class features, items or monsters, and the local AI answers from that text instead of from memory. House rules come first, then homebrew and your sheet, then the rulebook. It understands table talk (AoO, AC, "dual wielding", "5 foot step"), small typos, and follow-up questions.
+- **"Rules looked up"** buttons under each answer open the full rule, so you can check it. They show even if the AI isn't downloaded or is switched off.
+- Things the app only knows by name (book-only spells, maneuvers and items) are passed to the AI as "not in the app, don't guess", with the book and page. Unearthed Arcana rules stay out unless you turn them on or ask about them.
+- **Fixed: the gamemaster's answers were not shown.** Asking from the command bar or by right-clicking opened a box that D&D characters no longer have, so only the first sentence was ever spoken. The chat now opens in its own window over the page you're on.
+- Long sheets on a small AI memory setting no longer crowd out the ability you asked about.
+
 ## 0.3.41
 
 - **Share on Wi-Fi** (Turn order box → 📶): players on the same Wi-Fi scan a QR code and follow the turn order live on their phones, with nothing to install. Each picks their character: "You're up next", then a gold "It's your turn!" and a buzz. Read-only, off until you turn it on, a new secret link each time, and it only sends names, initiative and whose turn it is. Stops when you click Stop or close the app. If Windows asks about the firewall, allow private networks.

@@ -77,6 +77,14 @@ body.lay-dragging .pnl-h{cursor:grabbing}
 .gm-m.you{align-self:flex-end;background:rgba(80,120,200,.18);border:1px solid var(--line2);border-bottom-right-radius:4px;color:var(--ink)}
 .gm-m.err{border-color:var(--warn)}
 .gm-m .mini-btn{margin-top:6px}
+#gmWin{position:fixed;right:16px;width:min(420px,calc(100vw - 32px));max-height:min(60vh,560px);z-index:45;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--gold);border-radius:6px;box-shadow:0 12px 40px rgba(0,0,0,.6);color:var(--ink)}
+#gmWin>header{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}
+#gmWin>header h3{flex:1;margin:0;font-size:16px}
+#gmWin>header svg.ic{width:20px;height:20px}
+#gmWin .gm-win-body{display:flex;flex-direction:column;min-height:0;padding:10px}
+#gmWin .gm-log{max-height:none;min-height:80px;flex:1}
+.gm-refs{align-self:flex-start;max-width:92%;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12px;color:var(--ink2,var(--ink));margin:-2px 0 4px}
+.gm-refs .mini-btn{font-size:12px;white-space:normal;text-align:left}
 .gm-in{display:flex;gap:6px;margin-top:4px}
 .gm-in .in{min-height:34px}
 .dots{display:inline-flex;gap:4px}

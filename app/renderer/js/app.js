@@ -513,7 +513,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 't' && !e.ctrlKey &&
 
   document.addEventListener('click', onClick);
   document.addEventListener('contextmenu', (e) => { const s = e.target.closest('.slot[data-bar][data-i]'); if (!s) return; e.preventDefault(); UI.slotMenu(+s.dataset.i, s, s.dataset.bar); });
-  board.addEventListener('submit', (e) => { const f = e.target.closest('[data-gm-form]'); if (!f) return; e.preventDefault(); const inp = f.querySelector('[data-gm-input]'); const v = inp.value.trim(); if (!v) return; inp.value = ''; if (/^(show|find|search|pull up|look up|list)\b/i.test(v) || v.startsWith('#')) App.runCommand(v); else window.GM.ask(v); });
+  document.addEventListener('submit', (e) => { const f = e.target.closest('[data-gm-form]'); if (!f) return; e.preventDefault(); const inp = f.querySelector('[data-gm-input]'); const v = inp.value.trim(); if (!v) return; inp.value = ''; if (/^(show|find|search|pull up|look up|list)\b/i.test(v) || v.startsWith('#')) App.runCommand(v); else window.GM.ask(v); });
   UI.Layout.wire();
   const aiB = $('#aiBtn'); if (aiB) { aiB.innerHTML = UI.glyph('spark'); aiB.onclick = () => UI.aiSetup(); }
   board.addEventListener('change', onBoardChange);

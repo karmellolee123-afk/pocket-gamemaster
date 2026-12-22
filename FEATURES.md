@@ -1,4 +1,4 @@
-# What Pocket Gamemaster already does (0.3.41)
+# What Pocket Gamemaster already does (0.3.42)
 
 A Windows desktop app (Electron) for D&D 3.5e: a video-game style character HUD, a local AI gamemaster that runs on your own PC, DM tools, and a live link to Foundry VTT.
 
@@ -43,6 +43,7 @@ A Windows desktop app (Electron) for D&D 3.5e: a video-game style character HUD,
 
 ## The Gamemaster (local AI)
 - **Local AI gamemaster** using node-llama-cpp, running entirely on your PC. You download the model inside the app, and nothing is sent online.
+- **Looks up the rules first** (`rulebook.js`): finds the built-in rules that match your question, answers from them, and links each one so you can check it.
 - **Ask about anything**: right-click a number, a feat or a rule to ask about it.
 - **Chibi gamemaster companion**: an animated character (race, colors, hair, outfit, pose and expression all changeable) with pets. She walks around, reacts to rolls, crits, level ups and dying, can be picked up and thrown, and gives gifts. She has several personalities with hundreds of lines, imported Shimeji packs, and a mini-games corner.
 - **Azalea's library**: an illustrated, interactive reference library on top of the compendium.
@@ -53,7 +54,7 @@ A Windows desktop app (Electron) for D&D 3.5e: a video-game style character HUD,
 - "Test this ability" on a throwaway copy of a character, with rulings remembered.
 - Downtime projects that advance when the DM moves time forward. Player-side travel planning.
 
-## Foundry VTT link (module 1.8.9)
+## Foundry VTT link (module 1.8.11)
 - Live link over your local network: rolls go to Foundry chat, HP and conditions sync both ways, and Foundry's combat tracker drives the rounds.
 - Party frames, "On the map" (who's on the scene, with their pictures; players never see enemy HP or AC), and click to target.
 - Character pairing per Foundry world, user and actor, with pause sync.
@@ -62,6 +63,6 @@ A Windows desktop app (Electron) for D&D 3.5e: a video-game style character HUD,
 ## Safety, saving and settings
 - Characters are saved as files in **Documents → Pocket Gamemaster**, with backups, a Trash with restore, recovery files, and failed-save warnings with retry.
 - Waits for every save before closing or restarting for an update. If a save failed, it asks: retry, export a recovery file, or close anyway.
-- 36 automated rules tests (`tests/`) run the real app on every change and before every release.
+- Automated rules tests (`tests/`) run the real app on every change and before every release.
 - Undo, a combat log, themes, ambient effects, sound effects (synthesized, no files), zoom, an "Adventure" RPG-style layout or Classic, and a settings page with categories.
 - **Automatic updates** from GitHub Releases (from 0.3.35 on).

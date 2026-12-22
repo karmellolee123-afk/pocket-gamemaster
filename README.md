@@ -4,8 +4,8 @@ A video-game style D&D 3.5e character HUD with its own local AI gamemaster, plus
 
 | Part | Folder | Version |
 |---|---|---|
-| Desktop app (full program) | `app/` | 0.3.36 |
-| Foundry module | `foundry-module/pocket-gamemaster/` | 1.8.9 |
+| Desktop app (full program) | `app/` | 0.3.42 |
+| Foundry module | `foundry-module/pocket-gamemaster/` | 1.8.11 |
 | Old-style update installer (`Install-Update.bat`) and notes | `patch/` | 0.3.34 |
 | Backup folders copied from the PC's install folder, unchanged | `pc-install-backups/` | |
 

@@ -13,7 +13,10 @@ UI.openFind = (q) => {
   setTimeout(() => { const n = document.querySelector('[data-find-search]'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 30);
 };
 UI.ensurePanel = (id) => {
-  const ch = App().ch; const L = UI.Layout.state(ch); const p = L.presets[L.active].p;
+  const ch = App().ch;
+  // D&D characters have no box board (the Combat screen took its place), so the chat opens in its own window, over
+  // whatever page they are on
+  if (id === 'gm' && ch.d35) return window.GM.open(); const L = UI.Layout.state(ch); const p = L.presets[L.active].p;
   if (p[id] && (p[id].hide || p[id].min)) { p[id].hide = false; p[id].min = false; }
   if (UI.state.tab !== 'battle') { UI.state.tab = 'battle'; }
   App().render();

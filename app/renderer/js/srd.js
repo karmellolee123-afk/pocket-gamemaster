@@ -148,21 +148,5 @@ S.search = (q, types, limit = 40) => {
   }
   return out.sort((a, b) => b.score - a.score || a.e.name.localeCompare(b.e.name)).slice(0, limit);
 };
-/* Rules text search for the gamemaster's open-book answers. */
-S.rulesSearch = (q, limit = 6) => {
-  const words = key(q).split(' ').filter((w) => w.length > 2 && !['the', 'and', 'how', 'what', 'does', 'can', 'you', 'for', 'with', 'are', 'when', 'this', 'that', 'work', 'works'].includes(w));
-  if (!words.length || !S.ready('rules')) return [];
-  const out = [];
-  for (const r of S.list('rules')) {
-    const title = key(r.title + ' ' + (r.path || []).join(' '));
-    let sc = 0;
-    for (const w of words) { if (title.includes(w)) sc += 5; }
-    if (!sc) continue;
-    const body = (r.doc || []).map((d) => d.p || d.h || (d.li || []).join(' ') || '').join(' ').toLowerCase();
-    for (const w of words) if (body.includes(w)) sc += 1;
-    out.push({ r, sc });
-  }
-  return out.sort((a, b) => b.sc - a.sc).slice(0, limit).map((x) => x.r);
-};
 S.docText = (doc) => (doc || []).map((d) => d.p || (d.h ? d.h.toUpperCase() : '') || (d.li ? d.li.map((x) => '• ' + x).join('\n') : '') || (d.t ? d.t.map((r) => r.join(' | ')).join('\n') : '')).filter(Boolean).join('\n');
 })();
