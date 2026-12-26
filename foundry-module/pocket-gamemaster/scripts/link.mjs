@@ -56,7 +56,7 @@ Hooks.once('ready', () => {
     const mine = msg.speaker && msg.speaker.actor && myActor() && msg.speaker.actor === myActor().id;
     if (v === 20 || v === 1) toApp({ type: 'event', kind: v === 20 ? (mine ? 'crit' : 'party-crit') : (mine ? 'fumble' : 'party-fumble'), who: msg.speaker?.alias || '' });
   });
-  Hooks.on('updateUser', (u,change,options,author) => { sendParty(); if (change?.flags?.[MOD]?.update2 !== undefined) checkUpdates(); const flag=change?.flags?.[MOD]?.pgmCommand ?? change?.['flags.'+MOD+'.pgmCommand']; if(flag===undefined)return; const c=parseRecord(u.getFlag(MOD,'pgmCommand')); if(!linked||!validCommand(u,author,c,game.user.id,seenCommands)||u.id===game.user.id)return; seenCommands.add(c.id); if(seenCommands.size>1000)seenCommands.delete(seenCommands.values().next().value); toApp({type:'gm',verified:true,commandId:c.id,payload:grant(c.payload),from:u.name}); });
+  Hooks.on('updateUser', (u,change,options,author) => { onPeer(u,change,author); sendParty(); if (change?.flags?.[MOD]?.update2 !== undefined) checkUpdates(); const flag=change?.flags?.[MOD]?.pgmCommand ?? change?.['flags.'+MOD+'.pgmCommand']; if(flag===undefined)return; const c=parseRecord(u.getFlag(MOD,'pgmCommand')); if(!linked||!validCommand(u,author,c,game.user.id,seenCommands)||u.id===game.user.id)return; seenCommands.add(c.id); if(seenCommands.size>1000)seenCommands.delete(seenCommands.values().next().value); toApp({type:'gm',verified:true,commandId:c.id,payload:grant(c.payload),from:u.name}); });
   Hooks.on('targetToken', (user) => { if(user.id===game.user.id){sendTarget();queueMap();} });
   Hooks.on('canvasReady',sendTarget);
   // the map list: who's on the scene (players: names, pictures, conditions; the GM also gets HP and AC)
@@ -108,8 +108,9 @@ async function onApp(m) {
   if(m.type==='pgm-policy-set'){if(!game.user.isGM)return adminResult(m,false,'Foundry GM required');try{await game.settings.set(MOD,'pgmPolicy',policy(m.policy));sendPolicy();adminResult(m,true);}catch(e){adminResult(m,false,String(e.message||e));}return;}
   if (m.type === 'gm') { if(!game.user.isGM)return adminResult(m,false,'Foundry GM required'); try { if(m.payload?.houseRules){const h=house(m.payload.houseRules);if(!h)throw Error('Invalid rules');await game.settings.set(MOD,'pgmHouse',h);sendPolicy();}else{const p=grant(m.payload);if(!p)throw Error('Unsupported or confidential command; use local DM tools');const to=m.to||'all';if(to!=='all'&&(!game.users.get(to)||game.users.get(to).isGM))throw Error('Choose a player');const id=foundry.utils.randomID(24);await game.user.setFlag(MOD,'pgmCommand',JSON.stringify({id,to,payload:p}));}adminResult(m,true);}catch(e){adminResult(m,false,String(e.message||e));}return; }
   if (m.type === 'to-gm') return; // unauthenticated legacy channel disabled
-  // item giving between players (BG3-style): only to one named player, small payloads, the receiver must accept in their app
-  if (m.type === 'give-item' || m.type === 'gift-reply') { if(currentPolicy().itemGiving===false)return; const to=String(m.to||''); if(!game.users.get(to)||to===game.user.id)return; let size=0; try{size=JSON.stringify(m).length;}catch(e){return;} if(size>450000)return; game.socket.emit(SOCK,{kind:m.type==='give-item'?'gift':'gift-reply',to,fromUserId:game.user.id,fromUser:game.user.name,fromName:String(m.fromName||game.user.name).slice(0,80),giftId:String(m.giftId||'').slice(0,60),ok:!!m.ok,reason:String(m.reason||'').slice(0,120),payload:m.type==='give-item'?m.payload:undefined}); return; }
+  // player <-> player and player -> GM messages (giving items/coins, loot claims, check results). Written as a flag on the
+  // sender's own User; Foundry tells every client who made that change, so the receiver can trust who sent it.
+  if (['give-item','gift-reply','to-gm-result','loot-claim'].includes(m.type)) { sendPeer(m); return; }
   if (m.type === 'share') { if(currentPolicy().playerSharing)game.socket.emit(SOCK, { kind: 'share', from: game.user.name, payload: m.payload }); return; }
   if (m.type === 'combat-cmd' && game.user.isGM) { const c = game.combat; if (!c) return; if (m.cmd === 'next') c.nextTurn(); if (m.cmd === 'round') c.nextRound(); if (m.cmd === 'start') c.startCombat(); return; }
   if (m.type === 'publish-update') return toApp({type:'publish-result',ok:false,error:'This app is too old to publish. Update it first.'});
@@ -190,6 +191,29 @@ function sendCombat(c) {
 }
 let partyT = null;
 function queueParty() { clearTimeout(partyT); partyT = setTimeout(sendParty, 600); }
+const seenPeer = new Set();
+const PEER_KIND = { 'give-item': 'gift', 'gift-reply': 'gift-reply', 'to-gm-result': 'from-player', 'loot-claim': 'loot-claim' };
+async function sendPeer(m) {
+  const policy = currentPolicy();
+  if ((m.type === 'give-item' || m.type === 'gift-reply') && policy.itemGiving === false) return;
+  const to = m.type === 'to-gm-result' || m.type === 'loot-claim' ? 'gm' : String(m.to || '');
+  if (to !== 'gm' && (!game.users.get(to) || to === game.user.id)) return;
+  const rec = { id: foundry.utils.randomID(16), at: Date.now(), to, kind: PEER_KIND[m.type], fromName: String(m.fromName || game.user.name).slice(0, 80), giftId: String(m.giftId || '').slice(0, 60), ok: !!m.ok, reason: String(m.reason || '').slice(0, 120), payload: m.payload };
+  let raw = ''; try { raw = JSON.stringify(rec); } catch (e) { return; }
+  if (raw.length > 300000) return toApp({ type: 'peer-error', error: 'Too big to send' });
+  try { await game.user.setFlag(MOD, 'pgmPeer', raw); } catch (e) { toApp({ type: 'peer-error', error: e.message }); }
+}
+function onPeer(u, change, author) {
+  const flag = change?.flags?.[MOD]?.pgmPeer ?? change?.['flags.' + MOD + '.pgmPeer'];
+  if (flag === undefined || !linked) return;
+  if (author !== u.id || u.id === game.user.id) return; // only the player themselves may write their outbox
+  let c = null; try { c = JSON.parse(u.getFlag(MOD, 'pgmPeer')); } catch (e) { return; }
+  if (!c || !c.id || seenPeer.has(c.id) || Date.now() - Number(c.at || 0) > 600000) return;
+  const mine = c.to === game.user.id || (c.to === 'gm' && game.user.isGM);
+  if (!mine) return;
+  seenPeer.add(c.id); if (seenPeer.size > 1000) seenPeer.delete(seenPeer.values().next().value);
+  toApp({ type: c.kind, fromUserId: u.id, fromUser: u.name, fromName: String(c.fromName || u.name).slice(0, 80), giftId: c.giftId, ok: !!c.ok, reason: c.reason, payload: c.payload });
+}
 function timeLabel() {
   const t = Number(game.time.worldTime) || 0;
   try { const sc = globalThis.SimpleCalendar?.api?.currentDateTimeDisplay?.(); if (sc && (sc.date || sc.time)) return String([sc.date, sc.time].filter(Boolean).join(' · ')).slice(0, 80); } catch (e) {}
@@ -211,7 +235,6 @@ function onSocket(m) {
   if (!m || !m.kind) return;
   // Raw socket messages cannot authorize grants, house rules, or secret checks.
   if(m.kind==='share'&&currentPolicy().playerSharing)toApp({type:'share',from:'Unverified table share',payload:m.payload});
-  if((m.kind==='gift'||m.kind==='gift-reply')&&m.to===game.user.id&&currentPolicy().itemGiving!==false){const from=game.users.get(m.fromUserId);if(!from)return;toApp({type:m.kind,fromUserId:from.id,fromName:String(m.fromName||from.name).slice(0,80),giftId:m.giftId,ok:!!m.ok,reason:m.reason,payload:m.kind==='gift'?m.payload:undefined});}
 }
 /* Remote program publishing/download is deliberately disabled. */
 function checkUpdates(){}

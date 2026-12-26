@@ -145,7 +145,7 @@
       opt('data-a="buff-routines"', 'magic-swirl', 'Buff routines', routines ? routines + ' saved: turn a whole list on at once' : 'Save the buffs you always cast') +
       (ch.d35 ? opt('data-a="loadouts"', 'checked-shield', 'Loadouts', loadouts ? loadouts + ' saved gear sets' : 'Save and switch gear sets') : '') +
       (ch.d35 ? opt('data-s35="levelup"', 'upgrade', 'Level up', 'Pick a class, hit points, skills and feats') : '') +
-      opt('data-a="pass"', 'hourglass', 'Let time pass', 'Rounds, minutes or hours') +
+      opt('data-a="pass"', 'hourglass', 'Let time pass', 'Rounds, minutes or hours') + opt('data-ux-remind', 'sands-of-time', 'Set a reminder', (ch.reminders || []).length ? (ch.reminders || []).length + ' waiting: fires when the DM moves Foundry’s clock' : 'Fires at an in-world time') +
       '</div><div class="gm-fire-more"><span>More</span>' + (ch.d35 ? '<button type="button" class="mini-btn" data-ws="travel">Travel</button><button type="button" class="mini-btn" data-ws="crafting">Crafting</button>' : '') + '<button type="button" class="mini-btn" data-ws="projects">Downtime</button></div>' +
       '<button type="button" class="gm-link" data-rpg-route="battle">‹ Back to the Field</button></div>';
   };

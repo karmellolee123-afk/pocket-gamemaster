@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.46
+
+The table plays together: DM checks, loot piles, quests, inspiration, aid another, shared buffs, and fewer clicks for everyday jobs. **Update the Pocket Gamemaster Link module in Foundry to 1.8.13** (Foundry → Add-on Modules → Check for Updates). Gifts, checks, loot and aid now go through a verified channel, so both the DM and players need 1.8.13.
+
+- **DM group and secret checks:** Game Master → Party → "Group check" or "Secret check". Players get a card that rolls on their own sheet (with the advantage choice); secret checks roll quietly and only the DM sees the totals. Results land in one list on the DM's screen. (Secret checks never actually worked before: Foundry dropped them. Fixed.)
+- **Loot piles:** the DM types the items ("rope, dagger, potion of cure light wounds") and posts the pile; every player sees it and claims items. First come, first served, and the item lands straight in the claimer's bag.
+- **Quest log** (Journal → Quests, or press L): quests with steps you tick off, active / done / failed, notes. The DM can send a quest to the whole party.
+- **People & places** (Journal): everyone you meet and everywhere you go, searchable.
+- **Inspiration:** the ✦ in the top bar. Spend, gain or set; the DM can award it.
+- **Aid another:** in Combat tools and the fight strip. Pick a friend and they get +2 on their next check, attack or AC, used up automatically.
+- **Share a buff:** an active buff (Bless, Haste…) gets a Share button that puts a copy on a friend's sheet.
+- **Junk:** "Mark as junk" on any item, then one "Sell junk" button sells them all at half price and adds the coins. Items with no price of their own use the SRD price; ones it can't price are flagged.
+- **Duplicate** any item from its menu.
+- **Reminders:** Campfire → "Set a reminder" fires when Foundry's clock reaches that in-world time.
+- **Keys:** I bag, C character, K abilities, J journal, L quest log, R campfire, H home, ? for the list. (Q / E still flip menu tabs.)
+
 ## 0.3.45
 
 Tighter boxes, no more jumping, works at any window size, potions, equip from your bag, giving items to friends, Foundry's clock on your sheet, buff routines and loadouts. **Update the Pocket Gamemaster Link module in Foundry to 1.8.12** (Foundry → Add-on Modules → Check for Updates) for giving items, the clock and party rests.

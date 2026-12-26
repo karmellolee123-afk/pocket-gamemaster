@@ -45,6 +45,8 @@
     if (s && s.round) bits.push('round ' + s.round);
     if (tgt.length) bits.push('target: <b>' + esc(tgt.slice(0, 3).join(', ')) + (tgt.length > 3 ? ' +' + (tgt.length - 3) : '') + '</b>');
     if (ending.length) bits.push('<span class="st-warn">ends this round: ' + esc(ending.slice(0, 3).join(', ')) + '</span>');
+    if (window.Foundry && window.Foundry.connected) bits.push('<button type="button" class="mini-btn" data-ux-aid>Aid another</button>');
+    const aid = (ch.pendingAid || []).map((x) => '+2 ' + (x.on === 'ac' ? 'AC' : x.on) + ' from ' + esc(x.from)); if (aid.length) bits.push('<span class="st-aid">' + aid.join(', ') + '</span>');
     return '<div class="st-strip' + (s && s.mine ? ' mine' : '') + '" role="status">' + bits.join('<i>·</i>') + '</div>';
   };
 
@@ -133,3 +135,133 @@
   UI.afterBoard = (t) => { if (after) after(t); try { ensureBtn(); } catch (e) { /* no top bar yet */ } };
   document.addEventListener('DOMContentLoaded', ensureBtn);
 })();
+
+/* ---------- 0.3.46 batch 2 ----------
+   - Sell junk: mark items as junk from their menu, then one button sells them all at half price (3.5 rule).
+   - BG3-style keys: I bag, C character, K abilities, J journal, L quest log, R campfire, H home, ? list of keys.
+   - Aid another: send a friend +2 on their next check or attack (3.5: DC 10 to aid; we trust the table).
+   - Share a buff: send a copy of an active buff to a friend; it lands on their sheet with the time left.
+   - Reminders at an in-world time ("in 8 hours: poison save"), fired by Foundry's clock. */
+(() => {
+  'use strict';
+  const UI = window.UI, E = window.Engine;
+  const App = () => window.App;
+  const num = (v) => Number(v) || 0;
+  const esc = (s) => UI.esc(s);
+  const parseCost = (c) => { const m = /([\d,.]+)\s*(pp|gp|sp|cp)/i.exec(String(c || '')); return m ? Number(m[1].replace(/,/g, '')) * ({ pp: 10, gp: 1, sp: 0.1, cp: 0.01 })[m[2].toLowerCase()] : null; };
+  /* the item's own price, else the SRD price for the same name (most bag items are hand-typed with no price) */
+  const price = (it) => {
+    const own = parseCost(it.cost || it.price); if (own != null) return own;
+    if (num(it.value)) return num(it.value);
+    const S = window.SRD; const nm = String(it.name || '').trim().toLowerCase(); if (!S || !nm) return null;
+    for (const k of ['goods', 'weapons', 'armor', 'magicItems']) { const hit = (S.list ? S.list(k) : (S.data && S.data[k]) || []).find((x) => String(x.name || '').toLowerCase() === nm || String(x.name || '').toLowerCase().replace(/\s*\(.*\)$/, '') === nm); if (hit) { const v = parseCost(hit.cost || hit.price); if (v != null) return v; } }
+    return null;
+  };
+  const coins = (gp) => { let c = Math.round(gp * 100); const g = Math.floor(c / 100); c -= g * 100; const sp = Math.floor(c / 10); const cp = c - sp * 10; const out = []; if (g) out.push(g + ' gp'); if (sp) out.push(sp + ' sp'); if (cp) out.push(cp + ' cp'); return out.join(' ') || '0 gp'; };
+
+  /* sell junk */
+  const U = window.UX35;
+  if (window.SRD && window.SRD.load) window.SRD.load('goods').catch(() => {});
+  U.junkButton = (ch) => {
+    const j = ch && ch.d35 ? ch.d35.gear.items.filter((i) => i.junk && !i.equipped) : [];
+    if (!j.length) return '';
+    const gp = j.reduce((n, i) => n + (price(i) || 0) * (num(i.qty) || 1) / 2, 0);
+    const unknown = j.filter((i) => price(i) == null).length;
+    return '<button type="button" class="btn sm" data-ux="sell-junk" title="Sells every item marked as junk at half price' + (unknown ? '. ' + unknown + ' with no known price sell for nothing: give them a cost in Edit first' : '') + '">Sell junk (' + j.length + ') · ' + coins(gp) + (unknown ? ' · ' + unknown + ' unpriced' : '') + '</button>';
+  };
+  const oldBar = U.sortBar; U.sortBar = () => oldBar() + U.junkButton(App().ch);
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest && e.target.closest('[data-ux]'); if (!b) return;
+    const a = App(), ch = a.ch;
+    if (b.dataset.ux === 'sell-junk') {
+      const j = ch.d35.gear.items.filter((i) => i.junk && !i.equipped);
+      const gp = j.reduce((n, i) => n + (price(i) || 0) * (num(i.qty) || 1) / 2, 0);
+      const unpriced = j.filter((i) => price(i) == null).map((i) => i.name);
+      if (!await UI.confirm('Sell ' + j.length + ' junk item' + (j.length === 1 ? '' : 's') + ' for ' + coins(gp) + '?', j.map((i) => (num(i.qty) > 1 ? i.qty + '× ' : '') + i.name).join(', ') + '. Half of each price (3.5 selling rule).' + (unpriced.length ? ' No known price, so they sell for nothing: ' + unpriced.join(', ') + '.' : ''), 'Sell')) return;
+      a.act('Sold junk for ' + coins(gp), () => {
+        const ids = new Set(j.map((i) => i.id)); ch.d35.gear.items = ch.d35.gear.items.filter((i) => !ids.has(i.id));
+        const c = ch.d35.gear.coins, cp = Math.round(gp * 100); c.gp = num(c.gp) + Math.floor(cp / 100); c.sp = num(c.sp) + Math.floor((cp % 100) / 10); c.cp = num(c.cp) + cp % 10;
+      });
+    }
+  });
+
+  /* keys */
+  const KEYS = { i: 'body:bag', c: 'sheet:overview', k: 'sheet:feats', j: 'chronicle', l: 'quests', r: 'adventure', h: 'battle' };
+  document.addEventListener('keydown', (e) => {
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.getElementById('modalRoot') && document.getElementById('modalRoot').classList.contains('open')) return;
+    if (!App() || !App().ch || !window.RPGNav) return;
+    if (e.key === '?') { e.preventDefault(); UI.modal({ title: 'Keyboard shortcuts', icon: 'keyboard', body: '<table class="t35"><tbody>' + [['I', 'Bag'], ['C', 'Character sheet'], ['K', 'Abilities'], ['J', 'Journal'], ['L', 'Quest log'], ['Q / E', 'Previous / next menu tab (in the menu)'], ['R', 'Campfire (rest)'], ['H', 'Home / the Field'], ['1–0, −, =', 'Hotbar slots (Shift for the second bar)'], ['[ ]', 'Hotbar pages'], ['N', 'Next round'], ['T', 'What can I do to this target?'], ['/', 'Command bar'], ['Ctrl+K', 'Command bar'], ['Ctrl+Z', 'Undo'], ['Esc', 'Menu']].map(([k, d]) => '<tr><td><kbd>' + k + '</kbd></td><td>' + d + '</td></tr>').join('') + '</tbody></table>', footer: '<span class="grow"></span><button class="btn primary" data-close>OK</button>' }); return; }
+    const r = KEYS[e.key.toLowerCase()]; if (!r || e.shiftKey || e.defaultPrevented) return;
+    e.preventDefault(); window.RPGNav.go(r);
+  });
+
+  /* aid another + share a buff, through the same verified channel as gifts */
+  const friends = () => (window.Gifts35 ? window.Gifts35.targets().filter((t) => t.kind === 'friend' && !t.offline) : []);
+  U.aid = (anchor) => {
+    const L = friends(); if (!L.length) return UI.toast({ text: 'No friends linked right now', sub: 'Aid another needs Foundry and a friend running Pocket Gamemaster.', kind: 'warn' });
+    UI.menuPop('Aid another: +2 to…', L.flatMap((t) => [['check', 'their next check'], ['attack', 'their next attack'], ['ac', 'their AC vs the next attack']].map(([k, d]) => ({ label: t.name + ': ' + d, icon: 'shaking-hands', go: async () => {
+      const ok = await window.Foundry.send({ type: 'give-item', to: t.id, giftId: E.uid('aid'), fromName: App().ch.name, payload: { aid: { on: k, bonus: 2 } } });
+      UI.toast({ text: ok ? 'Aiding ' + t.name : 'Not sent', sub: ok ? '+2 to ' + d : '', kind: ok ? 'gold' : 'warn', icon: 'shaking-hands' });
+    } }))), anchor);
+  };
+  U.shareBuff = (fid, anchor) => {
+    const a = App(), f = a.ch.features.find((x) => x.id === fid); if (!f) return;
+    const L = friends(); if (!L.length) return UI.toast({ text: 'No friends linked right now', kind: 'warn' });
+    UI.menuPop('Share ' + f.name + ' with…', L.map((t) => ({ label: t.name, icon: 'magic-swirl', go: async () => {
+      const copy = E.clone(f); delete copy.origin; delete copy.pin; copy.id = E.uid('f'); copy.kind = 'buff'; copy.mode = 'toggle';
+      const ok = await window.Foundry.send({ type: 'give-item', to: t.id, giftId: E.uid('buff'), fromName: a.ch.name, payload: { buff: copy } });
+      UI.toast({ text: ok ? 'Sent ' + f.name + ' to ' + t.name : 'Not sent', sub: ok ? 'It lands on their sheet when they accept.' : '', kind: ok ? 'gold' : 'warn' });
+    } })), anchor);
+  };
+  // receiving aid or a buff (the gift channel hands these here first)
+  U.peerExtra = async (m) => {
+    const a = App(), ch = a.ch, p = m.payload || {};
+    if (p.aid) { a.edit((c) => { c.pendingAid = (c.pendingAid || []).concat([{ on: p.aid.on === 'attack' || p.aid.on === 'ac' ? p.aid.on : 'check', bonus: 2, from: m.fromName || 'a friend' }]).slice(-6); }, { undo: false }); UI.toast({ text: (m.fromName || 'A friend') + ' is aiding you', sub: '+2 on your next ' + (p.aid.on === 'ac' ? 'AC against an attack' : p.aid.on), kind: 'gold', icon: 'shaking-hands' }); return true; }
+    if (p.buff && typeof p.buff.name === 'string') {
+      const ok = await UI.confirm((m.fromName || 'A friend') + ' casts ' + p.buff.name + ' on you', 'It goes on ' + ch.name + '’s sheet' + (typeof p.buff.left === 'number' ? ' for ' + E.fmtRounds(p.buff.left) : '') + '.', 'Accept');
+      if (!ok) return true;
+      a.act(p.buff.name + ' from ' + (m.fromName || 'a friend'), () => { const f = Object.assign(E.blankFeature({}), p.buff, { id: E.uid('f'), on: true, gift: true }); ch.features.push(f); });
+      return true;
+    }
+    return false;
+  };
+  // pending aid adds +2 to the next d20 check (or attack); AC aid is shown on the next attack against you as a reminder
+  const oldCheck = window.Dice.check;
+  window.Dice.check = (label, mod, opts = {}) => {
+    const ch = App() && App().ch, aid = ch && (ch.pendingAid || []).find((x) => x.on === 'check');
+    if (aid && !opts.noAid) { ch.pendingAid.splice(ch.pendingAid.indexOf(aid), 1); mod = num(mod) + aid.bonus; opts = Object.assign({}, opts, { rows: (opts.rows || []).concat([['Aid another (' + aid.from + ')', aid.bonus]]) }); App().edit(() => {}, { undo: false }); }
+    return oldCheck(label, mod, opts);
+  };
+  document.addEventListener('pg:roll', (e) => {
+    const r = e.detail, ch = App() && App().ch; if (!r || r.kind !== 'attack' || !ch) return;
+    const aid = (ch.pendingAid || []).find((x) => x.on === 'attack'); if (!aid) return;
+    App().edit((c) => { c.pendingAid.splice(c.pendingAid.findIndex((x) => x.on === 'attack'), 1); }, { undo: false });
+    UI.toast({ text: '+2 from ' + aid.from + ' (aid another)', sub: 'Add it to this attack: each hit’s total is 2 higher.', kind: 'gold', icon: 'shaking-hands' });
+  });
+
+  /* reminders at an in-world time */
+  U.addReminder = async () => {
+    const a = App(), ch = a.ch, W = window.WorldTime35;
+    if (!W || W.worldTime == null) return UI.toast({ text: 'Reminders need Foundry’s clock', sub: 'Link Foundry; they fire when the DM moves time.', kind: 'warn' });
+    const what = await UI.prompt('Remind me…', 'What should come up?', ''); if (!what) return;
+    const when = await UI.prompt('In how long?', 'Like “8 hours”, “3 days”, “30 minutes”.', '8 hours'); if (!when) return;
+    const m = /(\d+(?:\.\d+)?)\s*(min|minute|h|hour|d|day|week)/i.exec(when); if (!m) return UI.toast({ text: 'Couldn’t read that time', kind: 'warn' });
+    const sec = Number(m[1]) * ({ min: 60, minute: 60, h: 3600, hour: 3600, d: 86400, day: 86400, week: 604800 })[m[2].toLowerCase()];
+    a.edit((c) => { c.reminders = (c.reminders || []).concat([{ id: E.uid('rm'), text: what.slice(0, 200), at: W.worldTime + sec }]); });
+    UI.toast({ text: 'Reminder set', sub: what + ' · in ' + when, kind: 'gold', icon: 'sands-of-time' });
+  };
+  U.checkReminders = (now) => {
+    const a = App(), ch = a && a.ch; if (!ch || !Array.isArray(ch.reminders) || !ch.reminders.length) return;
+    const due = ch.reminders.filter((r) => r.at <= now); if (!due.length) return;
+    a.edit((c) => { c.reminders = c.reminders.filter((r) => r.at > now); }, { undo: false });
+    for (const r of due) UI.toast({ sticky: true, text: 'Reminder', sub: r.text, kind: 'gold', icon: 'sands-of-time', actions: [{ label: 'OK', go: () => {} }] });
+  };
+})();
+document.addEventListener('click', (e) => {
+  const t = e.target.closest && e.target.closest('[data-ux-aid],[data-ux-share],[data-ux-remind]'); if (!t) return;
+  if (t.hasAttribute('data-ux-aid')) window.UX35.aid(t);
+  else if (t.hasAttribute('data-ux-share')) window.UX35.shareBuff(t.getAttribute('data-ux-share'), t);
+  else window.UX35.addReminder();
+});

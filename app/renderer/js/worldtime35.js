@@ -24,6 +24,7 @@
   W.onTime = (m) => {
     const prev = W.worldTime;
     W.worldTime = Number(m.worldTime) || 0; W.label = String(m.label || ''); chip();
+    try { if (window.UX35 && window.UX35.checkReminders) window.UX35.checkReminders(W.worldTime); } catch (e) { /* reminders are optional */ }
     const dt = Number(m.dt) || 0;
     const a = App(), ch = a && a.ch;
     if (prev == null || dt <= 0 || m.inCombat || !ch || ch.sample || ch.pgmSceneKey) return;

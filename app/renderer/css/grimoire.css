@@ -495,3 +495,26 @@ body.play-mode [data-s35="sk-add"], body.play-mode [data-s35="sk-rm"] { display:
 .slot { position: relative; }
 .slot .why { position: absolute; left: 2px; bottom: 1px; font-size: 10px; line-height: 1; opacity: .85; pointer-events: none; }
 #app>.topbar .tb-right>#playEditBtn{display:inline-flex!important;align-items:center}
+/* 0.3.46: quests, people, loot, junk, inspiration */
+.tb-page { max-width: 1400px; margin: 0 auto; padding: 4px 0 30px; }
+.tb-page .pg-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.tb-page .pg-h h2 { margin: 0 8px 0 0; }
+.q-list, .pp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.q-card, .pp-card { border: 1px solid var(--line2); border-radius: var(--radius); background: var(--panel-bg); padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.q-card.s-done { opacity: .75; } .q-card.s-failed { opacity: .6; border-style: dashed; }
+.q-top { display: flex; gap: 6px; align-items: center; } .q-title { flex: 1; font-weight: 600; font-size: 15px; }
+.q-meta { font-size: 12px; color: var(--ink3); }
+.q-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.q-steps .done { text-decoration: line-through; color: var(--ink3); }
+.q-notes { resize: vertical; min-height: 40px; }
+.lp-list { display: flex; flex-direction: column; gap: 6px; max-height: 55vh; overflow-y: auto; }
+.lp-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line2); }
+.lp-row small { grid-column: 1; color: var(--ink3); font-size: 12px; } .lp-row > button, .lp-row .lp-who { grid-row: 1 / span 2; grid-column: 2; }
+.lp-row.taken b { color: var(--ink3); text-decoration: line-through; } .lp-who { font-size: 12px; color: var(--gold2); }
+.inv-tile.junk { opacity: .55; } .inv-tile.junk::before { content: 'junk'; position: absolute; top: 2px; left: 3px; font-size: 9px; color: var(--ink3); }
+#app>.topbar .tb-right>#inspChip { cursor: pointer; }
+.st-strip .st-aid { color: var(--gold2); }
+.q-top .q-title { flex: 1 1 auto; min-width: 0; width: auto; }
+.q-top select { flex: 0 0 auto; width: auto; min-width: 92px; }
+.q-steps .q-add { width: 100%; }
+.q-steps li { display: flex; align-items: center; gap: 6px; }

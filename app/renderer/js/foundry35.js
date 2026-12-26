@@ -163,6 +163,8 @@ const handleMsg = (m) => {
   if (m.type === 'target') { F.targetScene=m.sceneId||'';F.targetIds=Array.isArray(m.targetIds)?m.targetIds:(m.tokenId?[m.tokenId]:[]);if(F.map?.sceneId===F.targetScene)for(const t of F.map.tokens)t.targeted=F.targetIds.includes(t.id);const old=F.target;F.target = m.name ? { name: m.name, tokenId:m.tokenId||null, sceneId:m.sceneId||null, elevation: Number(m.elevation) || 0, statuses: m.statuses || [],health:m.health||'' } : null; if (F.target&&(old?.tokenId!==F.target.tokenId||old?.health!==F.target.health||old?.name!==F.target.name)) UI.toast({ text: 'Targeting ' + F.target.name, sub: [F.target.health,'Roll an attack or cast a spell directly from your sheet.'].filter(Boolean).join(' · '), kind: 'fade', icon: 'targeted' }); window.MapList?.refreshTargetPicker?.();return; }
   if(m.type==='gm'){if(m.verified!==true||!m.commandId||seenGrant.has(m.commandId)||F.status.isGM)return;seenGrant.add(m.commandId);const pl=m.payload||{},id=ch.id;if(pl.condition32){window.Condition32?.applyGrant(pl.condition32);return;}if(pl.rest&&window.PartyRest35){window.PartyRest35.receive(pl,m.from);return;}if(pl.secretCheck&&Object.keys(pl).length===1){onGrant(pl,m.from||'Your DM');return;}if(pl.adjust&&pl.adjust.character!==ch.name)return UI.toast({text:'DM adjustment not applied',sub:'Open '+pl.adjust.character+' and ask the DM to resend.',kind:'warn'});UI.confirm('Reward / update from '+(m.from||'DM'),'Apply this public campaign delivery to '+ch.name+'? Check you have the correct character open. '+(pl.adjust?pl.adjust.ability.toUpperCase()+' base score → '+pl.adjust.score+'. ':'')+(pl.note||''),'Accept',false).then(ok=>{if(!ok||App.ch?.id!==id)return;if(pl.downtime&&window.Extras35)return window.Extras35.advance(Number(pl.downtime.days)||1,!!pl.downtime.travel,m.from||'Your DM');onGrant(pl,m.from||'Your DM');});return;}
   if (m.type === 'from-player') { if (window.DM35) window.DM35.fromPlayer(m); return; }
+  if (m.type === 'loot-claim') { if (window.Table35) window.Table35.onClaim(m); return; }
+  if (m.type === 'peer-error') { UI.toast({ text: 'Couldn’t send that through Foundry', sub: m.error || '', kind: 'warn' }); return; }
   if(m.type==='share'){if(!F.policy.playerSharing)return;const p=m.payload||{};if(p.homebrew?.entry?.name)UI.confirm('Unverified homebrew share','Import '+p.homebrew.entry.name+'? Only accept content you recognize and have approved.','Import',false).then(ok=>{if(ok)onShare(p,m.from||'Someone');});return;}
   if (m.type === 'world-time') { if (window.WorldTime35) window.WorldTime35.onTime(m); return; }
   if (m.type === 'gift' || m.type === 'gift-reply') { if (window.Gifts35) window.Gifts35.onMsg(m); return; }
@@ -188,7 +190,8 @@ F.gmReact = gmReact;
 function onGrant(p, from) {
   const App = window.App, ch = App.ch; if (!ch) return;
   if (p.to && p.toName && p.toName !== ch.name && p.charName && p.charName !== ch.name) return;
-  if (p.secretCheck) { const sc = p.secretCheck; const V = App.V; const st = ch.stats.find((x) => x.id === sc.stat); if (!st) return; const sv = V.stats[sc.stat]; const mod = st.display === 'score' ? sv.mod : sv.value; const d20 = 1 + Math.floor(Math.random() * 20); F.send({ type: 'to-gm', payload: { kind: 'secret-result', id: sc.id, label: sc.label || st.name, char: ch.name, d20, mod, total: d20 + mod } }); return; }
+  // checks, quests, loot piles and inspiration from the DM are handled in table35.js
+  if (window.Table35 && window.Table35.onGrant(p, from)) return;
   const done = [];
   App.edit((c) => {
     const d = c.d35;

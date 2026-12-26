@@ -77,7 +77,7 @@ const party = () => (window.Foundry.party || []).filter((p) => !p.isGM);
 const apl = () => { const ls = party().map((p) => num(p.level)).filter(Boolean); return st().apl || (ls.length ? Math.round(ls.reduce((a, b) => a + b, 0) / ls.length) : 0); };
 VIEWS.party = () => {
   const ps = party();
-  let h = '<section class="s35-card"><h3>Party</h3><div class="row35" style="margin-bottom:8px"><button type="button" class="btn sm" data-a="party-rest" title="Every linked player gets a card to take an 8-hour rest">Call a party rest</button></div>' + (ps.length ? '' : '<p class="hint">Players show up here when they open Foundry with the module and Pocket Gamemaster running. Players without the app show their Foundry HP only.</p>') + '<div class="dm-party">';
+  let h = (window.Table35 ? window.Table35.dmCard() : '') + '<section class="s35-card"><h3>Party</h3><div class="row35" style="margin-bottom:8px"><button type="button" class="btn sm" data-a="party-rest" title="Every linked player gets a card to take an 8-hour rest">Call a party rest</button></div>' + (ps.length ? '' : '<p class="hint">Players show up here when they open Foundry with the module and Pocket Gamemaster running. Players without the app show their Foundry HP only.</p>') + '<div class="dm-party">';
   for (const p of ps) {
     const s = p.sheet || {};
     const pct = p.max ? Math.max(0, Math.min(100, (p.hp / p.max) * 100)) : 0;
@@ -166,6 +166,8 @@ VIEWS.secrets = () => {
 const send=async(to,payload)=>{const r=await window.Foundry.sendGM(payload,to);if(!r.ok)UI.toast({text:'Not sent',sub:r.error,kind:'warn'});return !!r.ok;};
 DM.fromPlayer = (m) => {
   const p = m.payload || {};
+  if (p.kind === 'check-result') { if (window.Table35) window.Table35.onResult(Object.assign({}, p, { char: m.fromName || p.char })); return; }
+  if (p.kind === 'secret-result') p.char = m.fromName || p.char;
   if (p.kind === 'secret-result') { st().secrets.push(Object.assign({ at: Date.now() }, p)); save(); UI.toast({ text: p.char + ': ' + p.label + ' ' + p.total, sub: 'Secret check (only you see this)', kind: 'info', icon: 'eye-shield' }); if (UI.state.tab === 'dm') window.App.render(); }
 };
 document.addEventListener('click', async (e) => {

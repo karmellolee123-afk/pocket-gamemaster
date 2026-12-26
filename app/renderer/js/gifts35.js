@@ -117,7 +117,7 @@
 
   G.onMsg = (m) => {
     const U = window.UX35;
-    if (m.type === 'gift') { if (m.payload && m.payload.coins && U) U.coinOffer(m); else G.offer(m); }
+    if (m.type === 'gift') { if (m.payload && (m.payload.aid || m.payload.buff) && U) { U.peerExtra(m); return; } if (m.payload && m.payload.coins && U) U.coinOffer(m); else G.offer(m); }
     else if (m.type === 'gift-reply') { if (!(U && U.coinReply(m))) G.reply(m); }
   };
 })();

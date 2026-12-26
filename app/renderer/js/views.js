@@ -194,7 +194,7 @@ function cardHtml(ch, V, x) {
     (x.desc ? '<div class="desc">' + esc(x.desc) + '</div>' : '') +
     (tg.length ? '<div class="ftags">' + tg.map((t) => '<button type="button" data-a="ab-tag" data-id="' + esc(t) + '">#' + esc(t) + '</button>').join('') + '</div>' : '') +
     '<div class="acts">' + (!fv.ok && x.mode !== 'passive' && !on ? '<span style="flex:1;font-size:12px;color:var(--warn);align-self:center">' + esc(fv.why) + '</span>' : '') +
-    '<button type="button" class="mini-btn" data-a="use" data-id="' + esc(x.id) + '">' + btn + '</button>' +
+    '<button type="button" class="mini-btn" data-a="use" data-id="' + esc(x.id) + '">' + btn + '</button>' + (on && x.mode === 'toggle' && window.Foundry && window.Foundry.connected ? '<button type="button" class="mini-btn" data-ux-share="' + esc(x.id) + '" title="Put a copy of this buff on a friend’s sheet">Share</button>' : '') +
     (x.mode !== 'passive' ? '<button type="button" class="mini-btn" data-a="hot-add" data-k="f" data-id="' + esc(x.id) + '" aria-label="Add to hotbar">' + glyph('pin') + '</button>' : '') +
     '<button type="button" class="mini-btn" data-a="edit-f" data-id="' + esc(x.id) + '" aria-label="Edit">' + glyph('edit') + '</button></div></div>';
 }
