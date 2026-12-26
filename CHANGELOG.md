@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.44
+
+Updates you can see.
+
+- **Fixed: "Restart now" on the "Update ready" message did nothing.** The button closed the message without restarting, so updates only went in after closing the app yourself. Same fix for "Show me around" on the helper's welcome.
+- **You see updates happening:** "Downloading update v…" when one is found, progress along the way, then "Update ready" with Restart now. If a check fails it says so once (it retries every few hours) instead of failing silently.
+- **updates.log** in the app's data folder records every check, download and error, so a stuck update can be diagnosed.
+
 ## 0.3.43
 
 - **One-click reinstall.** Download `Pocket-Gamemaster-Setup.exe` from the Releases page (or this permanent link: https://github.com/karmellolee123-afk/pocket-gamemaster/releases/latest/download/Pocket-Gamemaster-Setup.exe) and double-click it. No wizard, no admin prompt, no "close the app first" box: it closes a running copy, reinstalls over it, puts the Desktop and Start-menu shortcuts back on the new copy, and opens the app. Character saves in Documents are never touched.

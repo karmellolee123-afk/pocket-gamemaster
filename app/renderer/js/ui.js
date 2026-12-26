@@ -623,7 +623,7 @@ UI.toast = (t) => {
   el.innerHTML = (t.icon ? icon(t.icon) : '') + '<div><b>' + esc(t.text) + '</b>' + (t.sub ? '<small>' + esc(t.sub) + '</small>' : '') +
     (t.actions && t.actions.length ? '<div class="t-acts">' + t.actions.map((a, i) => '<button type="button" class="mini-btn" data-ti="' + i + '">' + esc(a.label) + '</button>').join('') + '</div>' : '') + '</div>';
   if (t.sticky) { el.classList.add('sticky'); el.style.removeProperty('--life'); }
-  if (t.actions) el.addEventListener('click', (e) => { const b = e.target.closest('[data-ti]'); if (!b) return; el.remove(); try { t.actions[+b.dataset.ti].go(); } catch (err) { console.error(err); } });
+  if (t.actions) el.addEventListener('click', (e) => { const b = e.target.closest('[data-ti]'); if (!b) return; el.remove(); try { const a = t.actions[+b.dataset.ti]; (a.go || a.fn).call(a); } catch (err) { console.error(err); } });
   box.prepend(el);
   while (box.children.length > 4) { const last = [...box.children].reverse().find((x) => !x.classList.contains('sticky')) || box.lastChild; last.remove(); }
   if (!t.sticky) setTimeout(() => el.remove(), (life + 0.5) * 1000);

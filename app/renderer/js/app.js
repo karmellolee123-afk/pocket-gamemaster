@@ -810,6 +810,9 @@ async function boot(skipWelcome) {
   setDot('saved');
   if (window.Chibi) window.Chibi.start();
   if (window.PG.updates) window.PG.updates.onEvent((u) => {
+    if (u.state === 'downloading') { App._updT = UI.toast({ text: 'Downloading update' + (u.version ? ' v' + u.version : ''), sub: 'In the background. Keep playing, it tells you when it\u2019s ready.', icon: 'cycle', kind: 'gold' }); return; }
+    if (u.state === 'progress') { const s = document.querySelector('#upd-pct'); if (s) s.textContent = u.percent + '%'; else if (u.percent % 50 === 0 && u.percent < 100) UI.toast({ text: 'Update ' + u.percent + '% downloaded', icon: 'cycle' }); return; }
+    if (u.state === 'error') { if (!App._updErrShown) { App._updErrShown = true; UI.toast({ text: 'Couldn\u2019t update right now', sub: 'It tries again in a few hours. (' + (u.message || 'no reason given') + ')', kind: 'warn' }); } return; }
     if (u.state === 'ready') UI.toast({ text: 'Update ready' + (u.version ? ' (v' + u.version + ')' : ''), sub: 'Restart now, or it installs next time you close the app.', icon: 'cycle', kind: 'gold', sticky: true, actions: [{ label: 'Restart now', fn: async () => { let ok = false; try { ok = (await App.confirmClose()) === true; } catch (e) { ok = false; } if (ok) window.PG.updates.install(); else UI.toast({ text: 'Restart cancelled', sub: 'Some changes aren\u2019t saved yet. The update installs the next time you close the app.', kind: 'bad' }); } }, { label: 'Later' }] });
   });
   if (App.ai) App.ai.status().then((st) => { const b = $('#aiBtn'); if (b && st && !st.unavailable && !st.ready) b.classList.add('attn'); }).catch(() => {});
