@@ -120,7 +120,11 @@ Dice.show = (res, opts = {}) => {
   const normalSrc=ch&&!ch.pgmSceneKey?E.activePortrait?.(ch)?.src:'';
   const safeSrc=typeof normalSrc==='string'&&normalSrc.length<2000000&&/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(normalSrc)?normalSrc:'';
   const normal=normalName? (safeSrc?'<img src="'+esc(safeSrc)+'" alt="" style="width:36px;height:36px;object-fit:contain;vertical-align:middle"> ':'')+'<b>'+esc(normalName)+'</b>':'';
-  const identityHTML=identity?identity.source+(identity.target?' → '+identity.target:''):normal;
+  /* attacks: who you're hitting, from your Foundry target (face + name), so the card says "you → Goblin Boss" */
+  const tg=!identity&&res.kind==='attack'&&window.Target35?window.Target35.state():null;
+  const tgPic=tg&&typeof tg.img==='string'&&(/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(tg.img)||/^https?:\/\//.test(tg.img))?tg.img:'';
+  const tgHTML=tg?' <span class="rc-tgt">→ '+(tgPic?'<img src="'+esc(tgPic)+'" alt="" data-ml-initial="'+esc((tg.name||'?').charAt(0).toUpperCase())+'"> ':'')+'<b>'+esc(tg.name)+'</b>'+(tg.count>1?' <small>+'+(tg.count-1)+'</small>':'')+'</span>':'';
+  const identityHTML=identity?identity.source+(identity.target?' → '+identity.target:''):normal+tgHTML;
   const big = opts.big != null ? opts.big : Dice.bigFor(res);
   if (!host) { host = document.createElement('div'); host.id = 'rollHost'; document.body.appendChild(host); }
   const card = document.createElement('div');

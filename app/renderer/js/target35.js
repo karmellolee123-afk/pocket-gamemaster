@@ -18,7 +18,7 @@
     const first = toks.find((t) => t.id === (f.target.tokenId || ids[0])) || toks.find((t) => t.name === f.target.name) || null;
     const statuses = (f.target.statuses && f.target.statuses.length ? f.target.statuses : (f.map && f.map.gm && first ? first.statuses : [])) || [];
     return {
-      name: f.target.name, img: first && first.img ? first.img : '', count: Math.max(1, ids.length),
+      name: f.target.name, img: first && first.img ? (f.pic ? f.pic(first.img) : first.img) : '', count: Math.max(1, ids.length),
       health: f.target.health || '', statuses: statuses.slice(0, 6), elevation: Number(f.target.elevation) || 0,
       gm: !!(f.map && f.map.gm), hp: first ? first.hp : null, max: first ? first.max : null, ac: first ? first.ac : null,
       foe: first ? first.disposition === -1 : false, pc: first ? !!first.pc : false, tokenId: f.target.tokenId || ids[0] || null,

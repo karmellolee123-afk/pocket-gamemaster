@@ -14,7 +14,7 @@
     const toks = (map.tokens || []).filter((t) => !t.pc || map.gm);
     const pcs = (map.tokens || []).filter((t) => t.pc && !map.gm);
     const row = (t) => '<button type="button" class="ml-tok' + (t.targeted ? ' on' : '') + (t.disposition === -1 ? ' foe' : t.disposition === 1 ? ' ally' : '') + (t.hidden ? ' hid' : '') + '" data-ml="' + esc(t.id) + '" title="' + (t.targeted ? 'Targeted · click to clear' : 'Click to target; Ctrl/Shift-click to add') + '">' +
-      '<span class="ml-img">' + (/^(https?:|data:)/.test(t.img || '') ? '<img alt="" src="' + esc(t.img) + '" loading="lazy" data-ml-initial="' + esc((t.name || '?').charAt(0).toUpperCase()) + '">' : esc((t.name || '?').charAt(0))) + '</span>' +
+      '<span class="ml-img">' + (/^(https?:|data:)/.test(t.img || '') ? '<img alt="" src="' + esc(F().pic ? F().pic(t.img) : t.img) + '" loading="lazy" data-ml-initial="' + esc((t.name || '?').charAt(0).toUpperCase()) + '">' : esc((t.name || '?').charAt(0))) + '</span>' +
       '<span class="ml-b"><b>' + esc(t.name) + '</b>' +
       (map.gm && Number.isFinite(t.hp) ? '<small class="ml-gm">HP ' + t.hp + (Number.isFinite(t.max) ? ' / ' + t.max : '') + (Number.isFinite(t.ac) ? ' · AC ' + t.ac : '') + '</small>' : '') +
       '<span class="ml-conds">' + ((t.statuses || []).length ? t.statuses.map((c) => '<i>' + esc(nice(c)) + '</i>').join('') : '') + '</span></span>' +

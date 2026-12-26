@@ -5,6 +5,9 @@
 const E = window.Engine, UI = window.UI, PG = window.PG;
 const esc = UI.esc, icon = UI.icon;
 const F = (window.Foundry = { connected: false, status: {}, party: [], combat: null, secrets: [], last: {} });
+/* token pictures: Foundry sends small copies (Link 1.8.14+); use one when we have it, else try the address */
+F.thumbs = {};
+F.pic = (u) => (u && F.thumbs[u]) || u || '';
 const B = PG.bridge || { status: async () => ({}), send: async () => 0, onMsg: () => {}, onStatus: () => {} };
 // what the DM's Foundry module can do: older modules (before 1.8) don't report a version and ignore the newer messages
 F.moduleVersion = () => String((F.status && F.status.module) || '');
@@ -156,6 +159,7 @@ const handleMsg = (m) => {
     return;
   }
   if (m.type === 'event') return gmReact(m.kind, m.who);
+  if (m.type === 'thumbs') { F.thumbs = F.thumbs || {}; for (const [u, d] of Object.entries(m.thumbs || {})) if (typeof d === 'string' && d.startsWith('data:image/')) F.thumbs[u] = d; const k = Object.keys(F.thumbs); if (k.length > 400) for (const x of k.slice(0, k.length - 400)) delete F.thumbs[x]; window.MapList?.refreshTargetPicker?.(); if (['sheet','dm','battle','glance'].includes(UI.state.tab)) App.render(); return; }
   if (m.type === 'map') { F.map = { sceneId: m.sceneId || '', sceneName: m.sceneName || '', gm: !!m.gm, tokens: Array.isArray(m.tokens) ? m.tokens : [] }; if (['sheet','dm','battle','glance'].includes(UI.state.tab)) App.render(); window.MapList?.refreshTargetPicker?.();return; }
   if (m.type === 'statuses') { if (window.MapList) window.MapList.statuses(m.list || []); return; }
   if (m.type === 'incoming') { if (window.MapList) window.MapList.incoming(m); return; }

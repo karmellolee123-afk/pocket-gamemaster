@@ -78,7 +78,7 @@ function connect(force) {
   if (!token) { if (!warned) { warned = true; ui.notifications.info('Pocket Gamemaster: open Module Settings and enter the link code from the app to connect.'); } return; }
   const port = game.settings.get(MOD, 'port') || 47817;
   try { ws = new WebSocket('ws://127.0.0.1:' + port); } catch (e) { return schedule(); }
-  ws.onopen = () => { retry = 0; ws.send(JSON.stringify({ type: 'hello', module: game.modules.get(MOD)?.version || '', token, user: game.user.name, userId: game.user.id, isGM: game.user.isGM, world: game.world.title, system: game.system.id, url: window.location.origin, actor: actorSummary(myActor()) })); };
+  ws.onopen = () => { retry = 0; thumbsSent.clear(); ws.send(JSON.stringify({ type: 'hello', module: game.modules.get(MOD)?.version || '', token, user: game.user.name, userId: game.user.id, isGM: game.user.isGM, world: game.world.title, system: game.system.id, url: window.location.origin, actor: actorSummary(myActor()) })); };
   ws.onmessage = (ev) => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } onApp(m); };
   ws.onclose = () => { tokenLibrary.reset(); if (linked) ui.notifications.warn('Pocket Gamemaster disconnected. Reconnecting…'); linked = false; schedule(); };
   ws.onerror = () => { /* onclose follows */ };
@@ -258,6 +258,23 @@ async function applyConditions32(m){conditionBusy=true;let ok=true,error='';try{
 
 let mapT=null;
 function queueMap(){clearTimeout(mapT);mapT=setTimeout(sendMap,300);}
+/* token pictures for the app: Foundry already has them loaded, so make a small copy with Foundry's own thumbnail maker
+   and send each picture once. Works whatever the server address, certificate or file type (animated tokens get a frame).
+   The app shows these instead of fetching the address itself, which often fails on self-hosted games. */
+const thumbsSent=new Set();let thumbBusy=false;const thumbQueue=[];
+function queueThumbs(urls,srcOf){for(const u of urls){if(!u||thumbsSent.has(u)||thumbQueue.some(q=>q.url===u))continue;thumbQueue.push({url:u,src:srcOf[u]||u});}pumpThumbs();}
+async function pumpThumbs(){
+  if(thumbBusy)return;thumbBusy=true;
+  try{
+    const IH=foundry.helpers?.media?.ImageHelper||globalThis.ImageHelper;if(!IH?.createThumbnail){thumbQueue.length=0;return;}
+    while(thumbQueue.length){
+      if(!(ws&&linked&&ws.readyState===1))return; /* not linked yet: keep the queue, the next map send pumps it again */
+      const batch=thumbQueue.splice(0,8),out={};
+      for(const q of batch){thumbsSent.add(q.url);try{const r=await IH.createThumbnail(q.src,{width:96,height:96,format:'image/webp',quality:0.8});if(r?.thumb&&r.thumb.length<60000)out[q.url]=r.thumb;}catch(e){/* that picture can't be read: the app shows the initial */}}
+      if(Object.keys(out).length)toApp({type:'thumbs',thumbs:out});
+    }
+  }finally{thumbBusy=false;}
+}
 function sendMap(){
   try{
     const scene=canvas?.ready?canvas.scene:null;if(!scene){toApp({type:'map',sceneId:'',tokens:[]});return;}
@@ -270,6 +287,8 @@ function sendMap(){
       if(game.user.isGM){const hp=foundry.utils.getProperty(a||{},'system.attributes.hp')||{};const ac=foundry.utils.getProperty(a||{},'system.attributes.ac');const numeric=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v):null;o.hp=numeric(hp.value);o.max=numeric(hp.max);o.ac=numeric(ac?.normal?.total??ac?.normal?.value??ac?.value??(typeof ac==='number'?ac:null));}
       return o;});
     toApp({type:'map',sceneId:scene.id,sceneName:String(scene.name||'').slice(0,120),gm:game.user.isGM,tokens});
+    const srcOf={};for(const t of scene.tokens){const u=abs(t.texture?.src||t.actor?.img||'');if(u)srcOf[u]=t.texture?.src||t.actor?.img;}
+    queueThumbs(tokens.map(t=>t.img),srcOf);
   }catch(e){console.warn('PGM map',e);}
 }
 

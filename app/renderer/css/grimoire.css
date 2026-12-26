@@ -553,3 +553,5 @@ body.play-mode [data-s35="sk-add"], body.play-mode [data-s35="sk-rm"] { display:
 .tgc-x { flex: none; margin-left: 2px; width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: var(--ink3); font-size: 18px; line-height: 1; cursor: pointer; }
 .tgc-x:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent); }
 @keyframes tgcIn { from { opacity: 0; transform: translateY(6px); } }
+.rollcard .rc-tgt { white-space: nowrap; }
+.rollcard .rc-tgt img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; vertical-align: middle; border: 1px solid color-mix(in srgb, #c0392b 60%, transparent); }

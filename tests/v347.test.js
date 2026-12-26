@@ -123,3 +123,28 @@ test('target card: the DM sees exact HP and AC, and a count for several targets'
   assert.match(t, /HP 20\/30/); assert.match(t, /AC 16/); assert.match(t, /\+1 more/); assert.match(t, /flying 15 ft/); assert.match(t, /Frightened/);
   F.target = null; F.connected = false; app.w.Target35.paint();
 });
+
+test('token pictures sent by Foundry are used instead of the address', async () => {
+  const F = app.w.Foundry, doc = app.w.document;
+  const url = 'http://192.168.1.5:30000/tokens/goblin.webp', thumb = 'data:image/webp;base64,AAAA';
+  F._handle({ type: 'thumbs', thumbs: { [url]: thumb, 'http://x/bad.png': 'javascript:alert(1)' } });
+  assert.equal(F.pic(url), thumb);
+  assert.equal(F.pic('http://x/bad.png'), 'http://x/bad.png', 'only real image data is accepted');
+  assert.equal(F.pic('http://other/no-thumb.png'), 'http://other/no-thumb.png');
+  F.connected = true;
+  F.map = { sceneId: 's1', gm: false, tokens: [{ id: 'g1', name: 'Goblin Boss', img: url, disposition: -1, statuses: [] }] };
+  F.targetIds = ['g1']; F.target = { name: 'Goblin Boss', tokenId: 'g1', health: '', statuses: [], elevation: 0 };
+  app.w.Target35.paint();
+  assert.ok(doc.querySelector('#targetCard img[src="' + thumb + '"]'), 'the card uses the picture Foundry sent');
+  assert.match(app.w.MapList.html(), /data:image\/webp;base64,AAAA/, 'the map list does too');
+});
+
+test('an attack roll card shows who you are attacking', async () => {
+  const doc = app.w.document;
+  const res = { kind: 'attack', label: 'Longsword', hits: [{ d20: 12, bonus: 8, total: 20, dmg: { total: 7, rows: [] }, rows: [], types: [], confirm: {} }] };
+  try { app.w.Dice.show(res, { big: false }); } catch (e) { console.log('SHOWERR', e.message); }
+  const card = [...doc.querySelectorAll('.rollcard')].pop();
+  assert.ok(card, 'card drawn'); assert.match(card.innerHTML, /rc-tgt/); assert.match(card.textContent, /Goblin Boss/);
+  assert.ok(card.querySelector('.rc-tgt img[src^="data:image/webp"]'));
+  app.w.Foundry.target = null; app.w.Foundry.connected = false; app.w.Target35.paint();
+});
