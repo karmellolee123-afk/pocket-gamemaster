@@ -102,6 +102,9 @@ jobs:
       - name: Build the Windows installer
         working-directory: app
         run: npx --yes electron-builder@26 --win --publish never
+      - name: Also save it as Pocket-Gamemaster-Setup.exe (one link that always gets the newest)
+        shell: bash
+        run: cp "dist/Pocket-Gamemaster-Setup-${TAG#v}.exe" dist/Pocket-Gamemaster-Setup.exe
       - uses: softprops/action-gh-release@v2
         with:
           name: Pocket Gamemaster ${{ env.TAG }}
@@ -124,7 +127,7 @@ jobs:
           R="${{ github.repository }}"
           ASSETS=$(gh release view "$TAG" -R "$R" --json assets --jq '.assets[].name')
           echo "$ASSETS"
-          for need in latest.yml "Pocket-Gamemaster-Setup-${TAG#v}.exe" "Pocket-Gamemaster-Setup-${TAG#v}.exe.blockmap"; do
+          for need in latest.yml "Pocket-Gamemaster-Setup-${TAG#v}.exe" "Pocket-Gamemaster-Setup-${TAG#v}.exe.blockmap" Pocket-Gamemaster-Setup.exe; do
             echo "$ASSETS" | grep -qx "$need" || { echo "Missing $need - not publishing"; exit 1; }
           done
           gh release edit "$TAG" -R "$R" --draft=false --latest

@@ -8,15 +8,23 @@ asar: false               # keep the same resources/app layout as before
 npmRebuild: false
 directories:
   output: ../dist
+  buildResources: build   # build/installer.nsh closes a running copy first, so reinstalling never stops to ask
 files:
   - "**/*"
   - "!electron-builder.yml"
+  - "!build/**"
 win:
   target: nsis
   icon: renderer/img/app-icon.png
 nsis:
-  oneClick: true
-  perMachine: false
+  oneClick: true              # no wizard: double-click and it installs
+  perMachine: false           # no admin prompt
+  allowElevation: false
+  runAfterFinish: true        # opens the app when it's done
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Pocket Gamemaster
+  deleteAppDataOnUninstall: false
   artifactName: Pocket-Gamemaster-Setup-${version}.${ext}
 publish:
   - provider: github

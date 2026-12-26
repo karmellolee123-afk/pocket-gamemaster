@@ -20,6 +20,8 @@ A video-game style D&D 3.5e character HUD with its own local AI gamemaster, plus
 ### Desktop app
 The app already has an updater built in (`app/main/updates.js`). It checks GitHub a few seconds after it starts and again every 4 hours. It downloads new versions in the background and installs them when you close the app.
 
+**One-click install or reinstall:** download https://github.com/karmellolee123-afk/pocket-gamemaster/releases/latest/download/Pocket-Gamemaster-Setup.exe and double-click it. It closes the app if it's open, reinstalls, and opens it again.
+
 It only switches on in a copy installed from this repo's **Setup .exe**. Install that once from the Releases page. After that, updates come in by themselves. Character saves are kept in Documents and aren't touched.
 
 ### Foundry module
