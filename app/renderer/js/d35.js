@@ -323,10 +323,22 @@ D.SYS_SECTIONS = SYS_SECTIONS;
 const T = (label, o) => Object.assign({ label }, o);
 let curD = null;
 const adjT = (id) => T('From your sheet', { path: 'adj.' + id, hb: true, hint: ((curD && curD.adjNote) || {})[id] || '' });
+/* the race + class line under the name: built from the sheet, so it can never drift from the real classes.
+   Gestalt shows each side (A // B); a racial class with no side sits with side A. A line the player typed stays. */
+D.classLine = (ch) => {
+  const d = ch && ch.d35; if (!d) return ch ? ch.subtitle || '' : '';
+  const cls = (d.classes || []).filter((c) => c && c.name && num(c.level) > 0);
+  const lab = (list) => list.map((c) => c.name + ' ' + c.level).join(' / ');
+  let txt;
+  if (d.flags && d.flags.gestalt) { const a = cls.filter((c) => c.side !== 'B'), b = cls.filter((c) => c.side === 'B'); txt = [lab(a), lab(b)].filter(Boolean).join(' // '); }
+  else txt = lab(cls);
+  return [d.race && d.race.name ? d.race.name : '', txt].filter(Boolean).join(' ');
+};
 D.sync = (ch) => {
   if (!ch.d35) return;
   curD = ch.d35;
   const d = D.ensure(ch.d35);
+  if (!ch.subtitleCustom) ch.subtitle = D.classLine(ch);
   const cc = D.calcClasses(d);
   if (window.FX35 && window.FX35.preflags) window.FX35.preflags(ch, d, cc);
   const charLevel = cc.level, hd = charLevel + num(d.race && d.race.hd);

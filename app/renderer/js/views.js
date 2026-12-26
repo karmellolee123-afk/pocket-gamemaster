@@ -20,7 +20,7 @@ SUBS.overview = (ch) => {
   const initial = (ch.name || '?').trim().charAt(0).toUpperCase();
   let h = '<section class="panel"><h2>' + icon('crown') + 'Character</h2><div class="sheet-head"><div class="big-portrait" data-a="portrait" role="button" tabindex="0" style="background-image:' + UI.cssUrl(ch.portrait) + '">' + (ch.portrait ? '' : initial) + '</div><div class="grid2">' +
     '<label class="fld"><span>Name</span><input class="in" data-ch="name" value="' + esc(ch.name) + '"></label>' +
-    '<label class="fld"><span>Subtitle</span><input class="in" data-ch="subtitle" value="' + esc(ch.subtitle) + '" placeholder="Level 12 Wizard"></label></div></div>';
+    '<label class="fld"><span>Subtitle</span><input class="in" data-ch="subtitle" value="' + esc(ch.subtitle) + '" placeholder="Level 12 Wizard" title="Leave empty to follow your race and classes automatically"></label></div></div>';
   h += '<div class="sec-title">Details<span class="grow"></span><button type="button" class="mini-btn" data-a="info-add">' + glyph('plus') + ' Add</button></div><div class="info-grid">';
   ch.info.forEach((it, i) => {
     h += '<div class="lrow" style="grid-template-columns:minmax(0,1fr) auto"><label class="fld"><input class="in" data-info="' + i + '.k" value="' + esc(it.k) + '" aria-label="Label" style="min-height:30px;font-size:13px;padding:4px 8px"><input class="in" data-info="' + i + '.v" value="' + esc(it.v) + '" aria-label="Value"></label><button type="button" class="mini-btn danger rm" data-a="info-rm" data-id="' + i + '" aria-label="Remove">' + glyph('x') + '</button></div>';

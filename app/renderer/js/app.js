@@ -678,7 +678,7 @@ async function onClick(e) {
 }
 function onBoardChange(e) {
   const el = e.target, ch = App.ch; if (!ch) return;
-  if (el.dataset.ch) return App.edit(() => { ch[el.dataset.ch] = el.value; });
+  if (el.dataset.ch) return App.edit(() => { ch[el.dataset.ch] = el.value; if (el.dataset.ch === 'subtitle') { ch.subtitleCustom = !!el.value.trim(); if (!ch.subtitleCustom && ch.d35 && window.D35) ch.subtitle = window.D35.classLine(ch); } });
   if (el.dataset.info) { const [i, k] = el.dataset.info.split('.'); return App.edit(() => { ch.info[+i][k] = el.value; }, { render: false }); }
   if (el.dataset.statBase) { const s = ch.stats.find((x) => x.id === el.dataset.statBase); return App.edit(() => { s.base = Number(el.value) || 0; }); }
   if (el.dataset.rule) { const v = el.type === 'checkbox' ? el.checked : el.value; return App.edit(() => UI.setPath(ch, el.dataset.rule, v)); }

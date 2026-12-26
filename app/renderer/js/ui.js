@@ -134,6 +134,7 @@ UI.render = (opts = {}) => {
   const V = App.V;
   const name = $('#charName'), sub = $('#charSub'), mini = $('#miniPortrait');
   name.textContent = ch.name || 'Unnamed hero';
+  { const say = ch.d35 && ch.d35.info && String(ch.d35.info.pronounce || '').trim(); name.title = say ? 'Said: ' + say : ''; name.dataset.say = say || ''; }
   sub.textContent = ch.subtitle || (ch.combat.inCombat ? 'Round ' + ch.combat.round : 'Out of combat');
   const pic = E.activePortrait(ch).src;
   mini.style.backgroundImage = cssUrl(pic);

@@ -192,7 +192,7 @@
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) return;
     if (document.getElementById('modalRoot') && document.getElementById('modalRoot').classList.contains('open')) return;
     if (!App() || !App().ch || !window.RPGNav) return;
-    if (e.key === '?') { e.preventDefault(); UI.modal({ title: 'Keyboard shortcuts', icon: 'keyboard', body: '<table class="t35"><tbody>' + [['I', 'Bag'], ['C', 'Character sheet'], ['K', 'Abilities'], ['J', 'Journal'], ['L', 'Quest log'], ['Q / E', 'Previous / next menu tab (in the menu)'], ['R', 'Campfire (rest)'], ['H', 'Home / the Field'], ['1–0, −, =', 'Hotbar slots (Shift for the second bar)'], ['[ ]', 'Hotbar pages'], ['N', 'Next round'], ['T', 'What can I do to this target?'], ['/', 'Command bar'], ['Ctrl+K', 'Command bar'], ['Ctrl+Z', 'Undo'], ['Esc', 'Menu']].map(([k, d]) => '<tr><td><kbd>' + k + '</kbd></td><td>' + d + '</td></tr>').join('') + '</tbody></table>', footer: '<span class="grow"></span><button class="btn primary" data-close>OK</button>' }); return; }
+    /* ? and rebinding live in keys35.js */
     const r = KEYS[e.key.toLowerCase()]; if (!r || e.shiftKey || e.defaultPrevented) return;
     e.preventDefault(); window.RPGNav.go(r);
   });
