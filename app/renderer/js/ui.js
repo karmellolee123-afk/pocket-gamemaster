@@ -212,7 +212,10 @@ function slotHtml(ch, V, item, i, slots, bar) {
   if (fv.costs.length && fv.costs[0].amt) extra += '<span class="cost" style="--cc:' + (safeColor(fv.costs[0].color) || '#2e86de') + '">' + fv.costs[0].amt + '</span>';
   if (on && typeof f.left === 'number') extra += '<span class="tl">' + E.fmtRounds(f.left) + '</span>';
   if (f.warned && on) cls.push('warn');
-  return '<button type="button" class="' + cls.join(' ') + '" data-a="slot" data-i="' + i + '"' + B + ' data-drop="' + i + '" draggable="' + (item.auto ? 'false' : 'true') + '" data-drag="s:' + bar + ':' + i + '" data-tip="feat:' + esc(f.id) + '" aria-label="' + esc(f.name) + '"' + (color ? ' style="--sc:' + color + '"' : '') + '>' + icon(f.icon) + extra + '<span class="kb">' + kb + '</span></button>';
+  // greyed slots say why (action used up, not enough Fighting Spirit, no uses left…)
+  const why = cls.includes('no') && fv.why ? fv.why : '';
+  if (why) extra += '<span class="why" aria-hidden="true">🔒</span>';
+  return '<button type="button" class="' + cls.join(' ') + '" data-a="slot" data-i="' + i + '"' + B + ' data-drop="' + i + '" draggable="' + (item.auto ? 'false' : 'true') + '" data-drag="s:' + bar + ':' + i + '" data-tip="feat:' + esc(f.id) + '" aria-label="' + esc(f.name + (why ? ' — ' + why : '')) + '"' + (why ? ' data-why="' + esc(why) + '"' : '') + '' + (color ? ' style="--sc:' + color + '"' : '') + '>' + icon(f.icon) + extra + '<span class="kb">' + kb + '</span></button>';
 }
 // quick + on empty slots and × on filled ones (auto bars fill themselves, so they don't get them)
 const slotHtml0 = slotHtml;

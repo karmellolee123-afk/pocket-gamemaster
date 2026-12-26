@@ -82,6 +82,7 @@ app.whenReady().then(() => {
   ai.init(app, store);
   mascots.init(app);
   createWindow();
+  ai.autoDownload();
   updates.setup(app, ipcMain, () => win);
   try { require('./bridge').setup(app, ipcMain, () => win, store); } catch (e) { console.error('Foundry link failed to start', e); }
   try { require('./lanshare').setup(app, ipcMain, () => win); } catch (e) { console.error('Wi-Fi share failed to start', e); }

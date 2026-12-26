@@ -150,7 +150,7 @@ views.abilities = (ch, V) => {
   let h = '<div class="ab-tools"><input class="in search" type="search" data-ab-search placeholder="Search abilities, or type #tag…" value="' + esc(q) + '" aria-label="Search abilities"><div class="seg" role="group" aria-label="Filter">' +
     filters.map(([k, l]) => '<button type="button" class="' + (f === k ? 'on' : '') + '" data-a="ab-filter" data-id="' + k + '">' + l + '</button>').join('') + '</div>' +
     '<div class="seg" role="group" aria-label="View"><button type="button" class="' + (mode === 'cards' ? 'on' : '') + '" data-a="ab-view" data-id="cards" title="Cards">▦</button><button type="button" class="' + (mode === 'list' ? 'on' : '') + '" data-a="ab-view" data-id="list" title="Compact list">☰</button></div>' +
-    '<button type="button" class="btn" data-a="new-f">' + glyph('plus') + ' New ability</button>' + (App.ai ? '<button type="button" class="btn" data-a="ai-f">' + glyph('spark') + ' Describe with AI</button>' : '') + '</div>';
+    '<button type="button" class="btn" data-a="buff-routines" title="Saved lists of buffs you turn on in one click">' + glyph('spark') + ' Buff routines</button><button type="button" class="btn" data-a="new-f">' + glyph('plus') + ' New ability</button>' + (App.ai ? '<button type="button" class="btn" data-a="ai-f">' + glyph('spark') + ' Describe with AI</button>' : '') + '</div>';
   const counts = UI.tagCounts(ch).filter(([t]) => !tags.includes(t));
   h += '<div class="tag-row">' + tags.map((t) => '<button type="button" class="chip on" data-a="ab-tag" data-id="' + esc(t) + '">#' + esc(t) + ' ×</button>').join('') +
     counts.slice(0, 16).map(([t, n]) => '<button type="button" class="chip tag" data-a="ab-tag" data-id="' + esc(t) + '">#' + esc(t) + '<small>' + n + '</small></button>').join('') +
@@ -211,7 +211,8 @@ function rowHtml(ch, V, x) {
 UI.featureRow = rowHtml;
 function abilityCards(ch, V) {
   const f = UI.state.abFilter;
-  let list = ch.features.filter((x) => (f === 'all' ? true : f === 'condition' ? x.kind === 'condition' : x.mode === f && x.kind !== 'condition'));
+  // "All" means your abilities: the 30-odd rule conditions only show while one is on you, or under Conditions
+  let list = ch.features.filter((x) => (f === 'all' ? (x.kind !== 'condition' || x.on || !!(UI.state.abSearch || '').trim()) : f === 'condition' ? x.kind === 'condition' : x.mode === f && x.kind !== 'condition'));
   list = matchList(ch, list, UI.state.abSearch, UI.state.abTags);
   if (!ch.features.length) return '<p class="empty">No abilities yet. Make one, describe one with AI, add a kit, or import a sheet. Feats, buffs, stances, forms, items and conditions all live here.</p>';
   if (!list.length) return '<p class="empty">Nothing matches.</p>';

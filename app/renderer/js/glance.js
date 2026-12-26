@@ -39,7 +39,7 @@
     const port = E.activePortrait(ch) || {};
     const hp = E.healthPool(ch), hv = hp ? V.pools[hp.id] : null;
     const cls = d ? d.classes.map((c) => c.name + ' ' + c.level).join(' / ') : '';
-    let h = '<div class="gl"><div class="gl-grid">';
+    let h = '<div class="gl">' + (window.UX35 ? window.UX35.strip(ch) : '') + '<div class="gl-grid">';
     // hero strip
     h += '<section class="s35-card gl-box gl-hero span2"><h3 class="gl-hero-h">Character</h3><div class="gl-port"' + (port.src ? ' style="background-image:' + UI.cssUrl(port.src) + '"' : '') + '>' + (port.src ? '' : esc((ch.name || '?').charAt(0))) + '</div>' +
       '<div class="gl-who"><h1>' + esc(ch.name || 'Your hero') + '</h1><p>' + esc([d && d.race && d.race.name, cls].filter(Boolean).join(' · ')) + '</p>' +

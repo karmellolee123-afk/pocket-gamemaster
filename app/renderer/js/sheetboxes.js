@@ -100,7 +100,8 @@
   const fitHeight = (grid) => { let bottom = 0; for (const el of boxesOf(grid)) bottom = Math.max(bottom, el.offsetTop + el.offsetHeight); grid.style.height = (bottom + 4) + 'px'; };
 
   // flush packing: drop every card into the shortest column (no CSS columns, so inner layouts stay correct)
-  const PACK = [['.gl-grid', 360], ['.s35-grid.wide', 380], ['.s35-grid', 330], ['.ab-grid', 270], ['.gm-grid', 340], ['.dm-party', 280]];
+  // (.ab-grid is not packed: its heading rows span the whole width and CSS grid already fills the screen)
+  const PACK = [['.gl-grid', 360], ['.s35-grid.wide', 380], ['.s35-grid', 330], ['.gm-grid', 340], ['.dm-party', 280]];
   const ro = new ResizeObserver(() => queue());
   const colMemo = new Map();
   const pack = (box, minW) => {

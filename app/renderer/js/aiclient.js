@@ -51,4 +51,12 @@ ai.last = () => last;
 ai.available = () => !!(PG.desktop || window.__PG_MOCK_AI);
 ai.extractJSON = extractJSON;
 window.LocalAI = ai;
+// the automatic first download says what it's doing, quietly
+let autoShown = -1;
+ai.onStatus((ev) => {
+  if (!ev || ev.type !== 'download' || !window.UI || !UI.toast) return;
+  if (ev.state === 'auto') { autoShown = 0; UI.toast({ sticky: true, text: 'Downloading the AI brain', sub: 'About 0.6–3 GB, in the background, one time only. You can keep playing.', kind: 'fade', icon: 'crystal-ball', actions: [{ label: 'OK', go: () => {} }, { label: 'Cancel — not now', go: () => { autoShown = -1; try { PG.ai.configure({ autoDownload: false }); PG.ai.cancelDownload(); } catch (e) { /* not desktop */ } UI.toast({ text: 'AI download stopped', sub: 'Download it any time in Settings → AI brain.', kind: 'fade' }); } }] }); }
+  else if (ev.state === 'progress' && autoShown >= 0 && ev.total) { const pct = Math.floor(ev.done / ev.total * 100); const step = Math.floor(pct / 25) * 25; if (step > autoShown && step < 100) { autoShown = step; UI.toast({ text: 'AI brain ' + step + '% downloaded', kind: 'fade', icon: 'crystal-ball' }); } }
+  else if (ev.state === 'done' && autoShown >= 0) { autoShown = -1; UI.toast({ text: 'AI ready', sub: 'Right-click anything to ask about it.', kind: 'gold', icon: 'crystal-ball' }); }
+});
 })();

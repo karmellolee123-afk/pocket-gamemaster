@@ -131,15 +131,23 @@
 
   /* ---------- Campfire ---------- */
   UI.views.adventure = (ch) => {
-    const rests = (ch.refreshes || []).map((r) => '<button type="button" class="gm-fire-opt" data-gm-rest="' + esc(r.id) + '">' + icon(r.endTemp ? 'campfire' : 'sunrise') + '<span><b>' + esc(r.name) + '</b><small>' + (r.endTemp ? 'Recover and end what’s running' : 'A breather') + '</small></span></button>').join('');
+    const rests = (ch.refreshes || []).map((r) => '<button type="button" class="gm-fire-opt" data-gm-rest="' + esc(r.id) + '">' + icon(r.endTemp ? 'campfire' : 'sunrise') + '<span><b>' + esc(r.name) + '</b><small>' + (r.endTemp ? 'Recover and end what’s running' : /dawn|day/i.test(r.id + ' ' + r.name) ? 'Daily uses come back' : 'A breather') + '</small></span></button>').join('');
     const opt = (attr, ic, t, s) => '<button type="button" class="gm-fire-opt" ' + attr + '>' + icon(ic) + '<span><b>' + esc(t) + '</b><small>' + esc(s) + '</small></span></button>';
-    return '<div class="gm-page gm-fire"><header class="gm-head"><span class="gm-kicker">Campfire</span><h1>Rest a while</h1><p>Everything between fights.</p></header><div class="gm-fire-list">' +
-      (ch.combat && ch.combat.inCombat ? opt('data-gm-endfight', 'checkered-flag', 'End the fight', 'Per-fight powers come back') : '') +
-      rests + (ch.d35 ? opt('data-s35="levelup"', 'upgrade', 'Level up', 'Pick a class, hit points, skills and feats') : '') +
+    // the Campfire answers: what time is it, what do we have, can we rest, what comes back. Everything else is "More".
+    const W = window.WorldTime35, items = ch.d35 ? ch.d35.gear.items.filter((i) => !i.dropped && !i.stored) : [];
+    const rations = items.filter((i) => /ration/i.test(i.name)).reduce((n, i) => n + (i.charges && Number.isFinite(Number(i.charges.cur)) ? Number(i.charges.cur) : Number(i.qty) || 1), 0);
+    const water = items.filter((i) => /waterskin/i.test(i.name)).reduce((n, i) => n + (i.charges ? Number(i.charges.cur) || 0 : Number(i.qty) || 1), 0);
+    const F = window.Foundry, dm = F && F.connected && F.status && F.status.isGM;
+    const routines = (ch.buffRoutines || []).length, loadouts = ch.d35 && (ch.d35.loadouts || []).length;
+    return '<div class="gm-page gm-fire"><header class="gm-head"><span class="gm-kicker">Campfire</span><h1>Rest a while</h1><p>' + (W && W.label ? 'It is ' + esc(W.label) + '. ' : '') + (ch.d35 ? 'Food: ' + rations + ' ration' + (rations === 1 ? '' : 's') + ' · water: ' + water + ' skin charge' + (water === 1 ? '' : 's') + '.' : 'Everything between fights.') + '</p></header><div class="gm-fire-list">' +
+      (ch.combat && ch.combat.inCombat ? opt('data-gm-endfight', 'checkered-flag', 'End the fight', 'Per-fight powers come back, pick up ammunition') : '') +
+      rests + (dm ? opt('data-a="party-rest"', 'campfire', 'Call a party rest', 'Every linked player gets a card to rest') : '') +
+      opt('data-a="buff-routines"', 'magic-swirl', 'Buff routines', routines ? routines + ' saved: turn a whole list on at once' : 'Save the buffs you always cast') +
+      (ch.d35 ? opt('data-a="loadouts"', 'checked-shield', 'Loadouts', loadouts ? loadouts + ' saved gear sets' : 'Save and switch gear sets') : '') +
+      (ch.d35 ? opt('data-s35="levelup"', 'upgrade', 'Level up', 'Pick a class, hit points, skills and feats') : '') +
       opt('data-a="pass"', 'hourglass', 'Let time pass', 'Rounds, minutes or hours') +
-      (ch.d35 ? opt('data-ws="travel"', 'mountains', 'Travel', 'Routes, terrain and travel time') + opt('data-ws="crafting"', 'sands-of-time', 'Crafting', 'Costs, checks and item creation') : '') +
-      opt('data-ws="projects"', 'sands-of-time', 'Downtime', 'Training, research and deadlines') +
-      '</div><button type="button" class="gm-link" data-rpg-route="battle">‹ Back to the Field</button></div>';
+      '</div><div class="gm-fire-more"><span>More</span>' + (ch.d35 ? '<button type="button" class="mini-btn" data-ws="travel">Travel</button><button type="button" class="mini-btn" data-ws="crafting">Crafting</button>' : '') + '<button type="button" class="mini-btn" data-ws="projects">Downtime</button></div>' +
+      '<button type="button" class="gm-link" data-rpg-route="battle">‹ Back to the Field</button></div>';
   };
   document.addEventListener('click', (e) => {
     const r = e.target.closest('[data-gm-rest]'); if (r) { G.restPreview(r.dataset.gmRest, r); return; }

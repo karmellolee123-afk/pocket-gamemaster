@@ -32,6 +32,8 @@ Hooks.once('ready', () => {
   Hooks.on('combatTurn', (c) => sendCombat(c));
   // reinforcements, removals, initiative edits and defeated marks reach the app straight away
   for (const h of ['createCombatant', 'deleteCombatant', 'updateCombatant']) Hooks.on(h, (cb) => { const c = cb?.parent || game.combat; if (c && c.active) sendCombat(c); });
+  // Foundry's clock drives the app: when the DM moves time (core clock, Simple Calendar or any calendar module), each linked app ticks
+  Hooks.on('updateWorldTime', (worldTime, dt) => sendTime(Number(dt) || 0));
   Hooks.on('updateCombat', (c, ch) => { if ('round' in ch || 'turn' in ch || 'started' in ch) sendCombat(c); });
   Hooks.on('deleteCombat', () => toApp({ type: 'combat', active: false, ended: true }));
   Hooks.on('updateActor', (actor, change, options) => {
@@ -94,7 +96,7 @@ function actorSummary(a) {
 async function onApp(m) {
   if (['pgm-token-prepare','pgm-token-center','pgm-token-resize'].includes(m.type)) return tokenLibrary.handle(m);
   if (['pgm-scene-request','pgm-scene-hp','pgm-target-hp','pgm-scene-combat','pgm-scene-roll'].includes(m.type)) return sceneLink(m);
-  if (m.type === 'welcome') { tokenLibrary.reset(); linked = true; ui.notifications.info('Pocket Gamemaster linked.'); sendPolicy(); sendParty(); sceneLink(m); sendTarget(); sendMap(); sendCalendar32(); sendStatuses(); const c = game.combat; if (c && c.started) sendCombat(c); return; }
+  if (m.type === 'welcome') { tokenLibrary.reset(); linked = true; ui.notifications.info('Pocket Gamemaster linked.'); sendPolicy(); sendParty(); sendTime(0); sceneLink(m); sendTarget(); sendMap(); sendCalendar32(); sendStatuses(); const c = game.combat; if (c && c.started) sendCombat(c); return; }
   if (m.type === 'denied') { ui.notifications.error('Pocket Gamemaster: ' + m.reason); return; }
   if (m.type === 'roll' && (m.pgmEffect||game.settings.get(MOD, 'rollsToChat'))) {try{return await postRoll(m);}catch(e){if(m.pgmEffect)toApp({type:'pgm-effect-status',ok:false,error:String(e.message||e)});console.warn('PGM roll',e);return;}}
   if (m.type === 'hp' && game.settings.get(MOD, 'syncHp')) return setHp(m);
@@ -106,6 +108,8 @@ async function onApp(m) {
   if(m.type==='pgm-policy-set'){if(!game.user.isGM)return adminResult(m,false,'Foundry GM required');try{await game.settings.set(MOD,'pgmPolicy',policy(m.policy));sendPolicy();adminResult(m,true);}catch(e){adminResult(m,false,String(e.message||e));}return;}
   if (m.type === 'gm') { if(!game.user.isGM)return adminResult(m,false,'Foundry GM required'); try { if(m.payload?.houseRules){const h=house(m.payload.houseRules);if(!h)throw Error('Invalid rules');await game.settings.set(MOD,'pgmHouse',h);sendPolicy();}else{const p=grant(m.payload);if(!p)throw Error('Unsupported or confidential command; use local DM tools');const to=m.to||'all';if(to!=='all'&&(!game.users.get(to)||game.users.get(to).isGM))throw Error('Choose a player');const id=foundry.utils.randomID(24);await game.user.setFlag(MOD,'pgmCommand',JSON.stringify({id,to,payload:p}));}adminResult(m,true);}catch(e){adminResult(m,false,String(e.message||e));}return; }
   if (m.type === 'to-gm') return; // unauthenticated legacy channel disabled
+  // item giving between players (BG3-style): only to one named player, small payloads, the receiver must accept in their app
+  if (m.type === 'give-item' || m.type === 'gift-reply') { if(currentPolicy().itemGiving===false)return; const to=String(m.to||''); if(!game.users.get(to)||to===game.user.id)return; let size=0; try{size=JSON.stringify(m).length;}catch(e){return;} if(size>450000)return; game.socket.emit(SOCK,{kind:m.type==='give-item'?'gift':'gift-reply',to,fromUserId:game.user.id,fromUser:game.user.name,fromName:String(m.fromName||game.user.name).slice(0,80),giftId:String(m.giftId||'').slice(0,60),ok:!!m.ok,reason:String(m.reason||'').slice(0,120),payload:m.type==='give-item'?m.payload:undefined}); return; }
   if (m.type === 'share') { if(currentPolicy().playerSharing)game.socket.emit(SOCK, { kind: 'share', from: game.user.name, payload: m.payload }); return; }
   if (m.type === 'combat-cmd' && game.user.isGM) { const c = game.combat; if (!c) return; if (m.cmd === 'next') c.nextTurn(); if (m.cmd === 'round') c.nextRound(); if (m.cmd === 'start') c.startCombat(); return; }
   if (m.type === 'publish-update') return toApp({type:'publish-result',ok:false,error:'This app is too old to publish. Update it first.'});
@@ -186,6 +190,14 @@ function sendCombat(c) {
 }
 let partyT = null;
 function queueParty() { clearTimeout(partyT); partyT = setTimeout(sendParty, 600); }
+function timeLabel() {
+  const t = Number(game.time.worldTime) || 0;
+  try { const sc = globalThis.SimpleCalendar?.api?.currentDateTimeDisplay?.(); if (sc && (sc.date || sc.time)) return String([sc.date, sc.time].filter(Boolean).join(' · ')).slice(0, 80); } catch (e) {}
+  try { const cal = game.time.calendar; if (cal?.format) { const f = cal.format(t); if (f) return String(f).slice(0, 80); } } catch (e) {}
+  const day = Math.floor(t / 86400) + 1, sec = ((t % 86400) + 86400) % 86400;
+  return 'Day ' + day + ' · ' + String(Math.floor(sec / 3600)).padStart(2, '0') + ':' + String(Math.floor(sec / 60) % 60).padStart(2, '0');
+}
+function sendTime(dt) { toApp({ type: 'world-time', worldTime: Number(game.time.worldTime) || 0, dt: Number(dt) || 0, inCombat: !!game.combat?.started, label: timeLabel() }); }
 function sendParty() {
   const pol=currentPolicy();const members = game.users.filter(u=>!u.isGM).map((u) => {
     const s = publicSheet(parseRecord(u.getFlag(MOD, 'pgmPublicSheet'))), a = u.character;
@@ -199,6 +211,7 @@ function onSocket(m) {
   if (!m || !m.kind) return;
   // Raw socket messages cannot authorize grants, house rules, or secret checks.
   if(m.kind==='share'&&currentPolicy().playerSharing)toApp({type:'share',from:'Unverified table share',payload:m.payload});
+  if((m.kind==='gift'||m.kind==='gift-reply')&&m.to===game.user.id&&currentPolicy().itemGiving!==false){const from=game.users.get(m.fromUserId);if(!from)return;toApp({type:m.kind,fromUserId:from.id,fromName:String(m.fromName||from.name).slice(0,80),giftId:m.giftId,ok:!!m.ok,reason:m.reason,payload:m.kind==='gift'?m.payload:undefined});}
 }
 /* Remote program publishing/download is deliberately disabled. */
 function checkUpdates(){}

@@ -789,6 +789,7 @@ E.nextRound = (ch, events) => {
   window.CampaignRules35?.fastHeal(ch,events);
 };
 E.endEncounter = (ch, events) => {
+  try { if (window.Body35 && window.Body35.offerAmmoBack) setTimeout(() => window.Body35.offerAmmoBack(ch), 300); } catch (e) { /* no gear */ }
   for (const f of ch.features) if (isOn(f)) fire(ch, f, 'encEnd', events);
   for (const f of ch.features) if (f.on && f.left === 'enc') E.deactivate(ch, f.id, events, 'encounter over');
   for (const f of ch.features) if (f.uses && f.uses.per === 'encounter') f.usesLeft = null;

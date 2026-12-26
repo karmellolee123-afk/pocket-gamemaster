@@ -2,7 +2,24 @@
 
 ## 0.3.45
 
-Tighter boxes, no more jumping, works at any window size, potions, and equip from your bag.
+Tighter boxes, no more jumping, works at any window size, potions, equip from your bag, giving items to friends, Foundry's clock on your sheet, buff routines and loadouts. **Update the Pocket Gamemaster Link module in Foundry to 1.8.12** (Foundry → Add-on Modules → Check for Updates) for giving items, the clock and party rests.
+
+- **Give items and coins:** "Give to…" on any item. Your other characters get it at once; a friend at the table (through Foundry) gets Accept / Decline, and the item only leaves your bag when they accept. "Give coins" and "Split with party" in the purse.
+- **Foundry's clock drives your sheet:** when the DM moves time in Foundry (core clock or Simple Calendar), effects tick down and expire, dawn brings back daily uses, a jump of 8+ hours offers the 8-hour rest, and the in-world date and time sit in the top bar. Ignored during combat (the combat tracker already counts rounds).
+- **Party rest:** the DM presses "Call a party rest" (Game Master → Party or the Campfire); every linked player gets a card to rest.
+- **"While you rested"** card after any rest: hit points and pools back, uses back, what ended.
+- **Buff routines** (Abilities page and Campfire): save the buffs you always turn on and use them all with one click; already-active ones are skipped and anything out of uses is reported.
+- **Loadouts** (Gear): save what you're wearing as a named set and switch with one click.
+- **Play / Edit** button in the top bar: Play hides skill bookkeeping (ranks, misc, temp, class-skill dots) for a clean sheet; Edit brings it back.
+- **Status strip** on the home screen during a fight: your turn or whose turn, who's next, the round, your target, and what ends this round.
+- **Hotbar:** anything you can't use right now shows a lock; hovering says why (action used up, not enough Fighting Spirit, no uses left).
+- **Ammunition:** after a fight you're offered to pick up half of what you fired.
+- **Bag:** sort by name, weight, value, kind or newest; item names on every tile.
+- **Abilities:** "All" no longer lists the 30-odd rule conditions unless one is on you (they're under Conditions); the cards fill wide screens.
+- **Campfire** rebuilt around resting: in-world time, food and water, rests with previews, party rest for the DM, buff routines, loadouts; travel, crafting and downtime under "More".
+- **AI downloads by itself** the first time (sized to your PC's memory: 0.6, 1.4 or 3 GB), resumes if interrupted, with a Cancel button.
+- **Advantage picked after a roll** now says so in the log and in Foundry chat, so the table can see it.
+- **Fixed:** the Game Master Tokens page could freeze the whole app; trail rations with charges ("7 of 7") counted as 0 food and were never eaten by the calendar; the Play/Edit button was hidden by the top bar; "New Day (Dawn)" was described as "A breather".
 
 - **Advantage / Disadvantage after any check:** the roll card asks. Pick one and it rolls a second d20 and keeps the higher or lower (card, log and Foundry update). Cards stay up while your mouse is on them.
 - **Boxes no longer jump** when you click something: each box keeps its column, and the page and scrolling boxes keep their place when the sheet redraws.

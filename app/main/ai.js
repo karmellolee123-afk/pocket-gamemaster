@@ -29,7 +29,7 @@ const send = (ev) => { if (win && !win.isDestroyed()) win.webContents.send('ai:e
 
 function cfg() {
   const s = store.getSettings().ai || {};
-  return { model: s.model || MODEL_DEFAULT, power: s.power || 'ondemand', stayMinutes: Number(s.stayMinutes) || 5, paths: s.paths || {}, customPath: s.customPath || '', gpu: ['auto', 'cpu', 'max'].includes(s.gpu) ? s.gpu : 'auto', context: [4096, 8192, 16384].includes(Number(s.context)) ? Number(s.context) : 8192 };
+  return { autoDownload: s.autoDownload !== false, model: s.model || MODEL_DEFAULT, power: s.power || 'ondemand', stayMinutes: Number(s.stayMinutes) || 5, paths: s.paths || {}, customPath: s.customPath || '', gpu: ['auto', 'cpu', 'max'].includes(s.gpu) ? s.gpu : 'auto', context: [4096, 8192, 16384].includes(Number(s.context)) ? Number(s.context) : 8192 };
 }
 function configure(patch) {
   const cur = cfg();
@@ -176,6 +176,34 @@ function cancel(id) {
   }
   return false;
 }
-function shutdown() { queue.length = 0; stopWorker(); if (downloading) cancelDownload(); }
+/* ---------- automatic first download ----------
+   The AI downloads by itself the first time the app runs (and resumes after an interruption), picking the brain that
+   fits this PC's memory. It waits a little after start-up so the app opens fast, never runs on battery-saver "off",
+   and stops trying once a brain is on disk or the player turned the AI off or picked their own model file. */
+function pickForThisPC() {
+  const ram = os.totalmem() / 1073741824;
+  if (ram < 6) return 'qwen35-0.8b';
+  if (ram < 10) return 'qwen35-2b';
+  return 'qwen35-4b';
+}
+let autoTimer = null;
+function autoDownload(delayMs = 20000) {
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(async () => {
+    try {
+      const c = cfg(), s = store.getSettings().ai || {};
+      if (c.power === 'off' || s.autoDownload === false || downloading) return;
+      if (c.model === 'custom' && c.customPath) return;
+      if (MODELS.some((m) => c.paths[m.id] && fs.existsSync(c.paths[m.id]))) return; // already have one
+      const id = s.model && MODELS.some((m) => m.id === s.model) ? s.model : pickForThisPC();
+      send({ type: 'download', state: 'auto', modelId: id });
+      await download(id);
+    } catch (e) {
+      // offline or interrupted: try again in 10 minutes; the partial file is kept and resumed
+      autoDownload(600000);
+    }
+  }, delayMs);
+}
+function shutdown() { clearTimeout(autoTimer); queue.length = 0; stopWorker(); if (downloading) cancelDownload(); }
 
-module.exports = { MODELS, init, attach, modelsDir, status, configure, download, cancelDownload, ask, cancel, shutdown };
+module.exports = { MODELS, init, attach, modelsDir, status, configure, download, cancelDownload, ask, cancel, shutdown, autoDownload };

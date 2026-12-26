@@ -94,7 +94,7 @@ const cardHtml = (res) => {
     return '<div class="rc-h"><b>' + esc(res.label) + '</b>' + (res.nat20 ? '<span class="rc-badge crit">Natural 20</span>' : res.nat1 ? '<span class="rc-badge fail">Natural 1</span>' : '') + '</div>' +
       '<div class="rc-main">' + (res.adv ? '<span class="rc-d20 sm drop" title="Not kept">' + res.dropped + '</span>' : '') + '<span class="rc-d20' + (res.nat20 ? ' crit' : res.nat1 ? ' fail' : '') + '">' + res.d20 + '</span><span class="rc-op">' + (res.mod >= 0 ? '+' : '−') + '</span><span class="rc-mod">' + Math.abs(res.mod) + '</span><span class="rc-eq">=</span><span class="rc-total">' + res.total + '</span></div>' +
       (res.rows && res.rows.length ? '<div class="rc-rows">' + res.rows.map((x) => '<span>' + esc(x[0]) + ' <b>' + (x[1] >= 0 ? '+' : '−') + Math.abs(x[1]) + '</b></span>').join('') + '</div>' : '') +
-      (res.adv ? '<div class="rc-adv-done">' + (res.adv === 'adv' ? 'Advantage: kept the higher' : 'Disadvantage: kept the lower') + '</div>' : res.noAdv ? '' : '<div class="rc-adv"><button type="button" class="mini-btn" data-adv="adv">▲ Advantage</button><button type="button" class="mini-btn" data-adv="dis">▼ Disadvantage</button></div>');
+      (res.adv ? '<div class="rc-adv-done">' + (res.adv === 'adv' ? 'Advantage (picked after the roll): kept the higher' : 'Disadvantage (picked after the roll): kept the lower') + '</div>' : res.noAdv ? '' : '<div class="rc-adv"><button type="button" class="mini-btn" data-adv="adv">▲ Advantage</button><button type="button" class="mini-btn" data-adv="dis">▼ Disadvantage</button></div>');
   }
   if (res.kind === 'attack') {
     return '<div class="rc-h"><b>' + esc(res.label) + '</b><small>' + res.hits.length + (res.hits.length === 1 ? ' attack' : ' attacks') + '</small></div>' +
@@ -106,7 +106,7 @@ const cardHtml = (res) => {
   return '<div class="rc-h"><b>' + esc(res.label) + '</b></div><div class="rc-main"><span class="rc-total">' + res.total + '</span></div><div class="rc-rows">' + res.parts.map((p) => '<span>' + p.d + ': ' + p.rolls.join(', ') + (p.more ? ' … and ' + p.more + ' more dice' : '') + '</span>').join('') + (res.flat ? '<span>' + (res.flat >= 0 ? '+' : '') + res.flat + '</span>' : '') + '</div>';
 };
 const textOf = (res) => {
-  if (res.kind === 'check') return res.label + (res.adv ? ' (' + (res.adv === 'adv' ? 'advantage' : 'disadvantage') + ': ' + res.d20 + ' and ' + res.dropped + ')' : '') + ': ' + res.d20 + (res.mod >= 0 ? ' + ' : ' − ') + Math.abs(res.mod) + ' = ' + res.total + (res.nat20 ? ' (natural 20)' : res.nat1 ? ' (natural 1)' : '');
+  if (res.kind === 'check') return res.label + (res.adv ? ' (' + (res.adv === 'adv' ? 'advantage' : 'disadvantage') + ' picked after the roll: ' + res.d20 + ' and ' + res.dropped + ')' : '') + ': ' + res.d20 + (res.mod >= 0 ? ' + ' : ' − ') + Math.abs(res.mod) + ' = ' + res.total + (res.nat20 ? ' (natural 20)' : res.nat1 ? ' (natural 1)' : '');
   if (res.kind === 'attack') return res.label + ': ' + res.hits.map((h) => h.total + ' to hit, ' + (h._resolved&&!h.hit?0:h.dmg.total) + (h.critExtra ? '+' + h.critExtra.total : '') + (h._resolved?' rolled damage':' potential damage') + (h.threat ? (h.confirm.skipped?' (no confirmation)':' (threat, confirm ' + h.confirm.total + ')') : '')).join('; ');
   return res.label + ': ' + res.total;
 };

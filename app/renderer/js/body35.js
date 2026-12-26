@@ -197,7 +197,7 @@ B.view = (ch, V) => {
   const ex = extrasOf(d);
   const injuries = (d.body.injuries || []).filter((j) => !j.healed);
   const lost = (d.body.parts || []).filter((p) => p.status === 'lost' || p.status === 'replaced' || p.status === 'regrowing');
-  let h = '<div class="body35"><section class="b-sheet"><div class="b-top"><h2>' + esc(ch.name) + '</h2><span>' + esc([d.race ? d.race.name : '', D.sizeName(d)].filter(Boolean).join(' · ')) + '</span><span class="grow"></span>' +
+  let h = '<div class="body35"><section class="b-sheet"><div class="b-top"><h2>' + esc(ch.name) + '</h2><span>' + esc([d.race ? d.race.name : '', D.sizeName(d)].filter(Boolean).join(' · ')) + '</span><span class="grow"></span>' + (window.Loadouts35 ? window.Loadouts35.button() : '') +
     '</div><div class="b-figbar"><span class="lbl">Figure</span>' + [['broad', 'Broad'], ['slender', 'Slender']].map(([k, l]) => '<button type="button" class="chip' + ((d.body.figure || 'broad') === k ? ' on' : '') + '" data-b35="figure" data-v="' + k + '">' + l + '</button>').join('') + '<span class="lbl" style="margin-left:8px">Race parts</span>' +
     EXTRAS.map(([x, l]) => '<button type="button" class="chip' + (ex.has(x) ? ' on' : '') + '" data-b35="extra" data-v="' + x + '" aria-pressed="' + ex.has(x) + '">' + l + '</button>').join('') + '</div>';
   h += '<div class="b-grid"><div class="b-col">' + left.map(([id, l]) => slotBox(id, l)).join('') + '</div><div class="b-figwrap" data-b35="figwrap">' + (zoomOk(d, ex) ? zoomPanel(ch, UI.state.bodyZoom) : figure(ch) + '<div class="b-hint">Click an area to see its parts</div>') + '</div><div class="b-col">' + right.map(([id, l]) => slotBox(id, l)).join('') + '</div></div>';
@@ -215,18 +215,18 @@ B.boxWeight = boxWeight;
 function inventory(ch, V) {
   const d = ch.d35, L = D.loadInfo(ch, V), mode = UI.state.invMode || 'grid';
   const pct = Math.min(100, (L.weight / Math.max(1, L.heavy)) * 100);
-  let h = '<div class="inv-top"><h3>Inventory</h3><div class="seg"><button type="button" class="' + (mode === 'grid' ? 'on' : '') + '" data-b35="mode" data-v="grid">Grid</button><button type="button" class="' + (mode === 'list' ? 'on' : '') + '" data-b35="mode" data-v="list">List</button></div><span class="grow"></span><button type="button" class="btn sm" data-b35="add">' + glyph('plus') + ' Add item</button></div>';
+  let h = '<div class="inv-top"><h3>Inventory</h3>' + (window.UX35 ? window.UX35.sortBar() : '') + '<div class="seg"><button type="button" class="' + (mode === 'grid' ? 'on' : '') + '" data-b35="mode" data-v="grid">Grid</button><button type="button" class="' + (mode === 'list' ? 'on' : '') + '" data-b35="mode" data-v="list">List</button></div><span class="grow"></span><button type="button" class="btn sm" data-b35="add">' + glyph('plus') + ' Add item</button></div>';
   h += '<div class="load35"><div class="load-bar"><span style="flex:' + L.light + '" class="lt"></span><span style="flex:' + (L.medium - L.light) + '" class="md"></span><span style="flex:' + (L.heavy - L.medium) + '" class="hv"></span><i style="left:' + pct + '%"></i></div><div class="load-t"><span><b>' + L.weight + ' lb</b> carried · <b class="ld-' + L.cat + '">' + ({ light: 'Light load', medium: 'Medium load', heavy: 'Heavy load', over: 'Overloaded' })[L.cat] + '</b></span><span>Heavy at ' + L.heavy + ' lb</span></div></div>';
   // coins
   const cIn = d.gear.coinsIn ? d.gear.items.find((x) => x.id === d.gear.coinsIn) : null;
   h += '<div class="coins35">' + ['pp', 'gp', 'sp', 'cp'].map((c) => '<label class="coin ' + c + '"><span>' + c + '</span><input class="in sm" type="number" min="0" value="' + num(d.gear.coins[c]) + '" data-b35p="gear.coins.' + c + '"></label>').join('') +
-    '<label class="coin-in">in <select class="in sm" data-b35="coins-in"><option value="">your purse</option>' + d.gear.items.filter((x) => x.container).map((x) => '<option value="' + esc(x.id) + '"' + (cIn === x ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></label><small class="hint">' + (cIn && (cIn.container || {}).extradim ? 'Weightless in ' + esc(cIn.name) : D.coinWeight(d.gear.coins) + ' lb (50 coins = 1 lb)') + '</small>' +
+    (window.UX35 ? window.UX35.coinButtons() : '') + '<label class="coin-in">in <select class="in sm" data-b35="coins-in"><option value="">your purse</option>' + d.gear.items.filter((x) => x.container).map((x) => '<option value="' + esc(x.id) + '"' + (cIn === x ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></label><small class="hint">' + (cIn && (cIn.container || {}).extradim ? 'Weightless in ' + esc(cIn.name) : D.coinWeight(d.gear.coins) + ' lb (50 coins = 1 lb)') + '</small>' +
     (Object.values(d.gear.bankCoins || {}).some((x) => num(x)) ? '<small class="hint">Banked: ' + ['pp', 'gp', 'sp', 'cp'].filter((c) => num(d.gear.bankCoins[c])).map((c) => num(d.gear.bankCoins[c]).toLocaleString() + ' ' + c).join(', ') + '</small>' : '') + '</div>';
   h += '<div class="rpg-inv-search"><label for="rpgInventorySearch">Find an item</label><input type="search" class="in" id="rpgInventorySearch" placeholder="Search carried, stored and laid-out items…" value="' + esc(UI.state.invQuery || '') + '"><small id="rpgInventoryCount" aria-live="polite"></small></div>';
   const IT = window.Items35, catF = UI.state.invCat || '';
   if (IT) { const counts = {}; for (const it of d.gear.items) { const c = IT.classify(it).path[0]; counts[c] = (counts[c] || 0) + 1; }
     h += '<div class="inv-cats"><button type="button" class="chip' + (!catF ? ' on' : '') + '" data-b35="invcat" data-v="">All</button>' + IT.CATEGORIES.filter((c) => counts[c]).map((c) => '<button type="button" class="chip' + (catF === c ? ' on' : '') + '" data-b35="invcat" data-v="' + esc(c) + '">' + esc(c) + ' <small>' + counts[c] + '</small></button>').join('') + '</div>'; }
-  const shown = (list) => (catF && IT ? list.filter((it) => it.container || IT.classify(it).path[0] === catF) : list);
+  const shown = (list) => { const l = catF && IT ? list.filter((it) => it.container || IT.classify(it).path[0] === catF) : list; return window.UX35 ? window.UX35.sortItems(l) : l; };
   const tagLine = (it) => { if (!IT) return ''; const c = IT.classify(it); return '<small class="it-kind">' + esc(IT.label(it)) + (c.tags.length ? ' · ' + esc(c.tags.slice(0, 4).join(', ')) : '') + '</small>'; };
   const section = (title, cid, list0, opts = {}) => {
     const list = shown(list0);
@@ -329,10 +329,19 @@ B.spendAmmo = (ch, aid, n) => {
   const kind = /crossbow/i.test(w.name + (w.weapon.base || '')) ? /bolt/i : /sling/i.test(w.name + (w.weapon.base || '')) ? /bullet|stone/i : /bow/i.test(w.name + (w.weapon.base || '')) ? /arrow/i : /dart|shuriken|ammo/i;
   const ammo = (w.ammoId && d.gear.items.find((x) => x.id === w.ammoId)) || d.gear.items.find((x) => (x.ammo || kind.test(x.name)) && kind.test(x.name) && num(x.qty) > 0 && !x.dropped && !x.stored);
   if (!ammo) { UI.toast({ text: 'No ammunition for ' + w.name, kind: 'warn', icon: 'arrow-flights' }); return; }
-  window.App.quiet(() => { ammo.qty = Math.max(0, num(ammo.qty) - n); });
+  window.App.quiet(() => { ammo.qty = Math.max(0, num(ammo.qty) - n); const sp = ch.combat.ammoSpent || (ch.combat.ammoSpent = {}); sp[ammo.id] = num(sp[ammo.id]) + n; });
   if (ammo.qty <= 0) UI.toast({ text: 'Out of ' + ammo.name, kind: 'bad', icon: 'arrow-flights' }); else if (ammo.qty <= 5) UI.toast({ text: ammo.qty + ' ' + ammo.name + ' left', kind: 'warn', icon: 'arrow-flights' });
 };
 document.addEventListener('pg:roll', (e) => { const r = e.detail; const ch = window.App && window.App.ch; if (r && r.kind === 'attack' && ch && r.aid) B.spendAmmo(ch, r.aid, r.hits.length); });
+// after a fight, offer to pick up what can be found (3.5: arrows and bolts that miss have a 50% chance to be recovered; we offer half of all fired)
+B.offerAmmoBack = (ch) => {
+  const sp = ch && ch.combat && ch.combat.ammoSpent; if (!sp || !ch.d35) return;
+  const rows = Object.entries(sp).map(([id, n]) => ({ it: ch.d35.gear.items.find((x) => x.id === id), back: Math.floor(num(n) / 2) })).filter((r) => r.it && r.back > 0);
+  delete ch.combat.ammoSpent;
+  if (!rows.length) return;
+  UI.toast({ sticky: true, text: 'Pick up your ammunition?', sub: rows.map((r) => r.back + ' ' + r.it.name).join(', ') + ' can be found (half of what you fired).', icon: 'arrow-flights', kind: 'gold',
+    actions: [{ label: 'Pick them up', go: () => window.App.act('Picked up ammunition', () => { for (const r of rows) r.it.qty = num(r.it.qty) + r.back; }) }, { label: 'Leave them', go: () => {} }] });
+};
 
 /* ---------- part menu: injure, lose, heal, replace ---------- */
 B.partMenu = (pid, anchor) => {
@@ -393,6 +402,7 @@ B.itemMenu = (id, anchor) => {
   const slot = B.slotOf(it) || (it.weapon ? 'main' : '');
   if (it.equipped) items.push({ label: 'Take off', icon: 'cancel', go: () => B.unequip(id) }); else if (B.canEquip(it)) items.push({ label: 'Equip (or double-click)', icon: 'checked-shield', go: () => B.equip(id, B.equipSlotFor(it)) });
   if (it.weapon && !it.equipped) items.push({ label: 'Equip in off hand', icon: 'crossed-swords', go: () => B.equip(id, 'off') });
+  if (window.Gifts35) items.push({ label: it.giving ? 'Offered — waiting for an answer' : 'Give to…', icon: 'swap-bag', go: () => window.Gifts35.open(id, anchor) });
   items.push({ label: it.board ? 'Put back in your pack' : 'Lay out on the board', icon: 'table', go: () => B.move(id, it.board ? 'root' : 'board') });
   for (const box of d.gear.items.filter((x) => x.container && x !== it && x.id !== it.in)) items.push({ label: 'Move to ' + box.name, icon: 'swap-bag', go: () => B.move(id, box.id) });
   if (it.in) items.push({ label: 'Take out of the bag', icon: 'knapsack', go: () => B.move(id, 'root') });

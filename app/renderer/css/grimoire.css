@@ -465,3 +465,33 @@ body.gm-in-menu .gm-hints { display: none !important; }
 .inv-tile { position: relative; }
 .rc-main .rc-d20.drop { align-self: center; height: 26px; min-height: 0; }
 .sb-free, .sb-pack { width: 100% !important; align-self: stretch !important; box-sizing: border-box; }
+/* in-world time from Foundry, top bar */
+.wt-chip { font-size: 12px; color: var(--gold2); padding: 3px 9px; border: 1px solid var(--line2); border-radius: 999px; margin-right: 8px; white-space: nowrap; }
+.wt-chip[hidden] { display: none; }
+/* 0.3.46 Play / Edit */
+.pe-btn { font-size: 12px; padding: 3px 10px; margin-right: 8px; border: 1px solid var(--line2); border-radius: 999px; background: transparent; color: var(--ink2); cursor: pointer; white-space: nowrap; }
+.pe-btn.on { color: var(--gold2); border-color: var(--gold); }
+body.play-mode .sk35 th:nth-child(6), body.play-mode .sk35 td:nth-child(6), body.play-mode .sk35 th:nth-child(7), body.play-mode .sk35 td:nth-child(7), body.play-mode .sk35 td:nth-child(8), body.play-mode .sk35 th:nth-child(8) { display: none; }
+body.play-mode .sk35 input.in.sm { border-color: transparent; background: transparent; pointer-events: none; text-align: center; -moz-appearance: textfield; }
+body.play-mode .sk35 input.in.sm::-webkit-inner-spin-button, body.play-mode .sk35 input.in.sm::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+body.play-mode .sk35 .cs-btn { pointer-events: none; }
+body.play-mode [data-s35="sk-add"], body.play-mode [data-s35="sk-rm"] { display: none; }
+/* status strip */
+.st-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 7px 14px; border: 1px solid var(--line2); border-radius: var(--radius); background: var(--panel-bg); font-size: 13px; color: var(--ink2); }
+.st-strip.mine { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+.st-strip b { color: var(--ink); } .st-strip .st-you { color: var(--gold2); font-size: 14px; } .st-strip > i { font-style: normal; color: var(--ink3); }
+.st-strip .st-warn { color: var(--warn, #e0a050); }
+/* bag: sort + names on every tile */
+.inv-sort { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink3); margin-left: 8px; }
+.inv-tile::after { content: attr(data-rpg-itemname); display: block; max-width: 100%; font: 500 10.5px/1.15 var(--font-body); color: var(--ink2); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inv-tile { flex-direction: column; height: auto !important; padding-bottom: 4px !important; }
+/* buff routines */
+.rt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; max-height: 50vh; overflow-y: auto; }
+.rt-row { display: flex; align-items: center; gap: 6px; font-size: 14px; } .rt-row small { color: var(--ink3); margin-left: auto; }
+.rt-item { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--line2); }
+.rt-item small { grid-column: 1; color: var(--ink3); } .rt-acts { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 6px; align-items: center; }
+.gm-fire-more { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0 6px; font-size: 12px; color: var(--ink3); }
+.gm-fire-more > span { text-transform: uppercase; letter-spacing: .08em; margin-right: 4px; }
+.slot { position: relative; }
+.slot .why { position: absolute; left: 2px; bottom: 1px; font-size: 10px; line-height: 1; opacity: .85; pointer-events: none; }
+#app>.topbar .tb-right>#playEditBtn{display:inline-flex!important;align-items:center}
