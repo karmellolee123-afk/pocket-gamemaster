@@ -533,3 +533,23 @@ body.play-mode [data-s35="sk-add"], body.play-mode [data-s35="sk-rm"] { display:
 @keyframes keysPulse { 50% { opacity: .55; } }
 .keys-tip { margin: 0 0 8px; font-size: 13px; }
 #charName[data-say]:not([data-say=""])::after { content: ' (' attr(data-say) ')'; font-weight: 400; font-size: .82em; color: var(--ink3); font-style: italic; }
+/* 0.3.47: Foundry target card, bottom centre above the hotbar (JS sets bottom) */
+#targetCard { position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%); z-index: 60; pointer-events: none; max-width: min(520px, calc(100vw - 24px)); }
+.tgc { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 6px; border: 1px solid var(--line2); border-radius: 12px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); box-shadow: 0 6px 22px rgba(0,0,0,.45); cursor: pointer; animation: tgcIn .18s ease-out; }
+.tgc.foe { border-color: color-mix(in srgb, #c0392b 70%, var(--line2)); }
+.tgc.ally { border-color: color-mix(in srgb, #2e8b57 70%, var(--line2)); }
+.tgc:hover, .tgc:focus-visible { border-color: var(--gold2); }
+.tgc-pic { flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--panel-bg); border: 1px solid var(--line2); font-weight: 700; color: var(--gold2); }
+.tgc-pic img { width: 100%; height: 100%; object-fit: cover; }
+.tgc-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tgc-top { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.tgc-top small { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); }
+.tgc-top b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tgc-more { font-size: 11px; color: var(--ink3); white-space: nowrap; }
+.tgc-facts { display: flex; flex-wrap: wrap; gap: 4px; font-size: 11px; color: var(--ink2); }
+.tgc-facts > span { padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.tgc-facts .tgc-hp, .tgc-facts .tgc-health { color: #e8a0a0; }
+.tgc-facts .tgc-cond { color: var(--gold2); }
+.tgc-x { flex: none; margin-left: 2px; width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: var(--ink3); font-size: 18px; line-height: 1; cursor: pointer; }
+.tgc-x:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent); }
+@keyframes tgcIn { from { opacity: 0; transform: translateY(6px); } }

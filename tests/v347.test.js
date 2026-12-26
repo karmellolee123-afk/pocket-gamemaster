@@ -94,3 +94,32 @@ test('"Name said as" shows next to the name in the top bar', async () => {
   A.edit(() => { A.ch.d35.info.pronounce = ''; }); await wait(20);
   assert.equal(n.dataset.say, '');
 });
+
+test('target card: a player sees picture, name, health words and conditions, never AC', async () => {
+  const F = app.w.Foundry, doc = app.w.document; const sent = []; const oldSend = F.send; F.send = async (m) => { sent.push(m); return true; };
+  F.connected = true;
+  F.map = { sceneId: 's1', gm: false, tokens: [{ id: 'tk1', name: 'Goblin Boss', img: 'https://example.com/gob.png', disposition: -1, statuses: [], targeted: true }] };
+  F.targetIds = ['tk1']; F.target = { name: 'Goblin Boss', tokenId: 'tk1', health: 'Bloodied', statuses: ['prone'], elevation: 0 };
+  app.w.Target35.paint();
+  const card = doc.getElementById('targetCard'); assert.ok(card, 'card shows');
+  assert.match(card.textContent, /Goblin Boss/); assert.match(card.textContent, /Bloodied/); assert.match(card.textContent, /Prone/);
+  assert.doesNotMatch(card.textContent, /AC/);
+  assert.ok(card.querySelector('img[src="https://example.com/gob.png"]'));
+  assert.ok(card.querySelector('.tgc.foe'));
+  card.querySelector('[data-tgc-clear]').click();
+  assert.ok(sent.some((m) => m.type === 'target-token' && m.tokenId === null && m.sceneId === 's1'), 'clears in Foundry');
+  F.target = null; app.w.Target35.paint();
+  assert.equal(doc.getElementById('targetCard'), null, 'card goes away');
+  F.send = oldSend;
+});
+
+test('target card: the DM sees exact HP and AC, and a count for several targets', () => {
+  const F = app.w.Foundry, doc = app.w.document;
+  F.connected = true;
+  F.map = { sceneId: 's1', gm: true, tokens: [{ id: 'a', name: 'Ogre', img: '', disposition: -1, statuses: ['frightened'], hp: 20, max: 30, ac: 16 }, { id: 'b', name: 'Wolf', img: '', disposition: -1, statuses: [] }] };
+  F.targetIds = ['a', 'b']; F.target = { name: 'Ogre', tokenId: null, health: '', statuses: [], elevation: 15 };
+  app.w.Target35.paint();
+  const t = doc.getElementById('targetCard').textContent;
+  assert.match(t, /HP 20\/30/); assert.match(t, /AC 16/); assert.match(t, /\+1 more/); assert.match(t, /flying 15 ft/); assert.match(t, /Frightened/);
+  F.target = null; F.connected = false; app.w.Target35.paint();
+});
