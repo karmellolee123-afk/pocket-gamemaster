@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.47
+
+See who you're attacking, your own shortcut keys, and the class line fixed. **Update the Pocket Gamemaster Link module in Foundry to 1.8.14** (Foundry → Add-on Modules → Check for Updates) so token pictures come through.
+
+- **Enemy token pictures from Foundry:** target a token in Foundry and a card sits above your hotbar with its picture, name, how hurt it looks and its conditions (only what the DM's Link settings allow; the DM also sees exact HP and AC). Several targets show "+2 more"; × drops the target in Foundry too; click the card for "What can I do to this target?".
+- **Attack roll cards say who you're hitting:** "You → [face] Goblin Boss".
+- **Token pictures actually show:** the Link module now sends small copies of each token picture (once each), so faces appear on the target card, the map list and the target picker instead of letters. Works with self-hosted games and animated tokens.
+- **Shortcut keys in the top bar:** I Bag, C Sheet, K Abilities, J Journal, L Quests, R Camp, plus ? Keys. Click them or press them.
+- **Change any key:** ? → Change keys, click a key and press the new one; clashes swap. Next round, target, command bar and the Q/E tab flip can be changed too. Saved per PC.
+- **Fixed: the race and class line under your name** was saved once when the character was made and never updated. It now follows the classes on your sheet (gestalt shows A // B). A subtitle you type yourself stays; clear it to go back to automatic.
+- **"Name said as"** in Story → Description shows next to your name in the top bar.
+
 ## 0.3.46
 
 The table plays together: DM checks, loot piles, quests, inspiration, aid another, shared buffs, and fewer clicks for everyday jobs. **Update the Pocket Gamemaster Link module in Foundry to 1.8.13** (Foundry → Add-on Modules → Check for Updates). Gifts, checks, loot and aid now go through a verified channel, so both the DM and players need 1.8.13.
