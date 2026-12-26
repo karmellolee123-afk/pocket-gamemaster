@@ -171,7 +171,7 @@ function defenseLists(ch, V) {
   const tag = (x, kind) => '<span class="chip35 k-' + kind + (x.mine ? '' : ' auto') + '" title="' + esc((KIND[kind] && kind !== 'dr' ? KIND[kind] + ' · ' : '') + (x.from ? 'From ' + x.from : 'Added by you')) + '">' + esc((kind === 'immune' ? 'Immune: ' : kind === 'vuln' ? 'Vulnerable: ' : kind === 'er' ? 'Resist ' : '') + x.t) + (x.mine ? '<i data-s35="def-rm" data-k="' + kind + '" data-v="' + x.i + '">×</i>' : '') + '</span>';
   const all = dr.map((x) => tag(x, 'dr')).concat(er.map((x) => tag(x, 'er')), im.map((x) => tag(x, 'immune')), vu.map((x) => tag(x, 'vuln')), se.map((x) => tag(x, 'senses')));
   if (auto.fastHealing) all.push('<span class="chip35 auto">Fast healing ' + esc(auto.fastHealing) + '</span>');
-  const addMenu = '<details class="def-add35"><summary class="mini-btn">+ Add</summary><div>' + [['dr', 'Damage reduction'], ['er', 'Resistance'], ['immune', 'Immunity'], ['vuln', 'Vulnerability'], ['senses', 'Sense']].map(([k, t]) => '<button type="button" class="mini-btn" data-s35="def-add" data-k="' + k + '">' + t + '</button>').join('') + (num(V.stats.sr && V.stats.sr.value) ? '' : '<button type="button" class="mini-btn" data-s35="stat" data-v="sr">Spell resistance</button>') + '</div></details>';
+  const addMenu = '<button type="button" class="mini-btn" data-s35="def-addmenu">+ Add</button>';
   return '<div class="dl35 one"><span class="dl-h">Defenses &amp; senses</span>' + all.join('') + addMenu + '</div>';
 }
 function loadBar(ch, V) {
@@ -527,6 +527,12 @@ document.addEventListener('click', async (e) => {
     case 'sp-add': S35.spellPicker(v); break;
     case 'def-add': { const kind = el.dataset.k; const t = await UI.prompt(kind === 'dr' ? 'Damage reduction (like 10/magic or 5/—)' : kind === 'er' ? 'Resistance (like fire 10)' : kind === 'immune' ? 'Immune to…' : kind === 'vuln' ? 'Vulnerable to… (like fire)' : 'Sense (like darkvision 60 ft.)', '', ''); if (t) edit((d) => { if (kind === 'dr') { const mm = /(\d+)\s*\/?\s*(.*)/.exec(t); d.dr.push({ amt: mm ? +mm[1] : 0, by: (mm && mm[2].trim()) || '—' }); } else if (kind === 'er') { const mm = /([a-z ]+?)\s*(\d+)/i.exec(t); d.er.push({ type: mm ? mm[1].trim() : t, amt: mm ? +mm[2] : 0 }); } else d[kind].push(t); }); break; }
     case 'sk-dim': S35.showDim = !S35.showDim; window.App && window.App.render && window.App.render(); break;
+    case 'def-addmenu': {
+      const go = (k) => () => { const b = document.createElement('button'); b.dataset.s35 = 'def-add'; b.dataset.k = k; b.style.display = 'none'; document.body.appendChild(b); b.click(); b.remove(); };
+      const opts = [['dr', 'Damage reduction', 'shield'], ['er', 'Resistance', 'fire-shield'], ['immune', 'Immunity', 'checked-shield'], ['vuln', 'Vulnerability', 'broken-shield'], ['senses', 'Sense', 'eye-target']].map(([k, label, ic]) => ({ label, icon: ic, go: go(k) }));
+      const V = window.App.V; if (!num(V.stats.sr && V.stats.sr.value)) opts.push({ label: 'Spell resistance', icon: 'magic-shield', go: () => statEditor('sr', el) });
+      UI.menuPop('Add a defense or sense', opts, el); break;
+    }
     case 'def-rm': edit((d) => { d[el.dataset.k].splice(+v, 1); }); break;
     case 'list-add': { const t = await UI.prompt('Add', '', ''); if (t) edit((d) => { d[el.dataset.k].push(t); }); break; }
     case 'list-rm': edit((d) => { d[el.dataset.k].splice(+v, 1); }); break;

@@ -12,6 +12,9 @@ Tighter boxes, no more jumping, works at any window size, potions, and equip fro
 - **Fixed: Settings** squeezed into a thin strip under the menu.
 - **On the map / Select targets** is a compact grid; broken token pictures show the initial.
 - **Potions and oils:** all 93 from the DMG table, plus scrolls of every core spell and wands of every core spell up to 4th level, priced by the DMG rules. Cure potions heal when used; wands come with 50 charges.
+- **Wide windows use all the space:** boxes fill three or four columns, and Skills takes two so its table fits.
+- **Boxes that grow push the ones below them down** instead of overlapping, and the Defense "+ Add" menu pops out instead of getting cut off inside the box.
+- **Foundry token pictures load** (the app used to block web images), and any that can't load show the creature's initial.
 - **Gear like BG3:** on a wide window the paper doll and your bag sit side by side, so you can drag straight onto the body. Double-click an item to equip or take it off; a gold dot marks items you can equip.
 
 ## 0.3.44

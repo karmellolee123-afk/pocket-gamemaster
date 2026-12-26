@@ -44,46 +44,56 @@
     return b;
   };
 
+  // shortest column the first time; after that a box keeps its column, so it never hops sides when something changes height
+  const placeMemo = new Map();
+  const pickCol = (el, n, span, cols) => {
+    const mk = pageKey() + '|' + (el.dataset.sbKey || el.dataset.pinKey || ''), m = placeMemo.get(mk);
+    if (m && m.n === n && m.c + span <= n) return m.c;
+    let c = 0, best = Infinity; for (let i = 0; i + span <= n; i++) { const y = Math.max(...cols.slice(i, i + span)); if (y < best - 0.5) { best = y; c = i; } }
+    placeMemo.set(mk, { n, c }); return c;
+  };
   const place = (grid, rec) => {
     const cw = grid.clientWidth || grid.getBoundingClientRect().width;
     grid.classList.add('sb-free');
     let bottom = 0;
     const unplaced = [];
-    const placed = [];
+    const gap = 12, n = Math.max(1, Math.floor((cw + gap) / (330 + gap))), colW = (cw - (n - 1) * gap) / n;
+    const saved = [];
     boxesOf(grid).forEach((el, i) => {
       const k = boxKey(el, i), p = rec.b[k];
       el.dataset.sbKey = k;
       if (!p) { unplaced.push(el); return; }
-      // remember where it sat as a share of the width it was saved at, so any window size gets a sensible layout
-      const sw = rec.cw || Math.max(cw, ...Object.values(rec.b).map((q) => (q.x || 0) + (q.w || 320)));
-      const n = Math.max(1, Math.floor((cw + 12) / (330 + 12))), colW = (cw - (n - 1) * 12) / n;
-      const span = n > 1 && (p.w || 320) / sw > 0.75 ? n : n > 1 && (p.w || 320) > 1.6 * (sw / Math.max(1, Math.round(sw / 342))) ? 2 : 1;
-      const col = Math.min(n - span, Math.max(0, Math.floor((((p.x || 0) + (p.w || 320) / 2) / sw) * n - (span - 1) / 2)));
-      const x = Math.round(col * (colW + 12)), w = Math.floor(colW * span + 12 * (span - 1));
-      el.style.left = x + 'px'; el.style.width = w + 'px';
       // a saved size is a cap, not a fixed height: shorter content no longer leaves a big empty box
       el.style.height = ''; el.style.maxHeight = p.h ? p.h + 'px' : '';
-      placed.push({ el, x, w, y: p.y || 0 });
+      saved.push({ el, x: p.x || 0, y: p.y || 0, w: p.w || 320 });
     });
-    // gravity: same columns and same order as you arranged them, but each box sits right under the one above it
-    placed.sort((a, b) => a.y - b.y || a.x - b.x);
-    const done = [];
-    for (const b of placed) {
-      let top = 0;
-      for (const o of done) if (o.x < b.x + b.w - 8 && b.x < o.x + o.w - 8) top = Math.max(top, o.bottom + 12);
-      b.el.style.top = top + 'px'; b.bottom = top + b.el.offsetHeight; done.push(b);
-      bottom = Math.max(bottom, b.bottom);
+    // the columns you arranged: boxes whose left edges line up share a column
+    const lefts = []; for (const b of [...saved].sort((a, c) => a.x - c.x)) if (!lefts.length || b.x - lefts[lefts.length - 1] > 60) lefts.push(b.x);
+    for (const b of saved) { b.c = 0; for (let i = 0; i < lefts.length; i++) if (b.x >= lefts[i] - 60) b.c = i; }
+    const savedW = Math.max(...saved.map((b) => b.x + b.w), 1);
+    const sameCols = lefts.length === n;
+    // order = column by column, top to bottom, the way you read your layout
+    saved.sort((a, c) => (sameCols ? a.c - c.c : 0) || a.y - c.y || a.x - c.x);
+    const cols = new Array(n).fill(0);
+    for (const b of saved) {
+      // tables that need room (Skills) take two columns when there are three or more
+      const span = n > 1 && b.w > savedW * 0.75 ? n : (n > 1 && b.w > (savedW / Math.max(1, lefts.length)) * 1.6) || (n >= 3 && b.el.querySelector('.sk35')) ? Math.min(2, n) : 1;
+      let c = 0;
+      if (sameCols) c = Math.min(b.c, n - span);
+      else c = pickCol(b.el, n, span, cols);
+      const top = Math.max(...cols.slice(c, c + span));
+      b.el.style.left = Math.round(c * (colW + gap)) + 'px'; b.el.style.width = Math.floor(colW * span + gap * (span - 1)) + 'px'; b.el.style.top = top + 'px';
+      const h = b.el.offsetHeight; for (let i = c; i < c + span; i++) cols[i] = top + h + gap;
+      bottom = Math.max(bottom, top + h);
+      if (!b.el._sbObserved) { b.el._sbObserved = true; ro.observe(b.el); } // a box that grows pushes the ones under it down
     }
-    // cards that appeared after the layout was saved go underneath
-    // fill every column instead of stacking them all in one thin strip on the left
-    if (unplaced.length) {
-      const gap = 12, n = Math.max(1, Math.floor((cw + gap) / (340 + gap))), w = (cw - (n - 1) * gap) / n, cols = new Array(n).fill(bottom + gap);
-      for (const el of unplaced) {
-        let c = 0; for (let i = 1; i < n; i++) if (cols[i] < cols[c]) c = i;
-        el.style.left = Math.round(c * (w + gap)) + 'px'; el.style.top = Math.round(cols[c]) + 'px'; el.style.width = Math.floor(w) + 'px'; el.style.height = ''; el.style.maxHeight = '';
-        cols[c] += el.offsetHeight + gap;
-      }
-      bottom = Math.max(...cols) - gap;
+    // cards that appeared after the layout was saved fill the columns too
+    for (const el of unplaced) {
+      el.style.height = ''; el.style.maxHeight = '';
+      const c = pickCol(el, n, 1, cols), top = cols[c];
+      el.style.left = Math.round(c * (colW + gap)) + 'px'; el.style.top = top + 'px'; el.style.width = Math.floor(colW) + 'px';
+      cols[c] = top + el.offsetHeight + gap; bottom = Math.max(bottom, cols[c] - gap);
+      if (!el._sbObserved) { el._sbObserved = true; ro.observe(el); }
     }
     grid.style.height = (bottom + 4) + 'px';
   };
@@ -101,7 +111,7 @@
     const n = Math.max(1, Math.floor((cw + gap) / (minW + gap))), w = (cw - (n - 1) * gap) / n, cols = new Array(n).fill(0);
     for (const el of kids) {
       el.classList.add('sb-packed');
-      const span = el.classList.contains('span2') ? Math.min(2, n) : 1;
+      const span = el.classList.contains('span2') || (n >= 3 && el.querySelector('.sk35')) ? Math.min(2, n) : 1;
       let best = 0, bestY = Infinity;
       const mk = pageKey() + '|' + minW + '|' + (el.dataset.sbKey || el.dataset.pinKey || boxKey(el, 0)), mem = colMemo.get(mk);
       if (mem && mem.n === n && mem.c + span <= n) { best = mem.c; bestY = Math.max(...cols.slice(best, best + span)); }

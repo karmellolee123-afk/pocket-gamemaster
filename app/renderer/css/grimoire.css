@@ -463,3 +463,5 @@ body.gm-in-menu .gm-hints { display: none !important; }
 }
 .inv-tile.can-equip::before { content: ''; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); opacity: .7; }
 .inv-tile { position: relative; }
+.rc-main .rc-d20.drop { align-self: center; height: 26px; min-height: 0; }
+.sb-free, .sb-pack { width: 100% !important; align-self: stretch !important; box-sizing: border-box; }
