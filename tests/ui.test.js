@@ -32,8 +32,10 @@ test('Combat screen has quick conditions, and one click turns Prone on and off',
   assert.equal(on(), false);
 });
 
-test('the jump row goes straight to Inventory, inside Gear with Equipped and Inventory listed', async () => {
-  $('.gl-jump [data-rpg-route="body:bag"]').click(); await wait(150);
+test('a route link goes straight to Inventory, inside Gear with Equipped and Inventory listed', async () => {
+  assert.equal($('.gl-jump'), null, 'old bottom jump row is gone');
+  const link = app.w.document.createElement('button'); link.dataset.rpgRoute = 'body:bag'; app.w.document.body.appendChild(link);
+  link.click(); await wait(150); link.remove();
   assert.equal(app.w.UI.state.tab, 'body');
   assert.deepEqual($$('#rpgSub button').map((b) => b.textContent), ['Equipped', 'Inventory']);
 });

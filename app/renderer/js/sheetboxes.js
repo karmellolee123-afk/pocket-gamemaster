@@ -30,7 +30,7 @@
   const grids = () => {
     const out = [];
     for (const el of document.querySelectorAll('#board section, #board ' + BOX.split(', ').join(', #board '))) {
-      if (!isBox(el) || el.closest('.modal, .tt-surface, .lay-flow, #layFree')) continue;
+      if (!isBox(el) || el.closest('.modal, .tt-surface, .lay-flow, #layFree, .set-screen')) continue;
       const p = el.parentElement; if (p && !out.includes(p)) out.push(p);
     }
     return out;
@@ -49,18 +49,42 @@
     grid.classList.add('sb-free');
     let bottom = 0;
     const unplaced = [];
+    const placed = [];
     boxesOf(grid).forEach((el, i) => {
       const k = boxKey(el, i), p = rec.b[k];
       el.dataset.sbKey = k;
       if (!p) { unplaced.push(el); return; }
-      const w = Math.min(Math.max(160, p.w || 320), cw);
-      const x = Math.max(0, Math.min(p.x || 0, cw - w));
-      el.style.left = x + 'px'; el.style.top = Math.max(0, p.y || 0) + 'px'; el.style.width = w + 'px';
-      el.style.height = p.h ? p.h + 'px' : '';
-      bottom = Math.max(bottom, (p.y || 0) + (p.h || el.offsetHeight));
+      // remember where it sat as a share of the width it was saved at, so any window size gets a sensible layout
+      const sw = rec.cw || Math.max(cw, ...Object.values(rec.b).map((q) => (q.x || 0) + (q.w || 320)));
+      const n = Math.max(1, Math.floor((cw + 12) / (330 + 12))), colW = (cw - (n - 1) * 12) / n;
+      const span = n > 1 && (p.w || 320) / sw > 0.75 ? n : n > 1 && (p.w || 320) > 1.6 * (sw / Math.max(1, Math.round(sw / 342))) ? 2 : 1;
+      const col = Math.min(n - span, Math.max(0, Math.floor((((p.x || 0) + (p.w || 320) / 2) / sw) * n - (span - 1) / 2)));
+      const x = Math.round(col * (colW + 12)), w = Math.floor(colW * span + 12 * (span - 1));
+      el.style.left = x + 'px'; el.style.width = w + 'px';
+      // a saved size is a cap, not a fixed height: shorter content no longer leaves a big empty box
+      el.style.height = ''; el.style.maxHeight = p.h ? p.h + 'px' : '';
+      placed.push({ el, x, w, y: p.y || 0 });
     });
+    // gravity: same columns and same order as you arranged them, but each box sits right under the one above it
+    placed.sort((a, b) => a.y - b.y || a.x - b.x);
+    const done = [];
+    for (const b of placed) {
+      let top = 0;
+      for (const o of done) if (o.x < b.x + b.w - 8 && b.x < o.x + o.w - 8) top = Math.max(top, o.bottom + 12);
+      b.el.style.top = top + 'px'; b.bottom = top + b.el.offsetHeight; done.push(b);
+      bottom = Math.max(bottom, b.bottom);
+    }
     // cards that appeared after the layout was saved go underneath
-    for (const el of unplaced) { el.style.left = '0px'; el.style.top = (bottom + 12) + 'px'; el.style.width = Math.min(cw, 360) + 'px'; bottom += 12 + el.offsetHeight; }
+    // fill every column instead of stacking them all in one thin strip on the left
+    if (unplaced.length) {
+      const gap = 12, n = Math.max(1, Math.floor((cw + gap) / (340 + gap))), w = (cw - (n - 1) * gap) / n, cols = new Array(n).fill(bottom + gap);
+      for (const el of unplaced) {
+        let c = 0; for (let i = 1; i < n; i++) if (cols[i] < cols[c]) c = i;
+        el.style.left = Math.round(c * (w + gap)) + 'px'; el.style.top = Math.round(cols[c]) + 'px'; el.style.width = Math.floor(w) + 'px'; el.style.height = ''; el.style.maxHeight = '';
+        cols[c] += el.offsetHeight + gap;
+      }
+      bottom = Math.max(...cols) - gap;
+    }
     grid.style.height = (bottom + 4) + 'px';
   };
   const fitHeight = (grid) => { let bottom = 0; for (const el of boxesOf(grid)) bottom = Math.max(bottom, el.offsetTop + el.offsetHeight); grid.style.height = (bottom + 4) + 'px'; };
@@ -68,6 +92,7 @@
   // flush packing: drop every card into the shortest column (no CSS columns, so inner layouts stay correct)
   const PACK = [['.gl-grid', 360], ['.s35-grid.wide', 380], ['.s35-grid', 330], ['.ab-grid', 270], ['.gm-grid', 340], ['.dm-party', 280]];
   const ro = new ResizeObserver(() => queue());
+  const colMemo = new Map();
   const pack = (box, minW) => {
     const kids = [...box.children].filter((el) => el.nodeType === 1 && !el.classList.contains('sb-bar') && getComputedStyle(el).display !== 'none');
     if (kids.length < 2) { box.classList.remove('sb-pack'); kids.forEach((k) => { k.classList.remove('sb-packed'); k.style.left = k.style.top = k.style.width = ''; }); box.style.height = ''; return; }
@@ -78,7 +103,9 @@
       el.classList.add('sb-packed');
       const span = el.classList.contains('span2') ? Math.min(2, n) : 1;
       let best = 0, bestY = Infinity;
-      for (let c = 0; c + span <= n; c++) { const y = Math.max(...cols.slice(c, c + span)); if (y < bestY - 0.5) { bestY = y; best = c; } }
+      const mk = pageKey() + '|' + minW + '|' + (el.dataset.sbKey || el.dataset.pinKey || boxKey(el, 0)), mem = colMemo.get(mk);
+      if (mem && mem.n === n && mem.c + span <= n) { best = mem.c; bestY = Math.max(...cols.slice(best, best + span)); }
+      else { for (let c = 0; c + span <= n; c++) { const y = Math.max(...cols.slice(c, c + span)); if (y < bestY - 0.5) { bestY = y; best = c; } } colMemo.set(mk, { n, c: best }); }
       el.style.width = (w * span + gap * (span - 1)) + 'px'; el.style.left = (best * (w + gap)) + 'px'; el.style.top = bestY + 'px';
       const h = el.offsetHeight; for (let c = best; c < best + span; c++) cols[c] = bestY + h + gap;
       if (!el._sbObserved) { el._sbObserved = true; ro.observe(el); }
@@ -109,7 +136,7 @@
       bar.innerHTML = SB.editing
         ? '<span class="sb-tip">Drag a box by its title · resize from its corner · 📌 puts a box on the Combat screen</span><button type="button" class="btn sm ghost" data-sb="boxes">' + UI.icon('stack') + ' Show / hide boxes</button><button type="button" class="btn sm ghost" data-sb="reset">Reset this page</button><button type="button" class="btn sm" data-sb="edit">Done</button>'
         : '<button type="button" class="btn sm ghost sb-custom" data-sb="edit" title="Move, resize, hide or pin the boxes on this page">' + UI.icon('stack') + ' Customize layout</button>';
-      const host = board.querySelector('.s35-body') || board.firstElementChild || board; if (gs.length) host.prepend(bar);
+      const host = board.querySelector('.s35-body') || board; if (gs.length) host.prepend(bar);
     }
     document.body.classList.toggle('sb-locked', !SB.editing);
     for (const grid of gs) {
@@ -132,8 +159,8 @@
 
   const save = (grid) => {
     const key = gridKey(grid), b = {};
-    boxesOf(grid).forEach((el, i) => { const k = el.dataset.sbKey || boxKey(el, i); b[k] = { x: parseInt(el.style.left, 10) || 0, y: parseInt(el.style.top, 10) || 0, w: parseInt(el.style.width, 10) || el.offsetWidth }; if (el.style.height) b[k].h = parseInt(el.style.height, 10); });
-    App().edit((c) => { state(c).c[key] = { b }; }, { undo: false });
+    boxesOf(grid).forEach((el, i) => { const k = el.dataset.sbKey || boxKey(el, i); b[k] = { x: parseInt(el.style.left, 10) || 0, y: parseInt(el.style.top, 10) || 0, w: parseInt(el.style.width, 10) || el.offsetWidth }; const hh = el.style.height || el.style.maxHeight; if (hh) b[k].h = parseInt(hh, 10); });
+    App().edit((c) => { state(c).c[key] = { b, cw: grid.clientWidth }; }, { undo: false });
   };
 
   const freeze = (grid) => {
@@ -165,7 +192,7 @@
       if (Math.hypot(dx, dy) < 5) return;
       op.started = true; freeze(op.grid);
       op.x0 = parseInt(op.box.style.left, 10) || 0; op.y0 = parseInt(op.box.style.top, 10) || 0;
-      op.w0 = op.box.offsetWidth; op.h0 = op.box.offsetHeight;
+      op.w0 = op.box.offsetWidth; op.h0 = op.box.offsetHeight; op.box.style.maxHeight = '';
       op.box.classList.add(op.kind === 'move' ? 'sb-moving' : 'sb-sizing');
       document.body.classList.add('sb-busy');
     }
@@ -208,7 +235,21 @@
 
   // re-apply after every board render
   const prev = UI.renderBoard;
-  UI.renderBoard = function () { const r = prev.apply(this, arguments); try { SB.apply(); } catch (err) { console.warn('sheetboxes', err); } return r; };
+  // keep the page and every scrolling box exactly where they were, measured after the boxes are back in place
+  const scrollers = () => [...document.querySelectorAll('#board [data-sb-key], #board .tn-list, #board .sk35')].filter((el) => el.scrollHeight > el.clientHeight + 1);
+  const skey = (el) => (el.closest('[data-sb-key]') || {}).dataset?.sbKey + '|' + el.className;
+  UI.renderBoard = function () {
+    const board = document.getElementById('board'), top = board ? board.scrollTop : 0, inner = {};
+    try { for (const el of scrollers()) inner[skey(el)] = el.scrollTop; } catch (e) { /* nothing to keep */ }
+    const r = prev.apply(this, arguments);
+    try { SB.apply(); } catch (err) { console.warn('sheetboxes', err); }
+    try {
+      if (board && board.scrollTop !== top && UI.state.tab === SB._lastTab) board.scrollTop = top;
+      for (const el of document.querySelectorAll('#board [data-sb-key], #board .tn-list, #board .sk35')) { const v = inner[skey(el)]; if (v) el.scrollTop = v; }
+    } catch (e) { /* ignore */ }
+    SB._lastTab = UI.state.tab;
+    return r;
+  };
   window.addEventListener('resize', () => { try { SB.apply(); } catch (e) {} });
   // the page can also be rebuilt by other modules: watch the board and re-apply once per frame
   let queued = false;

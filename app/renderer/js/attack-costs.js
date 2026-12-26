@@ -160,7 +160,7 @@
       let mine = null;
       const out = () => { const big = Number(m.querySelector('#icSize').value) > mySize + bump; if (big) { m.querySelector('#icOut').innerHTML = '<b>Too big to throw</b> at your size' + (bump ? ' (Unbroken Advance counts you ' + bump + ' size' + (bump > 1 ? 's' : '') + ' larger)' : '') + '. Your damage still counts; the DM can allow it anyway.'; return; }
         const them = Number(m.querySelector('#icThem').value); if (mine == null || !m.querySelector('#icThem').value) { m.querySelector('#icOut').innerHTML = ''; return; } m.querySelector('#icOut').innerHTML = mine >= them ? '<b>You win.</b> Throw them up to ' + dist + ' ft to a legal spot' + (L >= 26 ? '; they fall prone if they can.' : '.') + (L >= 31 ? ' Violent Ejection: you can aim them at another creature instead.' : '') : '<b>They hold on.</b> No throw, but your damage still counts.'; };
-      m.querySelector('#icRoll').onclick = () => { const r = window.Dice.check('Ironclad Thrust — Strength', str + mgb); mine = r ? r.total : null; m.querySelector('#icMine').textContent = mine != null ? '= ' + mine : ''; out(); };
+      m.querySelector('#icRoll').onclick = () => { const r = window.Dice.check('Ironclad Thrust — Strength', str + mgb, { noAdv: true }); mine = r ? r.total : null; m.querySelector('#icMine').textContent = mine != null ? '= ' + mine : ''; out(); };
       m.querySelector('#icThem').oninput = out;
       m.querySelector('#icSize').onchange = out;
     }, 400);

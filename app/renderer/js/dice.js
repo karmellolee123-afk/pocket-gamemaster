@@ -27,8 +27,25 @@ Dice.expr = (src, mult = 1) => {
 Dice.check = (label, mod, opts = {}) => {
   const d20 = r(20);
   const total = d20 + Math.round(mod);
-  const res = { kind: 'check', label, d20, mod: Math.round(mod), total, nat20: d20 === 20, nat1: d20 === 1, rows: opts.rows || [], big: opts.big, secret: !!opts.secret, dc: opts.dc != null && Number.isFinite(Number(opts.dc)) ? Number(opts.dc) : null };
+  const res = { kind: 'check', label, d20, mod: Math.round(mod), total, nat20: d20 === 20, nat1: d20 === 1, rows: opts.rows || [], big: opts.big, secret: !!opts.secret, dc: opts.dc != null && Number.isFinite(Number(opts.dc)) ? Number(opts.dc) : null, noAdv: !!opts.noAdv };
+  if (typeof opts.onAdv === 'function') Object.defineProperty(res, 'onAdv', { value: opts.onAdv });
   Dice.show(res, opts);
+  return res;
+};
+/* advantage / disadvantage, picked after the roll: roll one more d20 and keep the higher (or lower) */
+Dice.applyAdvantage = (res, mode) => {
+  if (!res || res.kind !== 'check' || res.adv) return res;
+  const second = r(20), first = res.d20;
+  const keep = mode === 'dis' ? Math.min(first, second) : Math.max(first, second);
+  res.adv = mode === 'dis' ? 'dis' : 'adv';
+  res.dropped = keep === first ? second : first;
+  res.d20 = keep; res.total = keep + res.mod; res.nat20 = keep === 20; res.nat1 = keep === 1;
+  const ch = window.App && window.App.ch;
+  if (ch && !res.secret) E.log(ch, '🎲 ' + textOf(res), res.nat20 ? 'gold' : 'info');
+  try { if (window.Sfx && window.Sfx.on) window.Sfx.play(res.nat20 ? 'crit' : res.nat1 ? 'fail' : 'dice'); } catch (e) { /* no sound */ }
+  if (window.Foundry && window.Foundry.connected && !res.secret) window.Foundry.sendRoll(res, textOf(res));
+  if (res.onAdv) { try { res.onAdv(res); } catch (e) { /* caller's own update */ } }
+  document.dispatchEvent(new CustomEvent('pg:roll', { detail: res }));
   return res;
 };
 /* a full attack with crit confirmation on threats */
@@ -75,8 +92,9 @@ Dice.damage = (label, expr, opts = {}) => { const res = Object.assign({ kind: 'd
 const cardHtml = (res) => {
   if (res.kind === 'check') {
     return '<div class="rc-h"><b>' + esc(res.label) + '</b>' + (res.nat20 ? '<span class="rc-badge crit">Natural 20</span>' : res.nat1 ? '<span class="rc-badge fail">Natural 1</span>' : '') + '</div>' +
-      '<div class="rc-main"><span class="rc-d20' + (res.nat20 ? ' crit' : res.nat1 ? ' fail' : '') + '">' + res.d20 + '</span><span class="rc-op">' + (res.mod >= 0 ? '+' : '−') + '</span><span class="rc-mod">' + Math.abs(res.mod) + '</span><span class="rc-eq">=</span><span class="rc-total">' + res.total + '</span></div>' +
-      (res.rows && res.rows.length ? '<div class="rc-rows">' + res.rows.map((x) => '<span>' + esc(x[0]) + ' <b>' + (x[1] >= 0 ? '+' : '−') + Math.abs(x[1]) + '</b></span>').join('') + '</div>' : '');
+      '<div class="rc-main">' + (res.adv ? '<span class="rc-d20 sm drop" title="Not kept">' + res.dropped + '</span>' : '') + '<span class="rc-d20' + (res.nat20 ? ' crit' : res.nat1 ? ' fail' : '') + '">' + res.d20 + '</span><span class="rc-op">' + (res.mod >= 0 ? '+' : '−') + '</span><span class="rc-mod">' + Math.abs(res.mod) + '</span><span class="rc-eq">=</span><span class="rc-total">' + res.total + '</span></div>' +
+      (res.rows && res.rows.length ? '<div class="rc-rows">' + res.rows.map((x) => '<span>' + esc(x[0]) + ' <b>' + (x[1] >= 0 ? '+' : '−') + Math.abs(x[1]) + '</b></span>').join('') + '</div>' : '') +
+      (res.adv ? '<div class="rc-adv-done">' + (res.adv === 'adv' ? 'Advantage: kept the higher' : 'Disadvantage: kept the lower') + '</div>' : res.noAdv ? '' : '<div class="rc-adv"><button type="button" class="mini-btn" data-adv="adv">▲ Advantage</button><button type="button" class="mini-btn" data-adv="dis">▼ Disadvantage</button></div>');
   }
   if (res.kind === 'attack') {
     return '<div class="rc-h"><b>' + esc(res.label) + '</b><small>' + res.hits.length + (res.hits.length === 1 ? ' attack' : ' attacks') + '</small></div>' +
@@ -88,7 +106,7 @@ const cardHtml = (res) => {
   return '<div class="rc-h"><b>' + esc(res.label) + '</b></div><div class="rc-main"><span class="rc-total">' + res.total + '</span></div><div class="rc-rows">' + res.parts.map((p) => '<span>' + p.d + ': ' + p.rolls.join(', ') + (p.more ? ' … and ' + p.more + ' more dice' : '') + '</span>').join('') + (res.flat ? '<span>' + (res.flat >= 0 ? '+' : '') + res.flat + '</span>' : '') + '</div>';
 };
 const textOf = (res) => {
-  if (res.kind === 'check') return res.label + ': ' + res.d20 + (res.mod >= 0 ? ' + ' : ' − ') + Math.abs(res.mod) + ' = ' + res.total + (res.nat20 ? ' (natural 20)' : res.nat1 ? ' (natural 1)' : '');
+  if (res.kind === 'check') return res.label + (res.adv ? ' (' + (res.adv === 'adv' ? 'advantage' : 'disadvantage') + ': ' + res.d20 + ' and ' + res.dropped + ')' : '') + ': ' + res.d20 + (res.mod >= 0 ? ' + ' : ' − ') + Math.abs(res.mod) + ' = ' + res.total + (res.nat20 ? ' (natural 20)' : res.nat1 ? ' (natural 1)' : '');
   if (res.kind === 'attack') return res.label + ': ' + res.hits.map((h) => h.total + ' to hit, ' + (h._resolved&&!h.hit?0:h.dmg.total) + (h.critExtra ? '+' + h.critExtra.total : '') + (h._resolved?' rolled damage':' potential damage') + (h.threat ? (h.confirm.skipped?' (no confirmation)':' (threat, confirm ' + h.confirm.total + ')') : '')).join('; ');
   return res.label + ': ' + res.total;
 };
@@ -111,6 +129,8 @@ Dice.show = (res, opts = {}) => {
   card.innerHTML = (big ? '<div class="rc-spin"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,4 93,28 93,72 50,96 7,72 7,28" /><text x="50" y="60" text-anchor="middle">' + (res.d20 || (res.hits && res.hits[0] && res.hits[0].d20) || '') + '</text></svg></div>' : '') + '<div style="flex:1;min-width:0">'+(identityHTML?'<div class="rc-h">'+identityHTML+'</div>':'')+'<div class="rc-body">' + cardHtml(res) + '</div></div><button type="button" class="rc-x" aria-label="Close">×</button>';
   card.querySelector('.rc-x').onclick = () => card.remove();
   card.addEventListener('click', e => {
+    const ab = e.target.closest('[data-adv]');
+    if (ab && res.kind === 'check' && !res.adv) { Dice.applyAdvantage(res, ab.dataset.adv); card.querySelector('.rc-body').innerHTML = cardHtml(res); const sp = card.querySelector('.rc-spin text'); if (sp) sp.textContent = res.d20; return; }
     const btn=e.target.closest('[data-resolve]'); if(!btn || res.kind!=='attack')return;
     const [i,mode]=btn.dataset.resolve.split(':'); const h=res.hits[Number(i)];
     if(!h||h._resolved||(!window.App||!window.App.ch||window.App.ch.id!==res.characterId))return;
@@ -127,7 +147,11 @@ Dice.show = (res, opts = {}) => {
   }
   host.appendChild(card);
   while (host.children.length > 4) host.firstChild.remove();
-  if(!res.pgmKeepCard&&(res.kind!=='attack'||res.hits.every(h=>h._resolved))) setTimeout(() => { card.classList.add('out'); setTimeout(() => card.remove(), 400); }, big ? 6500 : 9000);
+  if(!res.pgmKeepCard&&(res.kind!=='attack'||res.hits.every(h=>h._resolved))) {
+    // stays put while your mouse is on it, so there is time to pick Advantage
+    let tm = null; const arm = () => { clearTimeout(tm); tm = setTimeout(() => { card.classList.add('out'); setTimeout(() => card.remove(), 400); }, big ? 6500 : 9000); };
+    card.addEventListener('mouseenter', () => clearTimeout(tm)); card.addEventListener('mouseleave', arm); arm();
+  }
   try { if (window.Sfx && window.Sfx.on) window.Sfx.play(res.nat20 || (res.hits && res.hits.some((h) => h.nat20)) ? 'crit' : res.nat1 ? 'fail' : 'dice'); } catch (e) { /* no sound */ }
   if (window.Foundry && window.Foundry.connected && !res.secret) window.Foundry.sendRoll(res, textOf(res));
   document.dispatchEvent(new CustomEvent('pg:roll', { detail: res }));

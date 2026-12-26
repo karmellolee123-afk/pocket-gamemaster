@@ -49,9 +49,9 @@ T.turnBox = (ch) => {
   const nx = cur ? nextFrom(s.list, ci, s.round, s.surprise) : null, next = nx && nx.o.id !== cur.id ? nx.o : null;
   const roundLabel = s.started || (!s.local && c.inCombat) ? (s.round === 0 && s.local ? 'Surprise round' : 'Round ' + Math.max(1, s.round)) : 'Not started';
   let h = '<section class="s35-card gl-box gl-turns' + (s.mine ? ' mine' : '') + '"><h3>Turn order</h3>';
-  h += '<div class="tn-head"><b>' + roundLabel + '</b><small>' + (s.local ? 'Kept here' : 'Live from Foundry: everyone sees this') + '</small>' +
-    (s.list.length ? '<button type="button" class="btn sm ghost" data-tn="table" title="A big view for a TV or second screen">' + icon('tv') + ' Show the table</button>' : '') +
-    (s.list.length && window.PG && window.PG.lan ? '<button type="button" class="btn sm ghost' + (T.sharing ? ' on' : '') + '" data-tn="share" title="Players follow the turn order on their own phones">' + (T.sharing ? '📶 Sharing' : '📶 Share on Wi-Fi') + '</button>' : '') + '</div>';
+  h += '<div class="tn-head"><b>' + roundLabel + '</b><small title="' + (s.local ? 'Only on this device' : 'Live from Foundry: everyone sees this') + '">' + (s.local ? 'Kept here' : '● Live') + '</small>' +
+    (s.list.length ? '<button type="button" class="btn sm ghost" data-tn="table" title="A big view for a TV or second screen">' + icon('tv') + ' Table</button>' : '') +
+    (s.list.length && window.PG && window.PG.lan ? '<button type="button" class="btn sm ghost' + (T.sharing ? ' on' : '') + '" data-tn="share" title="Players follow the turn order on their own phones">' + (T.sharing ? '📶 Sharing' : '📶 Share') + '</button>' : '') + '</div>';
   if (s.mine) h += '<div class="tn-you">' + icon('crossed-swords') + ' Your turn!</div>';
   else if (cur) h += '<div class="tn-now">Now: <b>' + esc(cur.name) + '</b>' + (next ? ' · next: ' + esc(next.name) : '') + '</div>';
   if (s.list.length) h += '<ol class="tn-list">' + s.list.map((o) => {
@@ -103,7 +103,8 @@ async function editInit(id) {
 T.rollMine = () => {
   const A = App(), ch = A.ch, V = A.V; if (!ch) return;
   const mod = V.stats.init ? V.stats.init.value : 0;
-  const res = window.Dice ? window.Dice.check('Initiative', mod) : { total: 10 + mod };
+  const setMine = (total) => edit((cb, c) => { const me = cb.order.find((o) => o.me); if (me) me.init = total; });
+  const res = window.Dice ? window.Dice.check('Initiative', mod, { onAdv: (x) => setMine(x.total) }) : { total: 10 + mod };
   edit((cb, c) => { const me = cb.order.find((o) => o.me); if (me) { me.init = res.total; me.tb = mod; me.name = c.name; } else cb.order.push({ id: uid(), name: c.name, init: res.total, tb: mod, me: true }); });
 };
 

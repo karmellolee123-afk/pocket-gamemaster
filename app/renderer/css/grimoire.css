@@ -415,3 +415,51 @@ body.gm-in-menu .gm-hints { display: none !important; }
 .tn-qr { display: flex; justify-content: center; } .tn-qr svg { width: 220px; height: 220px; background: #fff; border-radius: 8px; }
 .tn-url { text-align: center; word-break: break-all; } .tn-url code { font-size: 12px; color: var(--gold2); }
 .gl-turns .btn.on { border-color: var(--gold); color: var(--gold2); }
+
+/* 0.3.45: tighter sheet boxes */
+.acparts35 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 8px 0 2px; font-size: 13px; color: var(--ink2); cursor: help; }
+.acparts35 b { font-family: var(--font-num); color: var(--ink); }
+.acparts35 > i { font-style: normal; color: var(--ink3); }
+.acparts35 .tmpv b { color: var(--temp); }
+.dl35.one { margin-top: 10px; }
+.dl35.one .dl-h { flex-basis: 100%; }
+.def-add35 { position: relative; display: inline-block; }
+.def-add35 > summary { list-style: none; cursor: pointer; }
+.def-add35 > summary::-webkit-details-marker { display: none; }
+.def-add35[open] > div { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; display: flex; flex-direction: column; gap: 4px; padding: 6px; min-width: 160px; background: var(--panel-bg, #1c1812); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+.def-add35[open] > div .mini-btn { text-align: left; }
+.ab35:not(:has(.tp)) { grid-template-columns: auto 1fr; }
+.sk35 { table-layout: auto; }
+.sk35 th, .sk35 td { padding: 4px 3px; }
+.sk35 input.in.sm { width: 3.4em; min-width: 0; padding-left: 4px; padding-right: 2px; }
+.sk35 tbody th { white-space: normal; }
+.sk35-dimbar td { text-align: left !important; padding-top: 8px !important; }
+.sb-free > .sb-box { overflow-x: hidden; }
+.tn-head { flex-wrap: wrap; row-gap: 6px; }
+.tn-head b { white-space: nowrap; }
+.tn-head small { white-space: nowrap; }
+.tn-head .btn { white-space: nowrap; }
+/* advantage after the roll */
+.rc-adv { display: flex; gap: 6px; margin-top: 8px; }
+.rc-adv .mini-btn { flex: 1; }
+.rc-adv-done { margin-top: 6px; font-size: 12px; color: var(--ink2); }
+.rc-d20.drop { opacity: .4; text-decoration: line-through; margin-right: 4px; }
+/* map list: a compact grid of tokens instead of one tall row each */
+.ml-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; max-height: 300px; overflow-y: auto; padding-right: 2px; }
+.ml-tok { padding: 4px 6px; gap: 8px; min-width: 0; }
+.ml-tok .ml-img { width: 30px; height: 30px; font-size: 13px; }
+.ml-conds:empty { display: none; }
+/* any screen size */
+@media (max-width: 760px) {
+  .set-screen { grid-template-columns: 1fr; }
+  .set-nav { position: static; flex-direction: row; flex-wrap: wrap; }
+  .rc-adv { flex-direction: column; }
+}
+/* Gear like BG3: paper doll and bag side by side when there is room, so you can drag straight onto the body */
+@media (min-width: 1150px) {
+  #app[data-body-view="gear"] .body35 > .b-inv, #app[data-body-view="bag"] .body35 > .b-sheet { display: block !important; }
+  #app[data-rpg-page="arms"] .body35, #app[data-rpg-page="satchel"] .body35 { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) !important; max-width: 1600px; }
+  #app .body35 > .b-inv { position: sticky; top: 0; max-height: calc(100vh - 230px); overflow-y: auto; }
+}
+.inv-tile.can-equip::before { content: ''; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); opacity: .7; }
+.inv-tile { position: relative; }

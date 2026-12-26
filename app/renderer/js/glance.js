@@ -65,8 +65,8 @@
     const TN = window.Turns35, turns = TN && d ? TN.turnBox(ch) : '', more = TN && d ? TN.usesBox(ch, V) + TN.checksBox(ch, V) : '';
     h += turns + ready + now + more + map + (window.Condition32?.sheet(ch)||'')+(window.Foundry?.bindingHtml34?.(ch)||'') +
       (ch.d35?'<section class="s35-card gl-box"><h3>Combat tools</h3><div class="chips"><button type="button" class="btn sm" data-ws="combat-tools">Combat &amp; rules tools</button><button type="button" class="btn sm" data-tools34="target">Select targets</button><button type="button" class="btn sm" data-a="reset-combat">Reset combat</button><button type="button" class="btn sm" data-tools34="log">Combat log</button></div></section>':'')+pinned(ch,V)+'</div>';
-    // straight to the pages you need mid-session, without going through the menu (Esc still opens all of it)
-    h += '<nav class="gl-jump" aria-label="Go to">' + JUMP.filter(([r]) => d || !/^sheet:(skills|feats|spells)$/.test(r)).map(([r, t, ic]) => '<button type="button" data-rpg-route="' + r + '">' + UI.icon(ic) + '<span>' + t + '</span></button>').join('') + '<span class="gl-jump-esc"><kbd>Esc</kbd> everything else</span></nav></div>';
+    // (the old bottom "Go to" row is gone: the Menu button and Esc already do this)
+    h += '</div>';
     return h;
   };
   document.addEventListener('click', (e) => {

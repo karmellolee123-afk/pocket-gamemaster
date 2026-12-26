@@ -19,7 +19,14 @@ function loadOne(name) {
   });
   return loading[name];
 }
-S.load = (...names) => Promise.all(names.flat().filter((n) => TYPES.includes(n)).map(loadOne));
+// potions, oils, scrolls and wands (built from the spell list with DMG prices) ride along with the magic items
+const withSpellItems = (name) => name !== 'magicItems' ? loadOne(name) : loadOne('magicItems').then((mi) => {
+  if (mi._spellItems) return mi;
+  return new Promise((res) => { const el = document.createElement('script'); el.src = 'data/srd/spellItems.js';
+    el.onload = el.onerror = () => { const extra = store().spellItems || [], have = new Set(mi.map((x) => x.id)); for (const x of extra) if (!have.has(x.id)) mi.push(x); Object.defineProperty(mi, '_spellItems', { value: true }); indexes.magicItems = null; res(mi); };
+    document.head.appendChild(el); });
+});
+S.load = (...names) => Promise.all(names.flat().filter((n) => TYPES.includes(n)).map(withSpellItems));
 S.loadCore = () => S.load('feats', 'spells', 'classes', 'races', 'skills', 'weapons', 'armor', 'magicItems', 'conditions', 'domains', 'powers');
 S.ready = (name) => !!store()[name];
 const normalized = new WeakSet();

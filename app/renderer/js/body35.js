@@ -233,7 +233,7 @@ function inventory(ch, V) {
     const box = cid && cid !== 'board' && cid !== 'dropped' ? d.gear.items.find((x) => x.id === cid) : null;
     const cap = box && box.container ? num(box.container.cap) : 0, used = box ? boxWeight(d, box) : 0;
     let s = '<div class="inv-sec' + (opts.cls ? ' ' + opts.cls : '') + '" data-drop35="' + (cid || 'root') + '"><div class="inv-h">' + (box ? itemPic(box, 'sm') : icon(opts.icon || 'knapsack')) + '<b>' + esc(title) + '</b>' + (box && box.container ? '<small>' + used + (cap ? ' / ' + cap : '') + ' lb' + (box.container.extradim ? ' · weightless inside' : '') + '</small>' + (cap ? '<span class="capbar"><i style="width:' + Math.min(100, (used / cap) * 100) + '%"></i></span>' : '') : opts.sub ? '<small>' + esc(opts.sub) + '</small>' : '') + '</div>';
-    if (mode === 'grid') s += '<div class="inv-grid">' + list.map((it) => '<button type="button" class="inv-tile" data-rpg-itemname="' + esc(it.name) + '" draggable="true" data-drag35="' + esc(it.id) + '" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it) + '</button>').join('') + (list.length ? '' : '<span class="inv-empty">' + (opts.empty || 'Drag items here') + '</span>') + '</div>';
+    if (mode === 'grid') s += '<div class="inv-grid">' + list.map((it) => '<button type="button" class="inv-tile' + (B.canEquip(it) ? ' can-equip' : '') + '" data-rpg-itemname="' + esc(it.name) + '" draggable="true" data-drag35="' + esc(it.id) + '" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it) + '</button>').join('') + (list.length ? '' : '<span class="inv-empty">' + (opts.empty || 'Drag items here') + '</span>') + '</div>';
     else s += '<ul class="inv-list">' + list.map((it) => '<li data-rpg-itemname="' + esc(it.name) + '" draggable="true" data-drag35="' + esc(it.id) + '" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it, 'sm') + '<span class="nm" style="color:' + rarityColor(it) + '">' + esc(it.name) + tagLine(it) + '</span><span>' + (num(it.qty) > 1 ? '×' + num(it.qty) : '') + '</span><span>' + (Math.round(num(it.weight) * (it.qty == null ? 1 : num(it.qty)) * 100) / 100) + ' lb</span></li>').join('') + (list.length ? '' : '<li class="inv-empty">' + (opts.empty || 'Drag items here') + '</li>') + '</ul>';
     return s + '</div>';
   };
@@ -290,6 +290,11 @@ B.equip = (id, slotId) => edit((d) => {
   }
   it.equipped = true; it.board = false; it.stored = false; it.dropped = false;
 });
+// one place that knows where an item goes, used by the menu, double-click and the quick Equip button
+B.equipSlotFor = (it) => { const slot = B.slotOf(it) || (it.weapon ? 'main' : ''); return slot || (it.armor ? (it.armor.kind === 'shield' ? 'off' : 'body') : ''); };
+B.canEquip = (it) => !!(it && !it.container && (B.slotOf(it) || it.weapon || it.armor));
+B.toggleEquip = (id) => { const it = findItem(id); if (!it) return; if (it.equipped) B.unequip(id); else if (B.canEquip(it)) { B.equip(id, B.equipSlotFor(it)); UI.toast && UI.toast({ text: 'Equipped ' + it.name, kind: 'gold' }); } };
+document.addEventListener('dblclick', (e) => { const t = e.target.closest && e.target.closest('[data-b35="item"]'); if (!t || !window.App || !window.App.ch || !window.App.ch.d35) return; const it = findItem(t.dataset.v); if (it && (it.equipped || B.canEquip(it))) { e.preventDefault(); UI.closePop && UI.closePop(); B.toggleEquip(it.id); } });
 B.unequip = (id) => edit((d) => { const it = d.gear.items.find((x) => x.id === id); if (it) { it.equipped = false; it.in = null; } });
 B.move = (id, target) => {
   const d = window.App.ch.d35, it = d.gear.items.find((x) => x.id === id); if (!it) return;
@@ -386,7 +391,7 @@ B.itemMenu = (id, anchor) => {
   const items = [];
   if (it.use || it.charges) items.push({ label: 'Use', icon: 'potion-ball', go: () => B.useItem(id) });
   const slot = B.slotOf(it) || (it.weapon ? 'main' : '');
-  if (it.equipped) items.push({ label: 'Take off', icon: 'cancel', go: () => B.unequip(id) }); else if (slot || it.weapon || it.armor) items.push({ label: 'Equip', icon: 'checked-shield', go: () => B.equip(id, slot || (it.armor && it.armor.kind === 'shield' ? 'off' : 'body')) });
+  if (it.equipped) items.push({ label: 'Take off', icon: 'cancel', go: () => B.unequip(id) }); else if (B.canEquip(it)) items.push({ label: 'Equip (or double-click)', icon: 'checked-shield', go: () => B.equip(id, B.equipSlotFor(it)) });
   if (it.weapon && !it.equipped) items.push({ label: 'Equip in off hand', icon: 'crossed-swords', go: () => B.equip(id, 'off') });
   items.push({ label: it.board ? 'Put back in your pack' : 'Lay out on the board', icon: 'table', go: () => B.move(id, it.board ? 'root' : 'board') });
   for (const box of d.gear.items.filter((x) => x.container && x !== it && x.id !== it.in)) items.push({ label: 'Move to ' + box.name, icon: 'swap-bag', go: () => B.move(id, box.id) });
@@ -498,7 +503,7 @@ B.boardInner = (ch) => {
   const d = ch.d35; if (!d) return '';
   const laid = d.gear.items.filter((x) => x.board && !x.equipped);
   const usable = d.gear.items.filter((x) => (x.use || x.charges) && !x.dropped && !x.stored).slice(0, 10);
-  return '<div class="board35" data-drop35="board"><div class="inv-grid">' + laid.map((it) => '<button type="button" class="inv-tile" data-rpg-itemname="' + esc(it.name) + '" draggable="true" data-drag35="' + esc(it.id) + '" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it) + '</button>').join('') + (laid.length ? '' : '<span class="inv-empty">Drag items here from the Body tab to lay them out</span>') + '</div>' +
+  return '<div class="board35" data-drop35="board"><div class="inv-grid">' + laid.map((it) => '<button type="button" class="inv-tile' + (B.canEquip(it) ? ' can-equip' : '') + '" data-rpg-itemname="' + esc(it.name) + '" draggable="true" data-drag35="' + esc(it.id) + '" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it) + '</button>').join('') + (laid.length ? '' : '<span class="inv-empty">Drag items here from the Body tab to lay them out</span>') + '</div>' +
     (usable.length ? '<div class="sec-title" style="margin-top:10px">Quick use</div><div class="inv-grid">' + usable.map((it) => '<button type="button" class="inv-tile" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it) + '</button>').join('') + '</div>' : '') + '</div>';
 };
 B.boardPanel = (ch) => {
@@ -506,7 +511,7 @@ B.boardPanel = (ch) => {
   const laid = d.gear.items.filter((x) => x.board && !x.equipped);
   const usable = d.gear.items.filter((x) => (x.use || x.charges) && !x.dropped && !x.stored).slice(0, 8);
   if (!laid.length && !usable.length) return '';
-  return '<section class="panel board35" data-drop35="board"><h2>' + icon('table') + 'Board<small>laid out · still carried</small></h2><div class="inv-grid">' + laid.map((it) => '<button type="button" class="inv-tile" data-rpg-itemname="' + esc(it.name) + '" draggable="true" data-drag35="' + esc(it.id) + '" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it) + '</button>').join('') + '</div>' +
+  return '<section class="panel board35" data-drop35="board"><h2>' + icon('table') + 'Board<small>laid out · still carried</small></h2><div class="inv-grid">' + laid.map((it) => '<button type="button" class="inv-tile' + (B.canEquip(it) ? ' can-equip' : '') + '" data-rpg-itemname="' + esc(it.name) + '" draggable="true" data-drag35="' + esc(it.id) + '" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it) + '</button>').join('') + '</div>' +
     (usable.length ? '<div class="sub">Quick use</div><div class="inv-grid">' + usable.map((it) => '<button type="button" class="inv-tile" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it) + '</button>').join('') + '</div>' : '') + '</section>';
 };
 if (UI.views) UI.views.body = (ch, V) => B.view(ch, V);

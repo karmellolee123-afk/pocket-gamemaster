@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.45
+
+Tighter boxes, no more jumping, works at any window size, potions, and equip from your bag.
+
+- **Advantage / Disadvantage after any check:** the roll card asks. Pick one and it rolls a second d20 and keeps the higher or lower (card, log and Foundry update). Cards stay up while your mouse is on them.
+- **Boxes no longer jump** when you click something: each box keeps its column, and the page and scrolling boxes keep their place when the sheet redraws.
+- **Any screen size:** saved layouts now reflow into columns for the window you have, boxes stack with no gaps or overlaps, and a saved size is a cap instead of a fixed height.
+- **Shorter boxes:** ability Temp only shows when it differs; Defense shows only the AC parts you have on one line and puts DR, resistances, immunities, vulnerabilities and senses in one row with one "+ Add"; SR only when above 0; Finesse only with Weapon Finesse; Skills fit without sideways scrolling and fold trained-only skills you can't use; Turn order header no longer crushes; Foundry box is one line.
+- **Removed** the duplicate page row at the bottom of the home screen (Menu and Esc do this).
+- **Fixed: Settings** squeezed into a thin strip under the menu.
+- **On the map / Select targets** is a compact grid; broken token pictures show the initial.
+- **Potions and oils:** all 93 from the DMG table, plus scrolls of every core spell and wands of every core spell up to 4th level, priced by the DMG rules. Cure potions heal when used; wands come with 50 charges.
+- **Gear like BG3:** on a wide window the paper doll and your bag sit side by side, so you can drag straight onto the body. Double-click an item to equip or take it off; a gold dot marks items you can equip.
+
 ## 0.3.44
 
 Updates you can see.

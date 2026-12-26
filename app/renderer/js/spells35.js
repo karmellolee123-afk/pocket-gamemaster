@@ -435,7 +435,7 @@ SP.concentration = (ck) => {
   mo.querySelector('#ccGo').onclick = () => {
     const r = read(), lose = s && mo.querySelector('#ccLose') && mo.querySelector('#ccLose').checked; UI.closeModal();
     const rows = [['Concentration', base]]; if (r.bonus) rows.push(['Combat Casting', 4]);
-    const res = window.Dice.check('Concentration (' + r.sit[1].toLowerCase() + ') vs DC ' + r.dc, r.mod, { rows });
+    const res = window.Dice.check('Concentration (' + r.sit[1].toLowerCase() + ') vs DC ' + r.dc, r.mod, { rows, noAdv: true });
     const ok = res.total >= r.dc;
     setTimeout(() => {
       if (ok) UI.toast({ text: 'Kept your concentration', sub: res.total + ' vs DC ' + r.dc, kind: 'gold', icon: 'meditation' });
