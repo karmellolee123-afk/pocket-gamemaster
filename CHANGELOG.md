@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.59 (Link module 1.8.19)
+
+- Find 20 more artifacts and read the rules for the Annulus and Psicrown of the Crystal Mind. The catalog now has 5,831 entries, including 280 index-only listings.
+- Equip several Ioun Stones at once. Pink grants Constitution and deep red grants Dexterity. For existing stones, choose Orbiting stone under Worn on.
+- Apply skill bonuses from climbing, swimming and jumping rings, selected crystal masks and third eyes. Correct the Strength bonus from Gauntlets of Ogre Power. Other special abilities may still require manual handling.
+
 ## 0.3.58 (Link module 1.8.19)
 
 - Search all gear together in All items. Filter by source, material or type, including masterwork and +1 through +5 gear.

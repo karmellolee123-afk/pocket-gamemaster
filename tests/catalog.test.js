@@ -79,6 +79,21 @@ test('custom slots survive renaming and return gear to the pack on removal', asy
   assert.equal(first.slot,'neck');
   assert.equal(B.extraSlots(ch.d35).length,0);
   assert.ok(gear.items.includes(second));
+  await w.SRD.load('magicItems');
+  for (const color of ['Pink Rhomboid','Deep red Sphere']){
+    const stone=w.SRD.list('magicItems').find(e=>e.parentId==='ioun-stones' && e.name.includes(color));
+    await B.addFromSRD('magicItems',stone);
+    const item=gear.items.at(-1);
+    assert.equal(item.slot,'orbit');
+    B.toggleEquip(item.id);
+  }
+  assert.equal(gear.items.filter(e=>e.slot==='orbit' && e.equipped).length,2);
+  assert.equal(w.FX35.itemMods('Ioun Stones (Pink Rhomboid)')[0].t,'con');
+  assert.equal(w.FX35.itemMods('Ioun Stones (Deep red Sphere)')[0].t,'dex');
+  assert.equal(w.FX35.itemMods('Gauntlets of Ogre Power')[0].v,'2');
+  assert.equal(w.FX35.itemMods('Ring of Swimming Improved')[0].v,'10');
+  assert.equal(w.FX35.itemMods('Crystal Mask of Mindarmor')[0].t,'will');
+  assert.ok(w.SRD.list('magicItems').find(e=>e.name==='Annulus').text.includes('nullify'));
 });
 
 test('customizing a catalog item is reversible until save and templates omit ownership', async t=>{

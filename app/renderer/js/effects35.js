@@ -336,6 +336,7 @@ const ITEM = [
   [/ring of protection/i, (b) => [m('ac', b, 'deflection')]],
   [/amulet of natural armor/i, (b) => [m('ac', b, 'enhancement', { note: 'to natural armor' })]],
   [/bracers of armor/i, (b) => [m('ac', b, 'armor')]],
+  [/^gauntlets of ogre power$/i, () => [m('str',2,'enhancement')]],
   [/belt of giant strength|gauntlets of ogre power/i, (b) => [m('str', b || 2, 'enhancement')]],
   [/gloves of dexterity/i, (b) => [m('dex', b, 'enhancement')]],
   [/amulet of health/i, (b) => [m('con', b, 'enhancement')]],
@@ -355,7 +356,20 @@ const ITEM = [
   [/robe of the archmagi/i, () => [m('ac', 5, 'armor'), m('#save', 4, 'resistance'), m('sr', 18, 'untyped', { op: 'max' })]],
   [/mantle of spell resistance/i, () => [m('sr', 21, 'untyped', { op: 'max' })]],
   [/ioun stone.*(pale blue)/i, () => [m('str', 2, 'enhancement')]],
-  [/ioun stone.*(pink)(?!.*green)/i, () => [m('dex', 2, 'enhancement')]],
+  [/ioun stone.*deep red/i, () => [m('dex',2,'enhancement')]],
+  [/ioun stone.*pink(?!.*green)/i, () => [m('con',2,'enhancement')]],
+  [/^crystal mask of mindarmor$/i, () => [m('will',4,'insight')]],
+  [/^crystal mask of insightful detection$/i, () => [m(sk('Search'),9,'insight'),m(sk('Spot'),9,'insight')]],
+  [/^crystal mask of discernment$/i, () => [m(sk('Sense Motive'),10,'insight')]],
+  ...Object.entries({
+    'Crystal Mask of Detection':'Search','Crystal Mask of Dread':'Intimidate',
+    'Crystal Mask of Psionic Craft':'Psicraft','Third Eye Aware':'Spot',
+    'Third Eye Concentrate':'Concentration','Third Eye Gather':'Gather Information'
+  }).map(([name,skill])=>[new RegExp('^'+name+'$','i'),()=>[m(sk(skill),10,'competence')]]),
+  ...Object.entries({Climbing:'Climb',Swimming:'Swim',Jumping:'Jump'}).flatMap(([name,skill])=>[
+    [new RegExp('^Ring of '+name+'$','i'),()=>[m(sk(skill),5,'competence')]],
+    [new RegExp('^Ring of '+name+' Improved$','i'),()=>[m(sk(skill),10,'competence')]]
+  ]),
   [/ioun stone.*(pink and green)/i, () => [m('cha', 2, 'enhancement')]],
   [/ioun stone.*(scarlet and blue)/i, () => [m('int', 2, 'enhancement')]],
   [/ioun stone.*(incandescent blue)/i, () => [m('wis', 2, 'enhancement')]],
