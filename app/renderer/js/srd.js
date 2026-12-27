@@ -19,14 +19,57 @@ function loadOne(name) {
   });
   return loading[name];
 }
-// potions, oils, scrolls and wands (built from the spell list with DMG prices) ride along with the magic items
-const withSpellItems = (name) => name !== 'magicItems' ? loadOne(name) : loadOne('magicItems').then((mi) => {
-  if (mi._spellItems) return mi;
-  return new Promise((res) => { const el = document.createElement('script'); el.src = 'data/srd/spellItems.js';
-    el.onload = el.onerror = () => { const extra = store().spellItems || [], have = new Set(mi.map((x) => x.id)); for (const x of extra) if (!have.has(x.id)) mi.push(x); Object.defineProperty(mi, '_spellItems', { value: true }); indexes.magicItems = null; res(mi); };
-    document.head.appendChild(el); });
-});
-S.load = (...names) => Promise.all(names.flat().filter((n) => TYPES.includes(n)).map(withSpellItems));
+// Merge once even when the picker and the rules browser start at the same time.
+// Single-power items at the base manifester level in the SRD market tables.
+// Use a full manifester list when available. Personal tattoos cost double.
+function psionicGear(rows,powers) {
+  const ids=new Set(rows.map(e=>e.id));
+  for(const p of powers){
+    if (p.src!=='psionic') continue;
+    const lists=Object.entries(p.levels||{});
+    const chosen=lists.find(([k])=>/^(psion\/wilder|seer|egoist|telepath|nomad|kineticist|shaper)$/i.test(k))
+      || lists.find(([k])=>/^psychic warrior$/i.test(k));
+    if(!chosen)continue;
+    const [list,level]=chosen, ml=level*2-1;
+    if(!Number.isInteger(level)||level<1||level>9)continue;
+    const add=(type,factor,activation)=>{
+      const id=type.toLowerCase().replace(' ','-')+'-of-'+p.id;
+      if(ids.has(id))return;
+      ids.add(id);
+      const price=(factor*level*ml).toLocaleString('en-US')+' gp';
+      rows.push({id,name:type+' of '+p.name,group:type,kind:type.toLowerCase(),src:'psionic',
+        powerId:p.id,sourceBook:p.sourceBook,price:/XP/i.test(p.pp||'')?price+' + XP surcharge':price,
+        weight:'—',text:list+' '+level+', manifester level '+ml+'. '+activation+
+          ' Apply the power manually. Base price excludes any XP cost.'});
+    };
+    add('Dorje',750,'50 charges, expend one per use.');
+    add('Power Stone',25,'One use.');
+    if(level<=3 && /^you$/i.test(p.target||'') && /^personal$/i.test(p.range||''))
+      add('Psionic Tattoo',100,'One use. Personal power pricing included.');
+  }
+}
+const catalogs = {magicItems:['spellItems','itemTiers','supplementItems'], weapons:['supplementGear'],
+  goods:['supplementGear'], armor:['supplementGear']};
+const merged = new WeakSet();
+async function loadCatalog(name) {
+  const extras = catalogs[name];
+  if (!extras) return loadOne(name);
+  const [rows,...sets] = await Promise.all([name,...extras].map(loadOne));
+  const powers = name==='magicItems' ? await loadOne('powers') : null;
+  if (!merged.has(rows)) {
+    const ids = new Set(rows.map(e=>e.id));
+    for (const entries of sets) for (const e of entries) {
+      if ((e.catalog && e.catalog !== name) || ids.has(e.id)) continue;
+      rows.push(e);
+      ids.add(e.id);
+    }
+    if(powers) psionicGear(rows,powers);
+    merged.add(rows);
+    indexes[name] = null;
+  }
+  return S.list(name);
+}
+S.load = (...names) => Promise.all(names.flat().filter(n=>TYPES.includes(n)).map(loadCatalog));
 S.loadCore = () => S.load('feats', 'spells', 'classes', 'races', 'skills', 'weapons', 'armor', 'magicItems', 'conditions', 'domains', 'powers');
 S.ready = (name) => !!store()[name];
 const normalized = new WeakSet();
@@ -71,8 +114,127 @@ function itemVariants(items) {
       '\nSee the base entry for prerequisites and special rules.';
   }
 }
+// DMG base-price tables. Keep base records first for import matching.
+// Double weapons here have both ends upgraded equally. No arbitrary ability combinations.
+function equipmentTiers(type, rows) {
+  const armor = type === 'armor';
+  for (const base of rows.slice()) {
+    if (base.catalog || base.kind === 'extra' || base.referenceOnly || base.id.startsWith('campaign-') ||
+        base.name === 'Unarmed strike' || base.cost === 'special' || base.masterwork) continue;
+    const m = /^([\d,]+) (gp|sp|cp)$/.exec(base.cost);
+    if (!m && !['Quarterstaff','Club','Sling'].includes(base.name)) continue;
+    const gp = m ? Number(m[1].replace(/,/g,'')) / ({gp:1,sp:10,cp:100}[m[2]]) : 0;
+    const pack = /^(?:Arrows|Bolts|Bullets|Shuriken).*?\((\d+)\)/i.exec(base.name);
+    const ends = /quarterstaff|two-bladed|dire flail|gnome hooked|orc double|urgrosh/i.test(base.name) ? 2 : 1;
+    const units = pack ? Number(pack[1])/50 : ends;
+    for (let enh=0;enh<=5;enh++) {
+      const tier = enh ? '+'+enh : 'Masterwork';
+      const price = gp + units * (armor ? 150 + 1000*enh*enh : 300 + 2000*enh*enh);
+      const note = armor ? 'Includes the masterwork reduction to armor check penalty.' :
+        (pack ? 'Price for the whole pack.' : ends===2 ? 'Both ends upgraded.' : 'Includes masterwork quality.');
+      rows.push({...base, id:'gear-'+base.id+'-'+enh, baseName:base.name,
+        name:base.name+' '+tier, cost:price.toLocaleString('en-US')+' gp',
+        masterwork:true, enh, ...(armor ? {acp:Math.min(0,Number(base.acp)+1)} : {}),
+        text:[base.text,note,enh ? tier+' enhancement bonus to '+(armor?'AC.':'attack and damage.') :
+          armor?'':'+1 enhancement bonus to attack rolls.'].filter(Boolean).join(' ')});
+    }
+  }
+}
+// Shared by Gear and the reference browser. Preserve dataset IDs on every result.
+S.itemTypes = ['weapons','armor','goods','magicItems'];
+S.itemLabels = {weapons:'Weapon',armor:'Armor',goods:'Gear',magicItems:'Magic'};
+// SRD Special Materials. Only enumerate compatible base items. Material-specific
+// exceptions such as hardness, DR and cold iron enchantment costs stay explicit.
+function materialGear(type, rows) {
+  const byId = new Map(rows.map(e=>[e.id,e]));
+  const series = (ids, material, adjust) => {
+    for (const id of ids.split(' ')) {
+      const base=byId.get(id);
+      if (!base) continue;
+      const gp = parseFloat(base.cost.replace(/,/g,'')) * (/sp$/.test(base.cost)?0.1:1) || 0;
+      const lb = base.weight==='1/2 lb.' ? 0.5 : parseFloat(base.weight);
+      const count=Number(base.name.match(/\((\d+)\)/)?.[1]||0);
+      const {extra,detail,...patch}=adjust(base,lb,count,gp);
+      rows.push({...base,id:material.toLowerCase().replace(/ /g,'-')+'-gear-'+id,
+        name:material+' '+base.name,baseName:base.name,material,
+        cost:(gp+extra).toLocaleString('en-US')+' gp',text:detail,...patch});
+    }
+  };
+  const half=lb=>(lb/2)+' lb.';
+  if(type==='armor'){
+    const metal='chain-shirt scale-mail chainmail breastplate splint-mail banded-mail half-plate full-plate';
+    series(metal+' buckler shield-light-steel shield-heavy-steel','Mithral',(b,lb)=>({
+      extra:({light:1000,medium:4000,heavy:9000,shield:1000})[b.kind],weight:half(lb),
+      masterwork:true,kind:({heavy:'medium',medium:'light'})[b.kind]||b.kind,
+      maxDex:b.maxDex==='—'?'—':String(Number(b.maxDex)+2),acp:Math.min(0,b.acp+3),
+      asf:Math.max(0,parseInt(b.asf,10)-10)+'%',...(b.kind==='shield'?{}:b.kind==='heavy'?{speed30:'20 ft.',speed20:'15 ft.'}:{speed30:'30 ft.',speed20:'20 ft.'}),
+      detail:'Masterwork. Reduced weight, check penalty and spell failure included. Use the base armor proficiency.'}));
+    series(metal.replace(' breastplate',''),'Adamantine',b=>{
+      const dr=({light:1,medium:2,heavy:3})[b.kind];
+      return {extra:5000*dr,masterwork:true,acp:Math.min(0,b.acp+1),
+        detail:'Masterwork. Apply damage reduction '+dr+'/– manually.'};
+    });
+    series('shield-light-wooden shield-heavy-wooden','Darkwood',(b,lb)=>({
+      extra:150+lb*10,weight:half(lb),masterwork:true,acp:Math.min(0,b.acp+2),
+      detail:'Masterwork wooden shield. Weight and check penalty adjusted.'}));
+    series('hide banded-mail half-plate full-plate breastplate','Dragonhide',(b,lb,count,gp)=>({
+      extra:gp+300,masterwork:true,acp:Math.min(0,b.acp+1),
+      detail:'Nonmetal masterwork armor suitable for druids. Requires a sufficiently large dragon hide.'}));
+    return;
+  }
+  const blades='dagger dagger-punching gauntlet gauntlet-spiked sickle kukri sword-short longsword rapier scimitar falchion greatsword sword-bastard chain-spiked sai shuriken-5';
+  const metal=blades+' mace-light mace-heavy morningstar shortspear longspear spear axe-throwing hammer-light handaxe pick-light battleaxe flail pick-heavy trident warhammer glaive greataxe flail-heavy guisarme halberd ranseur scythe kama waraxe-dwarven arrows-20 bolts-crossbow-10 bolts-5 bolts-10';
+  series(metal,'Cold iron',(b,lb,c,gp)=>({extra:gp,detail:'Add 2,000 gp when enchanting this weapon.'}));
+  series(metal,'Alchemical silver',(b,lb,c)=>({extra:c?2*c:b.hand==='light'?20:b.hand==='two'?180:90,
+    dmgMisc:-1,detail:'Silvered. Reduce damage by 1 (minimum 1). Apply ammunition adjustments manually.'}));
+  series(metal.split(' ').filter(id=>!['battleaxe','dagger'].includes(id)).join(' '),'Adamantine',(b,lb,c)=>({
+    extra:c?60*c:3000,masterwork:true,detail:'Masterwork. Ignores hardness below 20 when damaging objects.'}));
+  series(blades,'Mithral',(b,lb)=>({extra:500*lb,weight:half(lb),masterwork:true,
+    detail:'Masterwork. Half weight, original weapon category.'}));
+  series('club greatclub longbow shortbow longbow-composite shortbow-composite quarterstaff shortspear longspear spear arrows-20','Darkwood',(b,lb,c)=>({
+    extra:lb*10+(c?6*c:b.id==='quarterstaff'?600:300),weight:half(lb),masterwork:true,
+    detail:'Masterwork. Half the weight of the original wooden weapon.'}));
+}
+const tagCache = new WeakMap();
+S.itemTags = (k,e) => {
+  if (!S.itemTypes.includes(k)) return [];
+  if (tagCache.has(e)) return tagCache.get(e);
+  const tags = [S.itemLabels[k],e.src==='supplemental-reference' ? 'Supplement' : e.src,e.kind,e.cat,e.group,e.hand,e.type,e.material,e.sourceCode,
+    e.sourceBook || e.sourceCode || e.src || 'Core',e.masterwork && 'Masterwork',e.enh && 'Magic',
+    (e.name.match(/\+\d+/)||[])[0],e.referenceOnly && 'Reference', (e.manual || e.referenceOnly) && 'Manual', e.ammo && 'Ammo', e.category];
+  if (e.powerId && e.kind!=='dorje') tags.push('Consumable');
+  if (/^(?:arrows|bolts|bullets|shuriken)\b/i.test(e.name)) tags.push('Ammo');
+  if (/^(?:bag of holding|portable hole|handy haversack|backpack|chest|sack)\b/i.test(e.name)) tags.push('Container');
+  if (/^(?:potion|oil|scroll)\b/i.test(e.name)) tags.push('Consumable');
+  const result = [...new Set(tags.filter(Boolean).map(t=>String(t).toLowerCase()))];
+  tagCache.set(e,result);
+  return result;
+};
+S.itemFilters = (selected,attr) => {
+  const choices = ['all','weapon','armor','shield','gear','magic','masterwork','ranged','ammo',
+    'consumable','wand','ring','dorje','power stone','psionic tattoo','container','poison','gem','art object','trade goods','mithral','adamantine','cold iron','alchemical silver','darkwood','dragonhide','manual','index only','core','epic','psionic'];
+  const esc=window.UI.esc;
+  const button=t=>'<button type="button" '+attr+'="'+esc(t)+'" aria-pressed="'+(selected===t)+
+    '" class="btn '+(selected===t?'primary':'ghost')+'">'+esc(t[0].toUpperCase()+t.slice(1))+'</button>';
+  const quick=choices.slice(0,6);
+  if(!quick.includes(selected)) quick.push(selected);
+  const other=choices.filter(t=>!quick.includes(t));
+  const sources=new Set();
+  for(const k of S.itemTypes)for(const e of S.list(k)){
+    const source=e.sourceBook||e.sourceCode;
+    if(source)sources.add(source.toLowerCase());
+  }
+  const group=list=>'<div style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0">'+list.map(button).join('')+'</div>';
+  return group(quick)+'<details><summary style="cursor:pointer">More tags and sources</summary>'+
+    group(other)+'<div style="max-height:9em;overflow:auto">'+group([...sources].sort())+'</div></details>';
+};
 S.list = (name) => {
   const a=store()[name] || [];
+  if((name==='weapons'||name==='armor') && a.length && !normalized.has(a)){
+    equipmentTiers(name,a);
+    materialGear(name,a);
+    normalized.add(a);
+  }
   if(name==='goods' && a.length && !normalized.has(a)){
     const lock=a.find(i=>i.id==='lock'&&i.referenceOnly);
     if(lock) lock.text=a.filter(i=>i.name.startsWith('Lock, ')).map(i=>i.name+' — '+i.cost).join('; ');

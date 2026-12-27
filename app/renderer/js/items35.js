@@ -57,22 +57,37 @@ IT.weightOf = (raw) => {
   if (typeof raw === 'number') return Number.isFinite(raw) && raw >= 0 ? raw : 0;
   const t = String(raw || '').trim(), m = /^(?:(\d+)\s*[- ]\s*)?(\d+)\/(\d+)/.exec(t);
   if (m) return +m[3] ? +(m[1] || 0) + +m[2] / +m[3] : 0;
-  const n = /^(\d+(?:\.\d+)?)/.exec(t); return n ? +n[1] : 0;
+  const n = /^\+?(\d+(?:\.\d+)?)/.exec(t); return n ? +n[1] : 0;
 };
 IT.srdItem = (type, e) => {
   const it = {name:e.name,qty:1,weight:IT.weightOf(e.weight),srdId:e.id,srdType:type,value:e.cost || e.price || '',srdKind:e.kind || e.cat || e.group || ''};
+  if(window.SRD?.itemTags) it.catalogTags=window.SRD.itemTags(type,e);
+  if (e.masterwork) { it.masterwork=true; it.enh=e.enh; }
+  if (e.manual || e.referenceOnly) {
+    it.approvedAutomation=true;
+    it.mods=[];
+    it.desc=[e.text, e.stats, e.sourceBook || e.sourceCode, e.group==='Index only' && e.reference, 'Manual item. Check the source before applying effects.'].filter(Boolean).join(' · ');
+    if (e.ammo) it.ammo=true;
+    return it;
+  }
+  if (e.catalog && !e.manual) it.desc=e.text||'';
+  if (e.material) { it.desc=e.text; if(e.dmgMisc)it.dmgMisc=e.dmgMisc; }
+  if (e.parentId || type==='goods' || e.kind==='extra') it.desc=e.text||'';
   if(type !== 'weapons') return it;
   const pack = /\((\d+)\)/.exec(e.name), ammunition = /^(arrows|bolts|bullets)\b/i.test(e.name) && !!pack;
+  if(pack && /^shuriken/i.test(e.name)){it.qty=+pack[1];it.weight/=it.qty;it.value+=' / '+it.qty;}
   if(ammunition){it.ammo=true;it.qty=+pack[1];it.weight/=it.qty;it.value += ' / '+it.qty;return it;}
   const hand=e.hand || '', range=/^\d+/.test(String(e.range || '')), projectile=/bow|crossbow|sling|blowgun/i.test(e.name);
-  it.weapon={base:e.name,dmg:e.dmgM || e.dmg || '1d6',crit:e.crit || '×2',type:e.type || '',light:hand==='light',twoHanded:hand==='two' || (hand==='ranged' && /bow/i.test(e.name) && !/hand crossbow/i.test(e.name)),ranged:hand==='ranged',range:range?e.range:'',thrown:range&&!projectile,monk:/kama|nunchaku|quarterstaff|sai|shuriken|siangham/i.test(e.name),double:/two-bladed|dire flail|gnome hooked|orc double|urgrosh/i.test(e.name)};
+  it.weapon={base:e.baseName || e.name,dmg:e.dmgM || e.dmg || '1d6',crit:e.crit || '×2',type:e.type || '',light:hand==='light',twoHanded:hand==='two' || (hand==='ranged' && /bow/i.test(e.name) && !/hand crossbow|crossbow, hand/i.test(e.name)),ranged:hand==='ranged',range:range?e.range:'',thrown:range&&!projectile,monk:/kama|nunchaku|quarterstaff|sai|shuriken|siangham/i.test(e.name),double:/two-bladed|dire flail|gnome hooked|orc double|urgrosh/i.test(e.name)};
   if(e.id==='campaign-blackthorn-whistle-dagger'){it.masterwork=true;it.dmgMisc=-1;it.note='Silvered masterwork dagger (standard silver damage penalty). Signals: attack, pursue, hold, retreat, circle, defend, flank, found target.';}
   return it;
 };
 IT.classify = (it) => {
   const name = lc(it.name), kind = lc((it.srdKind || '') + ' ' + (it.kindHint || '')), text = name + ' ' + lc(it.desc).slice(0, 300);
   let path = null;
-  if (it.ammo) path = ['Ammunition', (TREE.find((t) => t[0] === 'Ammunition' && t[2].test(name)) || [0, 'Other ammunition'])[1]];
+  if (kind.startsWith('dorje ')) path=['Charged items','Dorjes'];
+  else if (/^(power stone|psionic tattoo) /.test(kind)) path=['Consumables','Psionic'];
+  else if (it.ammo) path = ['Ammunition', (TREE.find((t) => t[0] === 'Ammunition' && t[2].test(name)) || [0, 'Other ammunition'])[1]];
   else if (it.container) path = ['Containers', 'Containers'];
   else if (it.armor) path = ['Armor', it.armor.kind === 'shield' ? 'Shields' : it.armor.kind === 'heavy' ? 'Heavy armor' : it.armor.kind === 'medium' ? 'Medium armor' : 'Light armor'];
   else if (/\bartifact\b/.test(kind)) path = ['Magic items', 'Artifacts'];
@@ -85,7 +100,7 @@ IT.classify = (it) => {
   if (!path) { const hit = TREE.find((t) => t[2].test(name)); if (hit) path = [hit[0], hit[1]]; }
   if (!path && /wondrous|ring|rod|staff/.test(kind)) path = ['Magic items', /ring/.test(kind) ? 'Rings' : 'Wondrous items'];
   if (!path) path = ['Gear', 'Gear'];
-  const tags = [];
+  const tags = [...(it.catalogTags || [])];
   for (const [t, re] of TAGS) if (re.test(text) && !tags.includes(t)) tags.push(t);
   const plus = /(?:^|\s)\+(\d+)\b/.exec(it.name || ''); const mundane = ['goods','weapons','armor'].includes(it.srdType) || (!!it.srdId && window.SRD && ['goods','weapons','armor'].some(t=>window.SRD.get(t,it.srdId)));
   if (plus || it.enh || it.srdType === 'magicItems' || (it.srdId && window.SRD && window.SRD.get('magicItems',it.srdId)) || (!mundane && (/\bmagic(al)?\b|\benchanted\b/.test(text) || /^(Magic items|Charged items)$/.test(path[0]) || tags.includes('divine') || tags.includes('epic') || ['Potions', 'Scrolls'].includes(path[1])))) tags.unshift('magic');

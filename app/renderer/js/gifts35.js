@@ -15,6 +15,9 @@
   // a clean copy that is safe to send: no ids that belong to this character, no equipped/contained state
   const cleanCopy = (it, qty) => {
     const c = E.clone(it);
+    // Custom slots belong to the wearer. A recipient gets the normal wear location.
+    if (String(c.slot).startsWith('custom-')) c.slot=c.previousSlot||'';
+    delete c.previousSlot;
     delete c.equipped; delete c.in; delete c.board; delete c.stored; delete c.dropped; delete c.giving; delete c.hand; delete c.container;
     c.id = E.uid('i'); if (qty != null) c.qty = qty;
     return c;
