@@ -43,7 +43,7 @@
     if (log.length > 300) log.splice(0, log.length - 300);
   };
   const wrapHistory = () => {
-    const A = App(); if (!A || !A.act || A.act.__w3) return;
+    const A = App(); if (!A || !A.act || A.act.__w3 || A.__w3Hist) return; A.__w3Hist = true;
     const oldAct = A.act; A.act = function (label, fn) { const ch = A.ch; const before = ch && ch.d35 ? snapItems(ch) : null; const r = oldAct.apply(this, arguments); try { if (before && A.ch === ch) X.diff(ch, before, label); } catch (e) { /* history never breaks an action */ } return r; }; A.act.__w3 = true;
     const oldEdit = A.edit; A.edit = function (fn, opts) { const ch = A.ch; const before = ch && ch.d35 ? snapItems(ch) : null; const r = oldEdit.apply(this, arguments); try { if (before && A.ch === ch) X.diff(ch, before, 'Edit'); } catch (e) { /* */ } return r; }; A.edit.__w3 = true;
   };
@@ -55,7 +55,7 @@
 
   /* item menu additions: identify, history */
   const wrapMenu = () => {
-    const B = window.Body35; if (!B || !B.itemMenu || B.itemMenu.__w3) return false;
+    const B = window.Body35; if (!B || !B.itemMenu || B.itemMenu.__w3 || B.__w3Menu) return false; B.__w3Menu = true;
     const old = B.itemMenu; B.itemMenu = function (id, anchor) {
       const ch = App().ch, it = ch && ch.d35 && ch.d35.gear.items.find((x) => x.id === id);
       if (it) {
@@ -199,7 +199,7 @@
 
   /* the target card gets Ping, Recall lore and the tips */
   const wrapTargetCard = () => {
-    const T = window.Target35; if (!T || !T.html || T.html.__w3) return;
+    const T = window.Target35; if (!T || !T.html || T.html.__w3 || T.__w3Html) return; T.__w3Html = true;
     const old = T.html; T.html = (s) => {
       let h = old(s); if (!s) return h; const ch = App().ch; const l = X.lore(ch, s.name), flank = X.flankState();
       const extra = (flank ? '<span class="tgc-flank">⚔ Flanking +2</span>' : '') + (l ? '<span class="tgc-lore" title="From your Knowledge check">' + esc(X.tipText(l.tips) || 'nothing special') + '</span>' : '');
@@ -251,7 +251,7 @@
 
   /* ---------- buttons into existing bars ---------- */
   const addButtons = () => {
-    const U = window.UX35; if (U && U.sortBar && !U.sortBar.__w3) { const old = U.sortBar; U.sortBar = () => old() + '<button type="button" class="btn sm" data-w3-shop title="Buy gear from the rulebook with a cart">Shop</button>'; U.sortBar.__w3 = true; }
+    const U = window.UX35; if (U && U.sortBar && !U.__w3Shop) { const old = U.sortBar; U.sortBar = function () { const h = old.apply(this, arguments); return /data-w3-shop/.test(h) ? h : h + '<button type="button" class="btn sm" data-w3-shop title="Buy gear from the rulebook with a cart">Shop</button>'; }; U.__w3Shop = true; }
   };
   const hook = () => {
     if (!UI.render || UI.render.__w3) return;

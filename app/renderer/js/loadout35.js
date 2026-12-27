@@ -97,7 +97,7 @@ document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key ==
 
 /* slot menu: "On every page" */
 const hookSlot = () => {
-  if (!UI.slotMenu || UI.slotMenu.__lo) return;
+  if (!UI.slotMenu || UI.__loSlot) return;
   const old = UI.slotMenu;
   UI.slotMenu = function (i, anchor, bar) {
     const a = App(), ch = a && a.ch, m = ch && HB().main(ch);
@@ -113,7 +113,7 @@ const hookSlot = () => {
     }
     return old.apply(this, arguments);
   };
-  UI.slotMenu.__lo = true;
+  UI.slotMenu.__lo = true; UI.__loSlot = true;
 };
 
 /* keep shared slots in step, and switch pages when a fight starts or ends */
@@ -130,9 +130,9 @@ const tick = () => {
 };
 const wrap = () => {
   hookSlot();
-  if (HB() && HB().removePage && !HB().removePage.__lo) { const rp = HB().removePage; HB().removePage = function (ch) { const p = Number((ch.ui || {}).hbPage) || 0; const ok = rp.apply(this, arguments); if (ok && ch.hotbarNames) ch.hotbarNames.splice(p, 1); return ok; }; HB().removePage.__lo = true; }
-  if (HB() && HB().setPage && !HB().setPage.__lo) { const sp = HB().setPage; HB().setPage = function (ch, p) { try { L.sync(ch); } catch (e) { /* */ } return sp.apply(this, arguments); }; HB().setPage.__lo = true; }
-  if (UI.render && !UI.render.__lo) { const old = UI.render; UI.render = function () { try { tick(); } catch (e) { /* */ } const r = old.apply(this, arguments); try { L.decorate(); } catch (e) { console.warn('loadout', e); } return r; }; UI.render.__lo = true; }
+  if (HB() && HB().removePage && !HB().__loRm) { HB().__loRm = true; const rp = HB().removePage; HB().removePage = function (ch) { const p = Number((ch.ui || {}).hbPage) || 0; const ok = rp.apply(this, arguments); if (ok && ch.hotbarNames) ch.hotbarNames.splice(p, 1); return ok; }; HB().removePage.__lo = true; }
+  if (HB() && HB().setPage && !HB().__loSp) { HB().__loSp = true; const sp = HB().setPage; HB().setPage = function (ch, p) { try { L.sync(ch); } catch (e) { /* */ } return sp.apply(this, arguments); }; HB().setPage.__lo = true; }
+  if (UI.render && !UI.__loRender) { UI.__loRender = true; const old = UI.render; UI.render = function () { try { tick(); } catch (e) { /* */ } const r = old.apply(this, arguments); try { L.decorate(); } catch (e) { console.warn('loadout', e); } return r; }; UI.render.__lo = true; }
 };
 wrap(); setTimeout(wrap, 0); setTimeout(wrap, 500);
 })();

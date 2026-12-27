@@ -30,8 +30,24 @@
     bar.addEventListener('drop', (e) => { const w = e.target.closest('[data-gb]'); if (!w || !dragItem) return; e.preventDefault(); e.stopPropagation(); const t = list[+w.dataset.gb], id = dragItem; W.hideGiveBar(); setTimeout(() => G.give(id, t), 0); });
   };
   W.hideGiveBar = () => { const b = document.getElementById('giveBar'); if (b) b.remove(); dragItem = null; };
-  document.addEventListener('dragstart', (e) => { const el = e.target.closest && e.target.closest('[data-drag35]'); if (!el) return; dragItem = el.dataset.drag35; setTimeout(giveBar, 0); });
-  document.addEventListener('dragend', () => setTimeout(W.hideGiveBar, 50));
+  /* the bar must never stay stuck on screen: the item you dragged can be redrawn mid-drag (so its "dragend" never
+     reaches us), so it also goes away on any drop, when dragging stops (no dragover for a moment), on Esc, on a
+     click anywhere, and when the page changes */
+  let lastOver = 0, watch = null;
+  const stopWatch = () => { clearInterval(watch); watch = null; };
+  const hideAll = () => { stopWatch(); W.hideGiveBar(); };
+  document.addEventListener('dragstart', (e) => {
+    const el = e.target.closest && e.target.closest('[data-drag35]'); if (!el) return;
+    dragItem = el.dataset.drag35; lastOver = Date.now();
+    setTimeout(() => { if (dragItem) giveBar(); }, 0);
+    stopWatch(); watch = setInterval(() => { if (!document.getElementById('giveBar')) return stopWatch(); if (Date.now() - lastOver > 700) hideAll(); }, 250);
+  });
+  document.addEventListener('dragover', () => { lastOver = Date.now(); }, true);
+  document.addEventListener('dragend', () => setTimeout(hideAll, 50), true);
+  document.addEventListener('drop', () => setTimeout(hideAll, 50), true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.getElementById('giveBar')) hideAll(); });
+  document.addEventListener('pointerdown', (e) => { if (document.getElementById('giveBar') && !(e.target.closest && e.target.closest('#giveBar'))) hideAll(); }, true);
+  document.addEventListener('mouseup', () => { if (document.getElementById('giveBar')) setTimeout(hideAll, 50); }, true);
 
   /* ---------- notable features ---------- */
   W.notable = (ch) => {
@@ -166,7 +182,7 @@
   }, true);
   /* the Select button and the recap button join the bag bar and Tonight's rolls */
   const addButtons = () => {
-    const U = window.UX35; if (U && U.sortBar && !U.sortBar.__w2) { const old = U.sortBar; U.sortBar = () => old() + '<button type="button" class="btn sm" data-w2-select title="Select several items to move, tag or delete at once">Select</button>'; U.sortBar.__w2 = true; }
+    const U = window.UX35; if (U && U.sortBar && !U.__w2Select) { const old = U.sortBar; U.sortBar = function () { const h = old.apply(this, arguments); return /data-w2-select/.test(h) ? h : h + '<button type="button" class="btn sm" data-w2-select title="Select several items to move, tag or delete at once">Select</button>'; }; U.__w2Select = true; }
     if (UI.views && UI.views.luck && !UI.views.luck.__w2) { const old = UI.views.luck; UI.views.luck = (ch) => old(ch).replace('<span class="grow"></span>', '<span class="grow"></span><button type="button" class="btn sm" data-w2-recap>Session recap</button>'); UI.views.luck.__w2 = true; }
   };
 

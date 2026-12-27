@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.52
+
+Fixes.
+- **The "Drop on someone to give it" bar no longer gets stuck on screen.** It goes away when you stop dragging, drop anywhere, press Esc, click, or change page (before, it could stay up if the item redrew mid-drag).
+- **The Bag's "Select" and "Shop" buttons no longer repeat across the whole inventory bar.** Two add-ons kept re-adding them on every redraw.
+- The same kind of repeat can no longer happen to the quick bar slot menu ("Rename on the bar", "On every page") or the item history.
+
 ## 0.3.51
 
 The game asks at the right moment, tracks your movement, and the hotbar gets named pages. No Link module update needed.

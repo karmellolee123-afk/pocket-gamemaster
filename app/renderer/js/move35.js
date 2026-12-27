@@ -74,7 +74,7 @@ M.menu = (anchor) => {
   UI.menuPop('Moved ' + m.ft + ' of ' + m.spd + ' ft · ' + m.can, items, anchor);
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-mv="menu"]'); if (b) { e.preventDefault(); M.menu(b); } });
-const wrap = () => { if (!UI.render || UI.render.__mv) return; const old = UI.render; UI.render = function () { const r = old.apply(this, arguments); try { M.paint(); } catch (e) { /* */ } return r; }; UI.render.__mv = true; };
+const wrap = () => { if (!UI.render || UI.__mvRender) return; UI.__mvRender = true; const old = UI.render; UI.render = function () { const r = old.apply(this, arguments); try { M.paint(); } catch (e) { /* */ } return r; }; UI.render.__mv = true; };
 wrap(); setTimeout(wrap, 0);
 setInterval(() => { try { M.paint(); } catch (e) { /* */ } }, 700);
 })();

@@ -150,7 +150,7 @@
 
   /* rename a slot: added to the slot's own menu */
   const wrapSlotMenu = () => {
-    if (!UI.slotMenu || UI.slotMenu.__dk) return;
+    if (!UI.slotMenu || UI.__dkSlot) return;
     const old = UI.slotMenu; UI.slotMenu = function (i, anchor, bar) {
       const A = App(), ch = A.ch; const el = anchor && anchor.closest ? anchor.closest('.slot') : null; const info = el ? DK.slotInfo(ch, A.V, el) : null;
       if (info && UI.menuPop && !UI.menuPop.__dkOnce) {
@@ -158,7 +158,7 @@
         try { return old.apply(this, arguments); } finally { UI.menuPop = mp; }
       }
       return old.apply(this, arguments);
-    }; UI.slotMenu.__dk = true;
+    }; UI.slotMenu.__dk = true; UI.__dkSlot = true;
   };
 
   const hook = () => {
