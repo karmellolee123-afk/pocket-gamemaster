@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.56 (Link module 1.8.18)
+
+- Choose Ink Riot, Clover Cove, Vault Terminal, Arcane Codex or Starwatch from the palette next to Session. Each character remembers its layout. Choose Gilded Tavern to return to the original menu.
+- Open Session to search your sheet and rules offline, link journal notes, compare builds and review your session. Find daily copies of your character in History.
+- Try equipment before committing to a change, check your odds against a target and buy back recently sold junk.
+- Update the Foundry Link module for party votes, shared supplies, coin splits and loot claims. The GM can prepare encounters and other session notes in Pocket.
+
+
 ## 0.3.55 (Link module 1.8.17)
 
 Play together at the DM’s casino. Update the Foundry Link module, then go to Campfire → Games of chance to join.
