@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.58 (Link module 1.8.19)
+
+- Search all gear together in All items. Filter by source, material or type, including masterwork and +1 through +5 gear.
+- Explore 5,811 entries including equipment variants, treasure, poisons, mount armor and psionic items. The catalog is still growing. 282 listings marked Index only need book details. Check Manual items with your DM for effects and enchantments.
+- Customize an item before adding it or use an existing item as a template. Preview weight, damage, armor and charges. Add your own searchable tags.
+- Name extra equipment slots for each character. Removing a slot returns its equipped item to your pack.
+- Keep your existing Foundry Link 1.8.19.
+
 ## 0.3.57 (Link module 1.8.19)
 
 - Game Master → Shops lets you set up recurring merchants and assign crafting commissions. Update the Foundry Link module and Pocket on both sides.
