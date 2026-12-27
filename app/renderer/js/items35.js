@@ -61,6 +61,7 @@ IT.weightOf = (raw) => {
 };
 IT.srdItem = (type, e) => {
   const it = {name:e.name,qty:1,weight:IT.weightOf(e.weight),srdId:e.id,srdType:type,value:e.cost || e.price || '',srdKind:e.kind || e.cat || e.group || ''};
+  it.weightUnknown=!/^\+?\d/.test(String(e.weight??'').trim());
   if(window.SRD?.itemTags) it.catalogTags=window.SRD.itemTags(type,e);
   if (e.masterwork) { it.masterwork=true; it.enh=e.enh; }
   if (e.manual || e.referenceOnly) {
@@ -100,7 +101,7 @@ IT.classify = (it) => {
   if (!path) { const hit = TREE.find((t) => t[2].test(name)); if (hit) path = [hit[0], hit[1]]; }
   if (!path && /wondrous|ring|rod|staff/.test(kind)) path = ['Magic items', /ring/.test(kind) ? 'Rings' : 'Wondrous items'];
   if (!path) path = ['Gear', 'Gear'];
-  const tags = [...(it.catalogTags || [])];
+  const tags = [...(Array.isArray(it.customTags)?it.customTags:[]),...(it.catalogTags || [])];
   for (const [t, re] of TAGS) if (re.test(text) && !tags.includes(t)) tags.push(t);
   const plus = /(?:^|\s)\+(\d+)\b/.exec(it.name || ''); const mundane = ['goods','weapons','armor'].includes(it.srdType) || (!!it.srdId && window.SRD && ['goods','weapons','armor'].some(t=>window.SRD.get(t,it.srdId)));
   if (plus || it.enh || it.srdType === 'magicItems' || (it.srdId && window.SRD && window.SRD.get('magicItems',it.srdId)) || (!mundane && (/\bmagic(al)?\b|\benchanted\b/.test(text) || /^(Magic items|Charged items)$/.test(path[0]) || tags.includes('divine') || tags.includes('epic') || ['Potions', 'Scrolls'].includes(path[1])))) tags.unshift('magic');

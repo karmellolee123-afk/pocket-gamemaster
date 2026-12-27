@@ -478,16 +478,28 @@ B.itemMenu = (id, anchor) => {
   if (it.use || it.charges) items.push({ label: 'Add to hotbar', icon: 'plus', go: () => { window.App.edit((c) => { window.D35.sync(c); window.App.hotbarAdd('f', 'sys_use_' + id); }); } });
   items.push({ label: 'Duplicate', icon: 'copy', go: () => window.App.act('Duplicated ' + it.name, () => { const c = E.clone(it); c.id = E.uid('i'); c.equipped = false; delete c.giving; ch.d35.gear.items.push(c); }) });
   items.push({ label: it.junk ? 'Not junk' : 'Mark as junk', icon: 'trash-can', go: () => window.App.edit(() => { it.junk = !it.junk; }) });
+  if(!it.giving && !it.unid && !it.unidentified)items.push({label:'Use as template',icon:'files',go:()=>B.itemEditor(null,B.template(it))});
   items.push({ label: 'Edit', icon: 'scroll-unfurled', go: () => B.itemEditor(id) }, { label: 'Delete', icon: 'trash-can', go: async () => { if (await UI.confirm('Delete ' + it.name + '?', 'This removes it from your inventory.', 'Delete', true)) edit((dd) => { dd.gear.items = dd.gear.items.filter((x) => x.id !== id); for (const x of dd.gear.items) if (x.in === id) x.in = null; }); } });
   if (window.QoL) items.push({ label: 'Ask the Gamemaster', icon: 'crystal-ball', go: () => window.QoL.ask(it.name, window.QoL.itemText(it)) }, { label: 'Look it up in the rules', icon: 'spell-book', go: () => window.QoL.lookup(it.name) });
   UI.menuPop(it.name, items, anchor);
 };
-B.itemEditor = (id) => {
-  const d = window.App.ch.d35, it = id ? findItem(id) : { id: E.uid('i'), name: '', qty: 1, weight: 0 };
+// Only copy design fields. Never duplicate ownership, shop tickets, appraisal or location.
+B.template = source => {
+  const draft={name:source.name,qty:1};
+  for(const key of ['weight','slot','rarity','value','desc','weapon','armor','container','use','charges',
+    'bonusText','mods','enh','img','customTags','masterwork','dmgMisc','ammo','approvedAutomation']){
+    if(source[key]!=null)draft[key]=E.clone(source[key]);
+  }
+  if(draft.weapon)delete draft.weapon.ammoId;
+  return draft;
+};
+B.itemEditor = (id, draft) => {
+  const d = window.App.ch.d35, it = id ? findItem(id) : { name: '', qty: 1, weight: 0, ...draft, id:E.uid('i') };
   const w = it.weapon || {}, a = it.armor || {}, u = it.use || {};
   const sel = (idv, cur, opts) => '<select class="in" id="' + idv + '">' + opts.map(([v, l]) => '<option value="' + v + '"' + (String(cur || '') === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
-  const body = '<div class="grid3"><label class="fld"><span>Name</span><input class="in" id="ieN" value="' + esc(it.name) + '"></label><label class="fld"><span>Quantity</span><input class="in" id="ieQ" type="number" min="0" value="' + num(it.qty == null ? 1 : it.qty) + '"></label><label class="fld"><span>Weight (lb each)</span><input class="in" id="ieW" type="number" step="0.1" value="' + num(it.weight) + '"></label>' +
+  const body = '<div class="grid3"><label class="fld"><span>Name</span><input class="in" id="ieN" value="' + esc(it.name) + '"></label><label class="fld"><span>Quantity</span><input class="in" id="ieQ" type="number" min="0" value="' + num(it.qty == null ? 1 : it.qty) + '"></label><label class="fld"><span>Weight (lb each)</span><input class="in" id="ieW" type="number" step="any" min="0" value="' + (it.weightUnknown?'':num(it.weight)) + '"></label>' +
     '<label class="fld"><span>Worn on</span>' + sel('ieS', it.slot, [['', 'Not worn']].concat(SLOTS.filter((s) => !/ring2|main|off|ranged/.test(s[0])).map(([v, l]) => [v === 'ring1' ? 'ring' : v, l.replace('Ring', 'Ring finger')])).concat([['hand', 'In hand (weapon)'], ['offhand', 'Off hand (shield)']]).concat(B.extraSlots(d).map(x=>[x.id,esc(x.name)]))) + '</label><label class="fld"><span>Rarity</span>' + sel('ieR', it.rarity, [['', 'Automatic'], ['common', 'Common'], ['uncommon', 'Uncommon'], ['rare', 'Rare'], ['very rare', 'Very rare'], ['legendary', 'Legendary'], ['artifact', 'Artifact']]) + '</label><label class="fld"><span>Value</span><input class="in" id="ieV" value="' + esc(it.value || '') + '" placeholder="50 gp"></label></div>' +
+    '<label class="fld"><span>Custom tags</span><input class="in" id="ieTags" placeholder="quest, fire, heirloom" value="'+esc((it.customTags||[]).join(', '))+'"></label>'+
     '<details' + (it.weapon ? ' open' : '') + '><summary>Weapon</summary><div class="grid3"><label class="check"><input type="checkbox" id="ieWp"' + (it.weapon ? ' checked' : '') + '> It’s a weapon</label><label class="fld"><span>Damage (Medium)</span><input class="in" id="ieWd" value="' + esc(w.dmg || '') + '" placeholder="1d8"></label><label class="fld"><span>Critical</span><input class="in" id="ieWc" value="' + esc(w.crit || '') + '" placeholder="19–20/×2"></label><label class="fld"><span>Damage type</span><input class="in" id="ieWt" value="' + esc(w.type || '') + '" placeholder="slashing"></label><label class="fld"><span>Enhancement</span><input class="in" id="ieWe" type="number" value="' + num(it.enh) + '"></label>' +
     '<label class="fld"><span>Kind</span>' + sel('ieWk', w.ranged ? 'ranged' : w.twoHanded ? 'two' : w.light ? 'light' : 'one', [['light', 'Light'], ['one', 'One-handed'], ['two', 'Two-handed'], ['ranged', 'Ranged']]) + '</label><label class="check"><input type="checkbox" id="ieWdb"' + (w.double ? ' checked' : '') + '> Double weapon</label><label class="check"><input type="checkbox" id="ieWth"' + (w.thrown ? ' checked' : '') + '> Thrown</label><label class="check"><input type="checkbox" id="ieWm"' + (w.monk ? ' checked' : '') + '> Monk weapon</label></div></details>' +
     '<details' + (it.armor ? ' open' : '') + '><summary>Armor or shield</summary><div class="grid3"><label class="fld"><span>Kind</span>' + sel('ieAk', a.kind, [['', 'Not armor'], ['light', 'Light armor'], ['medium', 'Medium armor'], ['heavy', 'Heavy armor'], ['shield', 'Shield']]) + '</label><label class="fld"><span>Bonus</span><input class="in" id="ieAb" type="number" value="' + num(a.bonus) + '"></label><label class="fld"><span>Enhancement</span><input class="in" id="ieAe" type="number" value="' + (it.weapon ? 0 : num(it.enh)) + '"></label><label class="fld"><span>Max Dex</span><input class="in" id="ieAd" value="' + esc(a.maxDex == null ? '' : a.maxDex) + '"></label><label class="fld"><span>Armor check</span><input class="in" id="ieAc" type="number" value="' + num(a.acp) + '"></label><label class="fld"><span>Spell failure</span><input class="in" id="ieAs" value="' + esc(a.asf || '') + '"></label></div></details>' +
@@ -495,13 +507,43 @@ B.itemEditor = (id) => {
     '<details' + (it.use || it.charges ? ' open' : '') + '><summary>Use</summary><div class="grid3"><label class="fld"><span>Heals</span><input class="in" id="ieUh" value="' + esc(u.heal || '') + '" placeholder="2d8+3"></label><label class="fld"><span>Buff (SRD spell)</span>' + sel('ieUb', u.buff, [['', 'None']].concat(Object.keys(window.FX35.BUFFS).sort().map((k) => [k, k.replace(/-/g, ' ')]))) + '</label><label class="fld"><span>Charges (max)</span><input class="in" id="ieUc" type="number" min="0" value="' + num((it.charges || {}).max) + '"></label><label class="fld"><span>What happens</span><input class="in" id="ieUt" value="' + esc(u.text || '') + '"></label></div></details>' +
     '<label class="fld"><span>Bonuses it gives (like “+2 enhancement bonus to Strength”)</span><input class="in" id="ieB" value="' + esc(it.bonusText || '') + '"></label><label class="fld"><span>Description</span><textarea class="in" id="ieD" rows="3">' + esc(it.desc || '') + '</textarea></label>' +
     '<div class="row35"><button type="button" class="btn sm" id="iePic">' + icon('photo-camera') + ' Use my own picture</button>' + (it.img ? '<button type="button" class="btn sm ghost" id="iePicX">Remove picture</button>' : '') + '</div>';
-  const m2 = UI.modal({ title: id ? 'Edit ' + it.name : 'New item', icon: 'swap-bag', cls: 'wide', body, footer: '<span class="grow"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" id="ieGo">Save</button>' });
+  const m2 = UI.modal({ title: id ? 'Edit ' + it.name : draft?'Customize item':'New item', icon: 'swap-bag', cls: 'wide', body, footer: '<div class="grow" style="min-width:0;overflow-wrap:anywhere" aria-live="polite"><b id="ieSummary"></b><div class="hint" id="ieWarnings"></div></div><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" id="ieGo">Save</button>' });
   let pic = it.img || '';
   m2.querySelector('#iePic').onclick = async () => { const img = await window.App.pickImage(256); if (img) { pic = img; window.UI.toast({ text: 'Picture added', kind: 'gold' }); } };
   const px = m2.querySelector('#iePicX'); if (px) px.onclick = () => { pic = ''; };
+  const field=k=>m2.querySelector('#'+k);
+  const customTags=()=>[...new Set(field('ieTags').value.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean))];
+  function preview(){
+    const qty=+field('ieQ').value, weight=+field('ieW').value, charges=+field('ieUc').value;
+    const parts=[Items35.numeric(field('ieN').value.trim())||'Unnamed item',qty+' × '+weight+' lb = '+Number((qty*weight).toFixed(4))+' lb'];
+    const notes=[];
+    if(!field('ieV').value.trim())notes.push('No value listed');
+    if(!field('ieW').value)notes.push('Unknown weight counts as zero');
+    if(field('ieWp').checked){
+      const enh=+field('ieWe').value;
+      parts.push((field('ieWd').value.trim()||'1d6')+(enh?' + '+enh:'')+' damage');
+      if(!field('ieWd').value.trim())notes.push('Using default weapon damage');
+    }
+    if(field('ieAk').value)parts.push((+field('ieAb').value + +field('ieAe').value)+' AC');
+    if(charges)parts.push((it.charges?Math.min(num(it.charges.cur),charges):charges)+'/'+charges+' charges');
+    if(field('ieS').value)parts.push(field('ieS').selectedOptions[0].textContent);
+    if(customTags().length)parts.push(customTags().join(', '));
+    const error=!field('ieN').value.trim()?'Enter an item name':
+      !Number.isSafeInteger(qty)||qty<0||!field('ieQ').value?'Quantity must be a whole number of zero or more':
+      weight<0||!Number.isFinite(qty*weight)||field('ieW').validity.badInput?'Check the weight':
+      !Number.isSafeInteger(charges)||charges<0?'Charges must be a whole number of zero or more':'';
+    field('ieSummary').textContent=parts.join(' · ');
+    field('ieWarnings').textContent=error||notes.join(' · ');
+    field('ieGo').disabled=!!error;
+    return !error;
+  }
+  m2.addEventListener('input',preview);
+  m2.addEventListener('change',preview);
+  preview();
   m2.querySelector('#ieGo').onclick = () => {
+    if(!preview())return;
     const g = (k) => m2.querySelector('#' + k), ck = (k) => g(k).checked;
-    const o = { name: Items35.numeric(g('ieN').value.trim()) || 'Item', qty: Number(g('ieQ').value) || 0, weight: Number(g('ieW').value) || 0, slot: g('ieS').value, rarity: g('ieR').value, value: g('ieV').value.trim(), desc: g('ieD').value, img: pic, bonusText: g('ieB').value.trim(), enh: Number(g('ieWe').value) || 0 };
+    const o = { customTags:customTags(),weightUnknown:!field('ieW').value,name: Items35.numeric(g('ieN').value.trim()) || 'Item', qty: Number(g('ieQ').value) || 0, weight: Number(g('ieW').value) || 0, slot: g('ieS').value, rarity: g('ieR').value, value: g('ieV').value.trim(), desc: g('ieD').value, img: pic, bonusText: g('ieB').value.trim(), enh: Number(g('ieWe').value) || 0 };
     o.weapon = ck('ieWp') ? Object.assign({}, w, { base: w.base || o.name, dmg: g('ieWd').value.trim() || '1d6', crit: g('ieWc').value.trim() || '×2', type: g('ieWt').value.trim(), light: g('ieWk').value === 'light', twoHanded: g('ieWk').value === 'two', ranged: g('ieWk').value === 'ranged', double: ck('ieWdb'), thrown: ck('ieWth'), monk: ck('ieWm') }) : null;
     o.armor = g('ieAk').value ? { kind: g('ieAk').value, bonus: Number(g('ieAb').value) || 0, maxDex: g('ieAd').value.trim(), acp: Number(g('ieAc').value) || 0, asf: g('ieAs').value.trim() } : null;
     o.container = ck('ieC') ? { cap: Number(g('ieCc').value) || 0, extradim: ck('ieCx') } : null;
@@ -515,7 +557,7 @@ B.itemEditor = (id) => {
         if (x.equipped && !changeSlot(dd,x,o.slot))return;
         if (!x.equipped && o.slot.startsWith('custom-') && !String(x.slot).startsWith('custom-')) x.previousSlot=x.slot||'';
         if (!o.slot.startsWith('custom-')) delete x.previousSlot;
-      } Object.assign(x, o); } else dd.gear.items.push(Object.assign({ id: it.id }, o)); });
+      } Object.assign(x, o); } else dd.gear.items.push(Object.assign({},it,o)); });
   };
 };
 B.addItem = async () => {
@@ -528,7 +570,7 @@ B.addItem = async () => {
   })).sort((a,b)=>a.e.name.localeCompare(b.e.name,undefined,{numeric:true}));
   const modal=UI.modal({title:'All items',icon:'swap-bag',cls:'wide',
     body:'<input class="in" type="search" aria-label="Search all items" placeholder="Search names, tags, sources or effects…">'+
-      '<div id="itemFilters"></div><div id="itemMatches"></div>',
+      '<label class="check"><input type="checkbox" id="customizePick"> Customize before adding</label><div id="itemFilters"></div><div id="itemMatches"></div>',
     footer:'<button class="btn" id="makeItem">Make my own</button>'});
   const input=modal.querySelector('input[type=search]'), list=modal.querySelector('#itemMatches');
   let tag='all', page=0;
@@ -553,6 +595,7 @@ B.addItem = async () => {
       if(b.dataset.step){page+=Number(b.dataset.step);draw();return;}
       const row=visible[b.dataset.choose];
       if(!row)return;
+      const customize=modal.querySelector('#customizePick').checked;
       if(row.type==='weapons' && row.e.manual && row.e.dmgM && row.e.crit && row.e.type){
         list.innerHTML='<button class="btn" data-back>Back</button><h3>'+esc(row.e.name)+'</h3><p>'+
           esc(row.e.stats)+' · Check the source for handedness and special rules.</p>'+
@@ -561,11 +604,11 @@ B.addItem = async () => {
         list.onclick=event=>{
           if(event.target.closest('[data-back]'))return draw();
           const hand=event.target.closest('[data-hand]');
-          if(hand){UI.closeModal();B.addFromSRD(row.type,{...row.e,chosenHand:hand.dataset.hand});}
+          if(hand){UI.closeModal();B.addFromSRD(row.type,{...row.e,chosenHand:hand.dataset.hand},customize);}
         };
         return;
       }
-      UI.closeModal();B.addFromSRD(row.type,row.e);
+      UI.closeModal();B.addFromSRD(row.type,row.e,customize);
     };
   }
   modal.querySelector('#makeItem').onclick=()=>{UI.closeModal();B.itemEditor(null);};
@@ -576,17 +619,17 @@ B.addItem = async () => {
   input.oninput=()=>{page=0;draw();};
   draw();input.focus();
 };
-B.addFromSRD = async (type, chosen) => {
+B.addFromSRD = async (type, chosen, customize=false) => {
   const e = chosen || await window.Sheet35.pickFromSRD(type, 'Add ' + ({ weapons: 'a weapon', armor: 'armor or a shield', magicItems: 'a magic item', goods: 'gear' })[type], { filter: x => !x.referenceOnly, sub: (x) => [x.group || x.cat || x.kind || '', x.cost || x.price || '', x.weight || ''].filter(Boolean).join(' · ') });
   if (!e) return;
-  edit((d) => {
+  const prepare=()=>{
     const it = Object.assign({id:E.uid('i')},window.Items35.srdItem(type,e));
     if (e.manual || e.referenceOnly) {
       if(e.dmgM && e.crit && e.type && type==='weapons' && e.chosenHand){
         it.weapon={base:e.name,dmg:e.dmgM,crit:e.crit,type:e.type,
           light:e.chosenHand==='light',twoHanded:e.chosenHand==='two'};
       }
-      d.gear.items.push(it); return;
+      return it;
     }
     if (e.powerId) it.desc=e.text;
     if (e.powerId && e.kind!=='dorje') it.use={text:e.text};
@@ -596,8 +639,11 @@ B.addFromSRD = async (type, chosen) => {
     if (/bag of holding|portable hole|haversack/i.test(e.name)) it.container = { cap: window.Items35.holdingCap(e.name), extradim: true };
     else if (/backpack|sack|pouch|chest/i.test(e.name) && type === 'goods') it.container = { cap: /backpack/i.test(e.name) ? 60 : /chest/i.test(e.name) ? 100 : 30 };
     if (/^(potion|scroll|wand) of cure (light|moderate|serious|critical) wounds$/i.test(e.name)) { const dice = { light: '1d8+1', moderate: '2d8+3', serious: '3d8+5', critical: '4d8+7' }[(/(light|moderate|serious|critical)/i.exec(e.name) || [])[1] ? (/(light|moderate|serious|critical)/i.exec(e.name)[1]).toLowerCase() : 'light']; it.use = { heal: dice }; }
-    d.gear.items.push(it);
-  });
+    return it;
+  };
+  const item=prepare();
+  if(customize)return B.itemEditor(null,item);
+  edit(d=>d.gear.items.push(item));
   window.UI.toast({ text: e.name + ' added', kind: 'gold', icon: 'swap-bag' });
 };
 

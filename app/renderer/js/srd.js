@@ -202,6 +202,8 @@ S.itemTags = (k,e) => {
   const tags = [S.itemLabels[k],e.src==='supplemental-reference' ? 'Supplement' : e.src,e.kind,e.cat,e.group,e.hand,e.type,e.material,e.sourceCode,
     e.sourceBook || e.sourceCode || e.src || 'Core',e.masterwork && 'Masterwork',e.enh && 'Magic',
     (e.name.match(/\+\d+/)||[])[0],e.referenceOnly && 'Reference', (e.manual || e.referenceOnly) && 'Manual', e.ammo && 'Ammo', e.category];
+  if (!/^\+?\d/.test(String(e.weight??'').trim())) tags.push('Weight unlisted');
+  if (!/[0-9]\s*[pgsc]p\b/i.test(e.cost||e.price||'')) tags.push('Price unlisted');
   if (e.powerId && e.kind!=='dorje') tags.push('Consumable');
   if (/^(?:arrows|bolts|bullets|shuriken)\b/i.test(e.name)) tags.push('Ammo');
   if (/^(?:bag of holding|portable hole|handy haversack|backpack|chest|sack)\b/i.test(e.name)) tags.push('Container');
@@ -212,7 +214,7 @@ S.itemTags = (k,e) => {
 };
 S.itemFilters = (selected,attr) => {
   const choices = ['all','weapon','armor','shield','gear','magic','masterwork','ranged','ammo',
-    'consumable','wand','ring','dorje','power stone','psionic tattoo','container','poison','gem','art object','trade goods','mithral','adamantine','cold iron','alchemical silver','darkwood','dragonhide','manual','index only','core','epic','psionic'];
+    'consumable','wand','ring','dorje','power stone','psionic tattoo','container','poison','gem','art object','trade goods','mithral','adamantine','cold iron','alchemical silver','darkwood','dragonhide','manual','index only','price unlisted','weight unlisted','core','epic','psionic'];
   const esc=window.UI.esc;
   const button=t=>'<button type="button" '+attr+'="'+esc(t)+'" aria-pressed="'+(selected===t)+
     '" class="btn '+(selected===t?'primary':'ghost')+'">'+esc(t[0].toUpperCase()+t.slice(1))+'</button>';
