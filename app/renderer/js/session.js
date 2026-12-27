@@ -921,7 +921,7 @@
       btn('close', 'Close ×') +
       '</header>' +
       '<nav aria-label="Session pages">' +
-      tabs.map((t) => btn('tab', t, t)).join('') +
+      tabs.map((t) => btn('tab', ({Journal:'Session log', Field:'Combat tools', Campfire:'Locations'})[t] || t, t)).join('') +
       '</nav><div role="status"></div><main></main>';
     $('[data-key="' + page + '"]').setAttribute('aria-current', 'true');
     const pages = {

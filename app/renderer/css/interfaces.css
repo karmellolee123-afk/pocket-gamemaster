@@ -192,9 +192,9 @@
   --line2: #d7c9a0;
   --slot: #f7edcd;
   --slot2: #efe2b9;
-  --ink: #403d2c;
-  --ink2: #544f38;
-  --ink3: #685b3e;
+  --ink: #000;
+  --ink2: #000;
+  --ink3: #000;
   --gold: #227963;
   --gold2: #15604f;
   --hp: #bf5444;
@@ -653,7 +653,7 @@ body.sb-locked
   border-radius: 26px;
   background: #f1e9c6;
   font: 800 14px Round;
-  color: #554430;
+  color: #000;
   padding: 5px 13px 5px 6px;
 }
 #app.skin-clover #interface-routes button:hover {
@@ -685,7 +685,7 @@ body.sb-locked
   font: 900 17px Round;
   text-transform: none;
   letter-spacing: 0;
-  color: #675030;
+  color: #000;
   border-bottom: 2px dashed #ddcfa9;
   padding-bottom: 6px;
 }
@@ -717,20 +717,20 @@ body.sb-locked
   height: 102px;
   border: 6px solid #fff9e7;
   font: 900 56px Round;
-  color: #825839;
+  color: #000;
   background-color: #ffda8e;
   box-shadow: 0 5px #72632d30;
 }
 #app.skin-clover .gl-who {
   max-width: 68%;
-  color: #22483c;
+  color: #000;
 }
 #app.skin-clover .gl-who h1 {
-  color: #204e41;
+  color: #000;
   font: 1000 clamp(24px, 2.2vw, 38px) / 1.08 Round;
 }
 #app.skin-clover .gl-who :is(p, b, .gl-bar-n) {
-  color: #244f42;
+  color: #000;
   font-weight: 800;
 }
 #app.skin-clover .gl-bar {
@@ -764,7 +764,7 @@ body.sb-locked
   background: #ffe2a6;
 }
 #app.skin-clover .gl-pill :is(small, b) {
-  color: #5b442b;
+  color: #000;
 }
 #app.skin-clover .gl-pill b {
   font: 900 19px Round;
@@ -778,15 +778,15 @@ body.sb-locked
 #app.skin-clover :is(.gl-atk, .gl-use) .ic {
   color: #348869;
 }
-#app.skin-clover .dock {
-  background: repeating-linear-gradient(0deg, #855838 0 2px, #976646 2px 28px, #a46d47 28px 32px);
-  border-top: 6px solid #b88253;
-  color: #fff6d6;
-  --ink: #fffbe9;
-  --ink2: #fff6da;
-  --ink3: #fbe6c2;
-  --gold2: #fff2cb;
-  --gold: #ffe5a6;
+#app.skin-clover #dock {
+  background: #fff4d5;
+  border-top: 4px solid #cda86a;
+  color: #000;
+  --ink: #000;
+  --ink2: #000;
+  --ink3: #000;
+  --gold: #105942;
+  --gold2: #063e30;
 }
 #app.skin-clover .dock .slot {
   border-radius: 38% 48% 40% 44%;
@@ -809,15 +809,15 @@ body.sb-locked
 }
 #app.skin-clover .dock .btn {
   background: #fff2cf;
-  color: #534731;
+  color: #000;
 }
 #app.skin-clover :is(.cmd, .in, .gm-menu-btn, .session-launch, .interface-picker) {
   background: #f8edce;
-  color: #584832;
+  color: #000;
   border-radius: 28px;
 }
 #app.skin-clover :is(.cmd input, .cmd input::placeholder, .gl-none, .hint) {
-  color: #66593f;
+  color: #000;
 }
 #app.skin-clover :is(.gm-head, .rpg-intro) {
   padding: 18px;
@@ -1327,7 +1327,7 @@ body.sb-locked
   flex-direction: column;
   gap: 7px;
   padding: 4px;
-  color: #574831;
+  color: #000;
 }
 .skin-clover #layout-menu button .ic {
   background: #2f9d85;
@@ -1799,3 +1799,42 @@ body.sb-locked
 .skin-clover #layout-menu .destinations button:nth-child(9) .ic {
   background: #659447;
 }
+
+/* A compact section bar leaves room for the page and the active tab. */
+#app #rpgMenu .rpg-context { overflow-y:auto }
+#app #rpgMenu .rpg-section-title small { display:none!important }
+#app #rpgMenu #rpgSub[hidden] { display:none!important }
+#app #rpgMenu .gm-tab small { display:none }
+#app #rpgMenu #rpgNav button[data-rpg-group] { min-height:42px }
+#app #rpgMenu .rpg-section-title b { font-size:18px }
+#app:is(.skin-riot,.skin-orbit,.skin-vault,.skin-codex,.skin-clover) .topbar .kchip[data-kgo] { display:none }
+#app.skin-riot #interface-routes strong { font-size:25px }
+#app.skin-orbit #interface-routes button { display:flex; align-items:center; gap:10px }
+#app.skin-orbit #interface-routes strong { letter-spacing:1px }
+#app.skin-vault #interface-routes button::before { content:'>'; color:inherit }
+#app.skin-codex #interface-routes button { padding-inline:24px }
+#layout-menu footer button { white-space:nowrap }
+@media(max-width:1100px){
+  #layout-menu footer button { font-size:15px; padding:7px 10px }
+  #app.skin-orbit #layout-menu footer { gap:5px }
+}
+
+/* Clover uses dark ink on paper, including the combat dock. */
+#app.skin-clover { color-scheme:light; color:#000 }
+#app.skin-clover :is(.sb-custom,.inv-sec.gone,.inv-empty,.hint,.b-hint,.kchip,kbd,.gm-menu-btn kbd,#rpgUndo:disabled) { opacity:1; color:#000 }
+#app.skin-clover :is(.gm-menu-btn kbd,.kchip kbd,.sb-custom,#rpgUndo:disabled) { background:#fff5db }
+#app.skin-clover #rpgUndo:disabled { border-style:dashed; text-decoration:line-through }
+#app.skin-clover :is(input,textarea)::placeholder { color:#242424; opacity:1 }
+#app.skin-clover :is(.coin-pm,.ld-light,.b-sl,.gl-bar,.gl-who,.gl-who h1,.gl-who p,.gl-pill b,.gl-pill small,.session-launch,.interface-picker,.set-nav button:not(.on)) { color:#000 }
+#app.skin-clover :is(#rpgNav,#rpgSub,.set-nav) button.on,
+#app.skin-clover #session button:is([aria-current=true],:hover) { background:#115740; color:#fff }
+#app.skin-clover #rpgNav button.on :is(.ic,b,small) { color:#fff }
+#app.skin-clover #dock :is(.init,.pname,.lo-n b,.lo-n small,.hp-acts button,.round-medal,.dk-dice,.dk-more,.act-count,.act-pill>span,.sq,.sl-n,.kb,.uses,.slot.no-uses .uses) { color:#000; text-shadow:none; opacity:1 }
+#app.skin-clover #dock :is(.act-pill,.act-count,.dk-dice,.dk-more,.hp-acts button,.slot .uses,.slot .kb,.slot .tl,.slot .sq,.portrait .hint) { background:#fff9e9; border-color:#ab9068 }
+#app.skin-clover #dock .next { background:#13563f; color:white; text-shadow:none }
+#app.skin-clover #dock .slot .sl-n { font-size:.68em; font-weight:800 }
+#app.skin-clover #dock .slot .uses { border-radius:8px; padding:0 3px }
+#app.skin-clover #dock .hotbar .slot.empty { opacity:.65 }
+#app.skin-clover #layout-menu button:not(:hover) { color:#000 }
+#app.skin-clover #layout-menu footer button:hover { background:#10543e; color:#fff }
+#app.skin-clover .gm-fire-opt small { opacity:1; color:inherit }

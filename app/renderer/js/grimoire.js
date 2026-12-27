@@ -67,7 +67,7 @@
     const sub = $('#rpgSub'), rail = menu && sub && !sub.hidden;
     document.body.classList.toggle('gm-rail', !!rail);
     const nav = $('#rpgNav'); if (nav) document.documentElement.style.setProperty('--gm-top', Math.round(nav.getBoundingClientRect().bottom) + 'px');
-    const b = $('#gmMenuBtn'); if (b) { b.classList.toggle('on', menu); b.querySelector('span:not(.gm-burger)').textContent = menu ? 'Close' : 'Menu'; }
+    const b = $('#gmMenuBtn'); if (b) { b.title = menu ? 'Return to the field (Esc)' : 'Open the menu (Esc)'; b.classList.toggle('on', menu); b.querySelector('span:not(.gm-burger)').textContent = menu ? 'Field' : 'Menu'; }
     if (menu && N().route() !== 'glance') lastMenu = N().route();
     campButton();
   }
@@ -124,16 +124,8 @@
     return '<div class="gm-page">' + crest + '<div class="gm-cols">' + marksCard + glance + '</div>' + branches + '</div>';
   };
 
-  /* ---------- Chronicle: the index ---------- */
-  UI.views.chronicle = (ch) => {
-    const notes = (ch.notes || []).length;
-    const comps = ch.d35 && ch.d35.companions ? ch.d35.companions.length : 0;
-    const linked = !!window.Foundry?.connected;
-    return '<div class="gm-page"><header class="gm-head"><span class="gm-kicker">Journal</span><h1>Your story and the world’s rules</h1></header><div class="gm-grid">' +
-      card('Your story', go('notes', 'Notes', notes ? notes + ' note' + (notes === 1 ? '' : 's') : 'Notes, objectives and reminders', 'scroll-unfurled') + (ch.d35 ? go('sheet:companions', 'Companions', comps ? comps + ' with you' : 'Animal companions, familiars, mounts', 'paw') : '') + (linked ? go('party', 'Party', 'Your table, from Foundry', 'three-friends') : '')) +
-      card('The world', '<button type="button" class="gm-branch" data-gm-codex="monsters">' + icon('dragon-head') + '<span><b>Bestiary</b><small>Every SRD monster, ready to look up</small></span><span class="gm-arrow" aria-hidden="true">›</span></button>' + go('srd', 'Compendium', 'Spells, feats, items, classes and rules', 'spell-book') + go('library', 'Homebrew', 'Make or import your own rules', 'quill-ink')) +
-      '</div></div>';
-  };
+  // Keep old saved tabs working without a second journal landing page.
+  UI.views.chronicle = (...args) => UI.views.notes(...args);
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-gm-codex]'); if (!b) return; N()?.go('srd'); window.SRDCompendium?.open(b.dataset.gmCodex); });
 
   /* ---------- Campfire ---------- */

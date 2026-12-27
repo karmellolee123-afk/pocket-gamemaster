@@ -25,37 +25,23 @@
       key = null;
       return;
     }
-    const groups = RPGNav.visible();
-    const next = style + groups.map((g) => g.id).join();
+    // Keep section navigation in the launcher and link directly to tools on the field.
+    const available = new Set(RPGNav.visible().flatMap(g => RPGNav.links(g).map(([route]) => route)));
+    const shortcuts = [
+      ['sheet:skills', 'Skills', 'juggler'],
+      ['sheet:spells', 'Spells', 'spell-book'],
+      ['body:bag', 'Inventory', 'swap-bag'],
+      ['quests', 'Quests', 'scroll-unfurled'],
+      ['srd', 'Rules', 'quill-ink'],
+      ['dm:encounter', 'Encounters', 'dragon-head'],
+    ].filter(([route]) => available.has(route));
+    const next = style + shortcuts.map(([route]) => route).join();
     if (key === next) return;
     key = next;
-    const heading = { riot: 'Jump in!', clover: 'My pocket', vault: 'Terminal', codex: 'Index', orbit: 'Systems' }[
-      style
-    ];
-    nav.innerHTML =
-      '<strong>' +
-      heading +
-      '</strong>' +
-      groups
-        .map(
-          (g, i) =>
-            '<button type="button" data-rpg-group="' +
-            UI.esc(g.id) +
-            '" title="' +
-            UI.esc(g.name) +
-            '">' +
-            '<small>' +
-            String(i + 1).padStart(2, '0') +
-            '</small>' +
-            UI.icon(g.icon) +
-            '<span>' +
-            UI.esc(g.name) +
-            '</span></button>',
-        )
-        .join('') +
-      '<button type="button" data-interface-picker title="Change style">' +
-      UI.icon('palette') +
-      '<span>Style</span></button>';
+    nav.innerHTML = '<strong>Quick access</strong>' + shortcuts.map(([route, label, icon]) =>
+      '<button type="button" data-rpg-route="' + route + '" title="' + label + '" aria-label="' + label + '">' +
+      UI.icon(icon) + '<span>' + label + '</span></button>'
+    ).join('');
   }
   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['class', 'data-mode'] });
   new MutationObserver(sync).observe(document.getElementById('rpgNav'), { childList: true });
@@ -132,6 +118,7 @@
   panel.id = 'layout-menu';
   panel.setAttribute('aria-label', 'Main menu');
   root.append(panel);
+  const lastSection = new WeakMap();
   function menu() {
     const style = document.body.dataset.interface;
     if (!App.ch || !layouts.some((s) => s.id === style) || !panel.showModal) return false;
@@ -158,7 +145,7 @@
       arms: worn.slice(0, 3).join(' · '),
       path: App.ch.d35?.classes?.map((c) => c.name + ' ' + c.level).join(' / '),
       settings: heading,
-      chronicle: App.ch.sessionBook?.entries?.length ? App.ch.sessionBook.entries.length + ' session entries' : '',
+      chronicle: (App.ch.notes?.length || 0) + ' character notes',
     };
     const art = groups
       .map(
@@ -198,11 +185,15 @@
         .join('') +
       '</div><aside>' +
       art +
-      '</aside><footer><button data-return>Resume</button>' +
+      '</aside><footer><button data-return>Back to field</button>' +
       (style === 'clover' ? '' : '<button data-book>Session</button>') +
-      '<button data-look>Style</button></footer></section>';
+      '<button data-look>Layout</button></footer></section>';
     panel.showModal();
-    panel.querySelector('[data-destination=arms]')?.focus({ preventScroll: true });
+    const previous = lastSection.get(App.ch);
+    const buttons = [...panel.querySelectorAll('[data-destination]')];
+    const start = buttons.find(b => b.dataset.destination === previous) ||
+      buttons.find(b => b.dataset.destination === 'arms') || buttons[0];
+    start?.focus({ preventScroll: true });
     return true;
   }
   function preview(e) {
@@ -221,6 +212,7 @@
     if (!button && e.target !== panel) return;
     panel.close();
     if (!button) return;
+    if (button.dataset.destination && App.ch) lastSection.set(App.ch, button.dataset.destination);
     const group = RPGNav.visible().find((g) => g.id === button.dataset.destination);
     if (button.dataset.destination === 'camp') RPGNav.go('adventure');
     else if (button.dataset.destination === 'book') window.SessionBook.open();

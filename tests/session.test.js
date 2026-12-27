@@ -216,10 +216,11 @@ test('interface switcher preserves overrides, follows visible routes and restore
       assert.ok(!menu.open);
     } else assert.equal(w.InterfaceLayouts.menu(), false);
     assert.equal(w.App.ch.theme.accent, '#116688');
-    assert.deepEqual(
-      [...d.querySelectorAll('#interface-routes [data-rpg-group]')].map((b) => b.dataset.rpgGroup),
-      id === 'gilded' ? [] : Array.from(w.RPGNav.visible(), (g) => g.id),
-    );
+    const routes = [...d.querySelectorAll('#interface-routes [data-rpg-route]')].map(b => b.dataset.rpgRoute);
+    assert.deepEqual(routes, id === 'gilded' ? [] : ['sheet:skills', 'sheet:spells', 'body:bag', 'quests', 'srd']);
+    if (id !== 'gilded') for (const group of w.RPGNav.visible()) {
+      assert.equal(menu.querySelectorAll('[data-destination=' + group.id + ']').length, 1);
+    }
   }
   d.querySelector('.session-launch').click();
   assert.ok(d.querySelector('#session').open);

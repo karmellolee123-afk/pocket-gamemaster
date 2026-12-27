@@ -211,6 +211,6 @@
   UI.afterBoard = (t) => { if (after) after(t); try { chip(); } catch (e) { /* top bar not ready */ } };
 
   /* ---------- Journal menu entries ---------- */
-  const addLinks = () => { const N = window.RPGNav; if (!N || !N.nav) return setTimeout(addLinks, 50); const g = N.nav.find((x) => x.id === 'chronicle'); if (g && !g.links.some((l) => l[0] === 'quests')) g.links.splice(2, 0, ['quests', 'Quests'], ['people', 'People & places']); };
+  const addLinks = () => { const N = window.RPGNav; if (!N || !N.nav) return setTimeout(addLinks, 50); const g = N.nav.find((x) => x.id === 'chronicle'); if (g && !g.links.some((l) => l[0] === 'quests')) g.links.splice(1, 0, ['quests', 'Quests'], ['people', 'People & places']); };
   addLinks();
 })();
