@@ -284,10 +284,10 @@
   // Feats & features and the Ability editor are one tab with two views
   const featsSwitch = (t) => {
     if (!A.ch || !A.ch.d35) return;
-    const feats = t === 'sheet' && UI.state.s35 === 'feats', all = t === 'abilities'; if (!feats && !all) return;
+    const feats = false, all = t === 'abilities'; if (!all) return; /* the new Feats & abilities page has its own List/Cards switch */
     const board = document.getElementById('board'); if (!board || board.querySelector('.qol-view')) return;
     const v = document.createElement('div'); v.className = 'qol-view set-seg'; v.setAttribute('role', 'tablist');
-    v.innerHTML = '<button type="button" role="tab" aria-selected="' + feats + '" class="' + (feats ? 'on' : '') + '" data-rpg-route="sheet:feats">By source</button><button type="button" role="tab" aria-selected="' + all + '" class="' + (all ? 'on' : '') + '" data-rpg-route="abilities">All abilities &amp; conditions</button>';
+    v.innerHTML = '<button type="button" role="tab" aria-selected="' + feats + '" class="' + (feats ? 'on' : '') + '" data-rpg-route="sheet:feats">List</button><button type="button" role="tab" aria-selected="' + all + '" class="' + (all ? 'on' : '') + '" data-rpg-route="abilities">Cards (with conditions)</button>';
     const tb = board.querySelector('.qol-tools'); if (tb) { v.classList.add('in-tools'); tb.querySelector('.qol-find').after(v); } else board.prepend(v);
   };
   UI.afterBoard = (t) => { if (prevAfter) prevAfter(t); try { oneToolbar(); density(); if (t !== 'settings') tools(); featsSwitch(t); clamp(); } catch (e) { console.warn('page tools', e); } };

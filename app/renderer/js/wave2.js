@@ -40,7 +40,7 @@
     const best = (ch.stats || []).filter((s) => ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(s.id) && st[s.id]).sort((a, b) => st[b.id].value - st[a.id].value)[0];
     if (best) bits.push(['Strongest ability', best.name + ' ' + st[best.id].value]);
     const cls = (d.classes || []).filter((c) => c.name).map((c) => c.name + ' ' + c.level); if (cls.length) bits.push(['Classes', cls.join(' / ') + (d.flags && d.flags.gestalt ? ' (gestalt)' : '')]);
-    const starred = (ch.features || []).filter((f) => f.notable).map((f) => f.name);
+    const starred = (ch.features || []).filter((f) => f.notable || f.pin).map((f) => f.name);
     const signature = (ch.features || []).filter((f) => !f.notable && f.kind !== 'condition' && !/^sys_/.test(f.id) && (f.uses || f.mode === 'toggle') && f.origin && f.origin.cls).slice(0, 4).map((f) => f.name);
     const auto = d.auto || {}, def = [];
     for (const x of (d.dr || []).concat(auto.dr || [])) def.push('DR ' + x.amt + '/' + (x.by || '—'));
@@ -53,7 +53,7 @@
     if (def.length) bits.push(['Hard to hurt', def.slice(0, 5).join(', ')]);
     if (topSkills.length) bits.push(['Best skills', topSkills.join(', ')]);
     if (!bits.length) return '';
-    return '<section class="s35-card notable35"><h3>What makes ' + esc(ch.name || 'this hero') + ' special</h3><dl>' + bits.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl><p class="hint">Star any ability (☆ on its card) to list it here.</p></section>';
+    return '<section class="s35-card notable35"><h3>What makes ' + esc(ch.name || 'this hero') + ' special</h3><dl>' + bits.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl><p class="hint">Star (☆) any ability on the Abilities page to list it here.</p></section>';
   };
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-ux-star]'); if (!b) return;
@@ -176,7 +176,7 @@
     const old = UI.render; UI.render = function () { const r = old.apply(this, arguments); try { addButtons(); decorateSettings(); if (W.selecting) bulkBar(); W.placeNotable(); } catch (err) { /* never break a render */ } return r; }; UI.render.__w2 = true;
   };
   W.placeNotable = () => {
-    const A = App(); if (!A.ch || !A.ch.d35 || !window.RPGNav || window.RPGNav.route() !== 'sheet:feats') return;
+    const A = App(); if (!A.ch || !A.ch.d35 || !window.RPGNav || window.RPGNav.route() !== 'sheet:story') return;
     const board = document.getElementById('board'); if (!board || board.querySelector('.notable35')) return;
     const html = W.notable(A.ch); if (!html) return;
     const host = board.querySelector('.s35-grid') || board.querySelector('.s35-body') || board;

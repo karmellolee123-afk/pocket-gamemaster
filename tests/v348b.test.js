@@ -23,11 +23,11 @@ test('inspiration chip says Inspiration', async () => {
 
 test('notable features box lists starred abilities', async () => {
   const f = A.ch.features.find((x) => x.kind !== 'condition' && !/^sys_/.test(x.id)) || A.ch.features[0];
-  A.edit(() => { f.notable = true; });
+  A.edit(() => { f.pin = true; });
   const html = app.w.Wave2.notable(A.ch); assert.match(html, /What makes/); assert.match(html, new RegExp(f.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-  app.w.RPGNav.go('sheet:feats'); await wait(80);
-  assert.ok(app.w.document.querySelector('.notable35'), 'on the Feats page');
-  A.edit(() => { f.notable = false; });
+  app.w.RPGNav.go('sheet:story'); await wait(80);
+  assert.ok(app.w.document.querySelector('.notable35'), 'on the Background page');
+  A.edit(() => { f.pin = false; });
 });
 
 test('settings search finds settings across categories', () => {

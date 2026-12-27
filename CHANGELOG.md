@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.3.49
+
+The Abilities tab and the quick bar, rebuilt after a review with ChatGPT and Gemini. No Link module update needed.
+
+**Abilities tab: one page instead of two views**
+- One list grouped by where things come from (or by action type), with search and filters: **All · Ready now · Use · Toggles · Passives · ★ Starred**, plus an action-type picker. Search finds effects too ("reflex", "swift", "initiative").
+- **Each row says what it does for you, in numbers, and whether it's really counting**, straight from the rules: "+4 initiative · Counting", "+2 saves vs. enchantment · Only sometimes", "+1 dodge AC (against the opponent you pick)". Feats no longer show their prerequisites where the effect should be.
+- **Uses** show as pips (up to 5) or a number. **Use / Turn on / Turn off** and the amount box sit on the row. One star; Edit, hotbar, house-rule off and Delete live in **⋯** (class and race features can't be deleted by accident).
+- **Click a row** for the details panel: full text (filled in from the rulebook when the sheet had none), where it came from and at what level, Ex/Su/Sp, each bonus with its own status, prerequisites ✓/✗, and **what it leads to** (Dodge → Mobility → Spring Attack, with what you still need).
+- **Feat slots** counted properly ("7 of 7 chosen", free class feats like a monk's Improved Unarmed Strike aren't counted as picks). An unspent feat gets a **Pick** button.
+- Each class shows **what you get next level** ("Next at Monk 9: Improved evasion").
+- **Needs attention** appears only when something's wrong: a feat to pick, a choice to make, something not counting, a build issue.
+- Gear effects and consumables are separate groups; tactics are folded; conditions stay on their own page. The old card page is still there as **Cards**.
+- "What makes you special" moved to Character → Background.
+
+**Quick bar**
+- **Every slot shows its name**, so two swords aren't a guess. Right-click a slot → **Rename on the bar** for a short name.
+- **Why you can't use something shows on the slot**: a red cost you can't pay, 0 uses left.
+- **Empty slots fade out** until you hover the bar. One page? The page arrows hide.
+- **Resource bars carry their full names** ("Fighting Spirit", "Resolve Points").
+- **Hover an ability** to light up the resource and action it spends. **Hover an action** (Standard, Swift…) to highlight what you can do with it.
+- Actions are **labelled pills**; attacks of opportunity are one **AoO 1/1** counter (click to record one); the unlimited Free action is gone.
+- **Dice** behind one button. **End fight, Time, Campfire** behind ⋯ next to the main button.
+- **AC, Touch, Flat-footed and saves** next to your portrait; race and class moved into the portrait's tooltip.
+- **☰ All actions**: everything you can do, grouped by action type, with search; use it or put it on the bar in one click.
+- Fits 1280-wide windows without cutting off slots.
+
 ## 0.3.48
 
 Waves 2 and 3 of the feature list, a tidier home screen, and fight-night tools. **Update the Pocket Gamemaster Link module in Foundry to 1.8.15** (Foundry → Add-on Modules → Check for Updates) for flanking, map pings, party skills and selling.
