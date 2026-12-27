@@ -910,7 +910,7 @@
       esc(A.ch.name) +
       ' · ' +
       esc(F.connected ? 'Foundry linked' : 'Offline') +
-      '</small><h2 id="sessionTitle">' + (page === 'Shop' ? esc(SessionTable.shopLabel()) : 'Journal') + '</h2></div>' +
+      '</small><h2 id="sessionTitle">' + (page === 'Shop' ? (F.status.isGM?'Manage shops':esc(SessionTable.shopLabel())) : 'Journal') + '</h2></div>' +
       btn('close', 'Close ×') +
       '</header>' +
       '<nav aria-label="Journal tools">' +

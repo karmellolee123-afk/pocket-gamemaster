@@ -73,6 +73,11 @@ function itemVariants(items) {
 }
 S.list = (name) => {
   const a=store()[name] || [];
+  if(name==='goods' && a.length && !normalized.has(a)){
+    const lock=a.find(i=>i.id==='lock'&&i.referenceOnly);
+    if(lock) lock.text=a.filter(i=>i.name.startsWith('Lock, ')).map(i=>i.name+' — '+i.cost).join('; ');
+    normalized.add(a);
+  }
   if(name==='magicItems' && a.length && !normalized.has(a)){itemVariants(a);normalized.add(a);}
   if(name==='rules' && !normalized.has(a)){const ids=new Set(a.map(e=>e.id)),seen=new Set();for(const e of a){if(seen.has(e.id)){e.sourceId=e.id;let i=2;while(ids.has(e.sourceId+'--'+i))i++;e.id=e.sourceId+'--'+i;ids.add(e.id);}seen.add(e.id);}normalized.add(a);}
   return a;

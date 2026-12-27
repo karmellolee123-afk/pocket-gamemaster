@@ -5,6 +5,37 @@ const fs = require('node:fs'),
   path = require('node:path');
 const { loadApp } = require('./harness');
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+test('item catalogs have unique IDs, numeric bonuses and consistent variant and spell costs', () => {
+  const catalogs = {};
+  for (const type of ['weapons','armor','goods','magicItems','spellItems','specialMagic']) {
+    const source = fs.readFileSync(path.join(__dirname,'../app/renderer/data/srd',type+'.js'),'utf8');
+    const rows = catalogs[type] = JSON.parse(source.slice(source.indexOf(']=')+2).replace(/;\s*$/,''));
+    const ids = new Set();
+    for (const item of rows) {
+      assert.ok(item.name?.trim() && item.id && !ids.has(item.id), type+' '+item.name);
+      ids.add(item.id);
+      assert.doesNotMatch(item.name, /\+\s*[IVX]+\b/);
+      assert.doesNotMatch([item.cost,item.price,item.text,item.desc].join(' '), /\b(undefined|NaN|null)\b/);
+      assert.ok(item.referenceOnly || item.text || item.desc || item.price || item.cost || item.dmgM || item.bonus, item.name);
+    }
+  }
+  const magic = new Map(catalogs.magicItems.map(i=>[i.id,i]));
+  for (const v of magic.values()) {
+    if (!v.variantOf) continue;
+    const base = magic.get(v.variantOf);
+    assert.ok(base, v.name);
+    if (/^\+\d+$/.test(v.variant)) {
+      assert.ok(v.name.includes(v.variant),v.name);
+      assert.ok(base.price.replace(/(\d) \(/g,'$1 gp (').includes(v.price+' ('+v.variant+')'),v.name);
+    }
+  }
+  for (const v of catalogs.spellItems) {
+    if (v.spellLevel==null) continue;
+    assert.ok(v.name.includes(v.spell) && v.text.includes('caster level '+v.cl),v.name);
+    const expected = Math.max(0.5,v.spellLevel)*v.cl*({scroll:25,wand:750,potion:50}[v.kind]);
+    assert.equal(Number(v.price.replace(/,/g,'').split(' ')[0]),expected,v.name);
+  }
+});
 test('daily versions rotate and rescue a damaged primary and backup', (t) => {
   const store = require('../app/main/store');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pocket-history-'));
@@ -59,6 +90,9 @@ test('session workspace, AI boundaries, party votes and durable receipts', async
   assert.equal(a.RPGNav.route(),'sheet:overview');
   assert.equal(d.querySelector('[data-rpg-route="sheet:table"]'),null);
   assert.equal(a.Items35.numeric('Sword +IV'),'Sword +4');
+  await a.SRD.load('magicItems');
+  assert.equal(a.SRD.get('magicItems','variant-ring-of-protection-3').price,'18,000 gp');
+  assert.match(a.SRD.get('magicItems','variant-bracers-of-armor-2').text,/^\+2 armor bonus/);
   assert.equal(a.Items35.numeric('Bag of Holding Type II'),'Bag of Holding Type II');
   a.RPGNav.go('chronicle');
   assert.equal(a.RPGNav.route(), 'notes');
@@ -185,6 +219,15 @@ test('session workspace, AI boundaries, party votes and durable receipts', async
   await act(dm,'merchant','',{merchant:'Nara',coin:'any'});
   await act(dm,'ware','',{seller:'Nara',item:'Opal +II',cost:'0.25',qty:'3',dc:'5',secret:'Frost rune',rarity:'Rare'});
   assert.equal(shops.shopLabel(),'Nara’s Shop');
+  dm.RPGNav.go('dm:shops');
+  assert.ok(dm.document.querySelector('[data-session-open="Shop"]'));
+  dm.SessionBook.open('Shop');
+  assert.ok(dm.document.querySelector('#merchant'));
+  dm.document.querySelector('#session').close();
+  a.SessionBook.open('Shop');
+  assert.match(d.querySelector('#session').textContent,/Opal \+2/);
+  assert.doesNotMatch(d.querySelector('#session').textContent,/Frost rune/);
+  d.querySelector('#session').close();
   assert.equal(ledger.wares[0].name,'Opal +2');
   assert.ok(!JSON.stringify(ledger).includes('Frost rune'));
   assert.equal(ledger.wares[0].dc,undefined);
@@ -221,6 +264,16 @@ test('session workspace, AI boundaries, party votes and durable receipts', async
   await dm.SessionTable.request(work);
   await dm.SessionTable.request(work);
   assert.equal(ledger.jobs[0].done,1);
+  await act(dm,'merchant','',{merchant:'Nara',coin:'cp'});
+  assert.equal(shops.quote({gp:20},25,'cp'),null);
+  let warning='';
+  await shops.action('purchase',id,{val:()=> '1',draw:()=>{},warn:m=>{warning=m;}});
+  assert.match(warning,/Copper only/);
+  assert.equal(coins(),950);
+  await act(dm,'toggle-shop','Nara');
+  assert.equal(shops.shopLabel(),'No shops available');
+  await act(dm,'toggle-shop','Nara');
+  assert.equal(shops.shopLabel(),'Nara’s Shop');
   const bag={id:'testbag',name:'Pouch',container:{cap:3}};
   const items=A.ch.d35.gear.items;
   items.push(bag,{id:'testa',name:'A',weight:2},{id:'testb',name:'B',weight:2});

@@ -183,8 +183,8 @@
   };
   T.shopView = ({btn,line,card,field,esc,dm})=>{
     const button=(k,label,id='')=>btn('party-'+k,label,id);
+    if(host() && !dm())return card('Shops','Enable Game Master mode to manage stock.');
     if(!F.connected)return card('No shops available','Link Foundry and visit a merchant on the map.');
-    if(host()&&!dm())return card('Shops','Enable Game Master mode to manage stock.');
     const t=current();
     if (!host() && A.ch.partyPending?.char===A.ch.id)
       return card('Waiting for the DM',esc(A.ch.partyPending.name||'Transfer')+' '+button('retry','Check receipt'));
@@ -692,6 +692,7 @@
         shop.open=!shop.open;
       }
       if (k === 'stock' || k==='ware') {
+        if (k==='ware' && !/^\d*(?:\.\d{1,2})?$/.test(val('cost')))return warn('Use up to two decimal places in gp.');
         const name = Items35.numeric(val('item')).slice(0, 80),
           price = Math.round(+val('cost') * Number(val('rate') || 100)),
           qty = +val('qty');
