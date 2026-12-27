@@ -467,11 +467,18 @@ E.evalIn = (V, src, extra) => V.ctx.layers.cur.ev(src, extra);
 
 E.usesMax = (V, f) => (f.uses && !E.blank(f.uses.max) ? Math.max(0, Math.floor(E.evalIn(V, f.uses.max, { n: num(f.n) }))) : null);
 E.usesLeft = (V, f) => { const m = E.usesMax(V, f); if (m === null) return null; return f.usesLeft == null ? m : Math.min(m, num(f.usesLeft)); };
-E.durRounds = (V, f) => {
+E.durDice = (txt) => {
+  const m = /^\s*(\d*)d(\d+)\s*(?:([+-])\s*(\d+))?\s*$/i.exec(String(txt || '')); if (!m) return null;
+  const n = Math.max(1, parseInt(m[1] || '1', 10)), sd = parseInt(m[2], 10), fl = m[4] ? parseInt(m[4], 10) * (m[3] === '-' ? -1 : 1) : 0;
+  return { n, sd, fl, avg: Math.floor(n * (sd + 1) / 2) + fl, roll: () => { let t = fl; for (let i = 0; i < n; i++) t += 1 + Math.floor(Math.random() * sd); return Math.max(1, t); } };
+};
+E.durRounds = (V, f, roll) => {
   const u = (f.dur && f.dur.u) || 'rounds';
   if (u === 'encounter') return 'enc';
   if (u === 'perm' || E.blank(f.dur && f.dur.v)) return null;
-  const v = Math.max(0, E.evalIn(V, f.dur.v, { n: num(f.n) }));
+  // a rolled duration ("1d4+1"): rolled when the ability starts; anywhere else it shows the average
+  const dd = E.durDice(f.dur.v);
+  const v = dd ? (roll ? dd.roll() : dd.avg) : Math.max(0, E.evalIn(V, f.dur.v, { n: num(f.n) }));
   const mult = { rounds: 1, minutes: 10, hours: 600, days: 14400 }[u] || 1;
   return Math.max(1, Math.round(v * mult));
 };
@@ -696,8 +703,9 @@ E.activate = (ch, fid, events, opts = {}) => {
   if (f.mode === 'toggle') {
     f.on = true; f.startedAt = Date.now(); f.startRound = ch.combat.round;
     V = E.compute(ch);
-    const d = E.durRounds(V, f);
+    const d = E.durRounds(V, f, true);
     f.left = d === 'enc' ? 'enc' : d;
+    if (typeof d === 'number' && f.dur && E.durDice(f.dur.v)) events.push({ type: 'toast', text: f.name + ': ' + d + ' rounds', sub: 'Rolled ' + f.dur.v + ' for how long it lasts.', kind: 'gold', icon: f.icon });
   }
   for (const eid of f.ends || []) { const g = feat(ch, eid); if (g && g.on) E.deactivate(ch, g.id, events, 'ended by ' + f.name); }
   spawn(ch, V, f, events);

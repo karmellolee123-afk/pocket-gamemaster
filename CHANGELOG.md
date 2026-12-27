@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.53
+
+Coins without the maths. No Link module update needed.
+- **The DM can give any coin**: Hand out rewards has PP, GP, SP and CP boxes instead of just Gold.
+- **＋ and − by each coin in your Bag**: click ＋ by GP, type 200, and it's added to what you have.
+- **Type +200 or −50 in a coin box** to add or spend instead of replacing the number.
+- **＋ Add coins** takes a mix at once ("2 pp 50 gp 5 sp"; start with a minus to spend).
+- **Spending more of one coin than you have breaks a bigger coin and gives change** (5 gp with only 2 gp breaks a platinum). If you can't afford it, nothing changes. Every add or spend can be undone and goes in the log.
+- **Rolled durations**: an ability can last "1d4+1 rounds"; it's rolled each time it starts and tells you the result.
+
 ## 0.3.52
 
 Fixes.

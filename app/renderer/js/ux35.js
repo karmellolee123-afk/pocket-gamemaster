@@ -137,10 +137,79 @@
 
   /* ---------- coins ---------- */
   const COINS = ['pp', 'gp', 'sp', 'cp'];
-  U.coinButtons = () => '<button type="button" class="mini-btn" data-coins="give" title="Give coins to a friend or another of your characters">Give coins</button><button type="button" class="mini-btn" data-coins="split" title="Split coins evenly with the party">Split with party</button>';
+  U.coinButtons = () => '<button type="button" class="mini-btn" data-coins-add title="Add a mix of coins at once, like 2 pp 50 gp">＋ Add coins</button><button type="button" class="mini-btn" data-coins="give" title="Give coins to a friend or another of your characters">Give coins</button><button type="button" class="mini-btn" data-coins="split" title="Split coins evenly with the party">Split with party</button>';
   const parseCoins = (txt) => { const out = {}; const re = /(\d+)\s*(pp|gp|sp|cp)/gi; let m; while ((m = re.exec(String(txt || '')))) out[m[2].toLowerCase()] = (out[m[2].toLowerCase()] || 0) + Number(m[1]); return out; };
   const enough = (have, want) => COINS.every((c) => num(have[c]) >= num(want[c]));
   const fmt = (c) => COINS.filter((k) => num(c[k])).map((k) => num(c[k]) + ' ' + k).join(', ') || 'nothing';
+
+  /* adding and spending coins: no maths in your head. Spending more of one coin than you have breaks bigger
+     coins (or uses smaller ones) and gives change; it never goes below zero. */
+  const VAL = { pp: 1000, gp: 100, sp: 10, cp: 1 };
+  U.purseCp = (c) => COINS.reduce((t, k) => t + num(c[k]) * VAL[k], 0);
+  // change for `cp` copper, biggest coins first, starting at denomination index `from`
+  const giveChange = (c, cp, from) => { for (let i = from; i < COINS.length && cp > 0; i++) { const k = COINS[i], n = Math.floor(cp / VAL[k]); if (n) { c[k] = num(c[k]) + n; cp -= n * VAL[k]; } } };
+  U.spendCoins = (c, want) => {
+    let need = COINS.reduce((t, k) => t + Math.max(0, Math.floor(num(want[k]))) * VAL[k], 0);
+    if (need > U.purseCp(c)) return false;
+    // the same coins first, biggest first
+    for (const k of COINS) { const n = Math.min(num(c[k]), Math.max(0, Math.floor(num(want[k])))); c[k] = num(c[k]) - n; need -= n * VAL[k]; }
+    if (need <= 0) return true;
+    // then break the smallest coin that covers the rest (a platinum for 5 gp) and get change;
+    // if no single coin covers it, use the biggest coins you have one at a time
+    while (need > 0) {
+      const big = [...COINS].reverse().find((x) => num(c[x]) > 0 && VAL[x] >= need);
+      if (big) { c[big] = num(c[big]) - 1; giveChange(c, VAL[big] - need, COINS.indexOf(big) + 1); need = 0; break; }
+      const k = COINS.find((x) => num(c[x]) > 0); if (!k) return false;
+      c[k] = num(c[k]) - 1; need -= VAL[k];
+    }
+    return true;
+  };
+  U.addCoins = (c, add) => { for (const k of COINS) c[k] = num(c[k]) + Math.max(0, Math.floor(num(add[k]))); };
+  U.changeCoins = (mode, coins) => {
+    const a = App(), ch = a.ch; if (!ch || !ch.d35) return false;
+    const txt = fmt(coins); if (txt === 'nothing') return false;
+    if (mode === 'spend' && U.purseCp(ch.d35.gear.coins) < U.purseCp(coins)) { UI.toast({ text: 'Not enough coins', sub: 'You have ' + fmt(ch.d35.gear.coins) + '.', kind: 'warn' }); return false; }
+    a.act((mode === 'add' ? 'Add ' : 'Spend ') + txt, (ev, c) => {
+      const purse = (c.d35.gear.coins = c.d35.gear.coins || {});
+      if (mode === 'add') U.addCoins(purse, coins); else U.spendCoins(purse, coins);
+      E.log(c, (mode === 'add' ? '💰 +' : '💸 −') + txt + ' → ' + fmt(purse), 'info');
+    });
+    return true;
+  };
+  // the + / − buttons by each coin, and "Add coins" for a mix
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest && e.target.closest('[data-coin-add],[data-coin-spend],[data-coins-add]'); if (!b) return;
+    e.preventDefault();
+    const ch = App().ch; if (!ch || !ch.d35) return;
+    if (b.hasAttribute('data-coins-add')) {
+      const v = await UI.prompt('Add coins', 'Like “200 gp” or “2 pp 50 gp 5 sp”. Put a minus in front to spend instead: “-30 gp”.', '');
+      if (v == null || !String(v).trim()) return;
+      const coins = parseCoins(v); if (!COINS.some((k) => coins[k])) return UI.toast({ text: 'Couldn’t read that', sub: 'Write amounts with pp, gp, sp or cp, like 200 gp.', kind: 'warn' });
+      U.changeCoins(/^\s*-/.test(v) ? 'spend' : 'add', coins); return;
+    }
+    const k = b.dataset.coinAdd || b.dataset.coinSpend, add = !!b.dataset.coinAdd;
+    const v = await UI.prompt((add ? 'Add ' : 'Spend ') + k, add ? 'How many ' + k + ' to add? You have ' + num(ch.d35.gear.coins[k]) + '.' : 'How many ' + k + ' to spend? If you don’t have enough ' + k + ', bigger coins are broken for change.', '');
+    const n = Math.floor(Math.abs(num(String(v || '').replace(/[^\d.]/g, ''))));
+    if (!n) return;
+    U.changeCoins(add ? 'add' : 'spend', { [k]: n });
+  });
+  // typing +200 or -50 into a coin box adds or spends instead of replacing the number
+  document.addEventListener('change', (e) => {
+    const el = e.target; if (!el || !el.dataset || !el.dataset.coin) return;
+    const raw = String(el.value || '').trim().replace(/−/g, '-');
+    const m = /^([+-])\s*(\d+)$/.exec(raw);
+    const ch = App().ch; if (!ch || !ch.d35) return;
+    if (m) {
+      e.stopImmediatePropagation(); e.preventDefault();
+      const k = el.dataset.coin, n = Number(m[2]);
+      el.value = num(ch.d35.gear.coins[k]);
+      if (n) U.changeCoins(m[1] === '+' ? 'add' : 'spend', { [k]: n });
+      return;
+    }
+    // a plain number: keep it whole and not negative
+    const n = Math.max(0, Math.floor(num(raw.replace(/[^\d]/g, ''))));
+    if (String(n) !== raw) el.value = n;
+  }, true);
   U.sendCoins = async (target, coins) => {
     const a = App(), ch = a.ch, have = ch.d35.gear.coins;
     if (!enough(have, coins)) return UI.toast({ text: 'Not enough coins', kind: 'warn' });

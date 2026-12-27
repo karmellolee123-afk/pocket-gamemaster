@@ -815,3 +815,11 @@ body.cb-safe #app .dock.dk2 .hotbar .slot.cant-pay .cost.short { background: #b8
 .pv-t .pv-b{font-weight:600}
 .pv-t .pv-b.up{color:#8fd18f}.pv-t .pv-b.down{color:#f08a7a}
 .pv-in{margin-top:.5em;padding-top:.45em;border-top:1px solid rgba(255,255,255,.1)}
+
+/* coins: + / − by each coin */
+.coins35 .coin-box{display:inline-flex;align-items:center;gap:2px}
+.coins35 .coin-pm{width:1.55em;height:1.55em;padding:0;border-radius:50%;border:1px solid rgba(212,170,80,.35);background:rgba(212,170,80,.08);color:#e9d7ad;font:inherit;font-size:.8em;line-height:1;cursor:pointer;display:grid;place-items:center}
+.coins35 .coin-pm:hover{background:rgba(212,170,80,.25);border-color:#d4aa50;color:#fff}
+.coins35 .coin-pm[data-coin-spend]{border-color:rgba(224,122,74,.35);background:rgba(224,122,74,.07)}
+.coins35 .coin-pm[data-coin-spend]:hover{background:rgba(224,122,74,.25);border-color:#e07a4a}
+.rw-coins{display:flex;flex-wrap:wrap;gap:6px}.rw-coins .coin .in.sm{width:64px}
