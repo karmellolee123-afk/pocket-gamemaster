@@ -17,7 +17,7 @@
   const inMenu = () => { const n = N(); return !!(n && !home); };
   G.open = (r) => { const n = N(); if (!n) return; home = false; n.go(r || lastMenu || 'sheet:overview'); setTimeout(chromeSafe, 0); };
   G.close = () => { const n = N(); home = true; if (n && n.route() !== 'glance') n.go('glance'); else if (window.App) window.App.render(); setTimeout(chromeSafe, 0); };
-  G.toggle = () => (inMenu() ? G.close() : G.open());
+  G.toggle = () => (inMenu() ? G.close() : window.InterfaceLayouts?.menu() || G.open());
   G.isHome = () => home;
   const chromeSafe = () => { try { chrome(); } catch (e) { /* not ready */ } };
   // make sure the Menu button and home mode are there from the very first screen
@@ -38,7 +38,7 @@
     escBusy = !!(document.querySelector('.modal-root.open') || !(document.getElementById('pop') || {}).hidden || document.querySelector('.qol-finder') || document.querySelector('.chibi-menu') || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || ''));
   }, true);
   document.addEventListener('keydown', (e) => {
-    if (!A.ch || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector('dialog[open]') || !A.ch || e.ctrlKey || e.metaKey || e.altKey) return;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable);
     if (e.key === 'Escape') { if (!escBusy && !typing) { e.preventDefault(); G.toggle(); } escBusy = false; return; }
     if (typing || document.querySelector('.modal-root.open') || !inMenu()) return;

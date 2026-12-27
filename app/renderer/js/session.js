@@ -13,8 +13,9 @@
     });
   const dialog = document.createElement('dialog');
   dialog.id = 'session';
+  if (!dialog.close) dialog.close = () => { dialog.open = false; dialog.onclose?.(); };
   dialog.setAttribute('aria-labelledby', 'sessionTitle');
-  document.body.append(dialog);
+  document.getElementById('app').append(dialog);
   const launch = document.createElement('button');
   launch.className = 'session-launch';
   launch.title = 'Session (Ctrl+Shift+K)';

@@ -23,6 +23,7 @@
         open('Folded sections', 'Click a section heading to fold it; it stays folded.', 'unfold', 'Open them all')) +
       card('Interface', open('Interface style', what('iface'), 'iface') + open('Tooltips & pinning', what('tips'), 'tips')) },
     { id: 'look', name: 'Appearance', icon: 'palette', body: () =>
+      card('Interface layouts', row('Whole app style','Changes the dashboard, navigation, controls and windows together.', '<button type="button" class="btn sm" data-interface-picker>Choose layout</button>')) +
       card('Look', row('Zoom', 'Ctrl + and Ctrl −, or Ctrl + mouse wheel. Ctrl 0 resets.', '<button type="button" class="mini-btn" data-seto="zoom-" aria-label="Zoom out">−</button><b id="setZoomVal">' + Math.round((Number(A.settings.zoom) || 1) * 100) + '%</b><button type="button" class="mini-btn" data-seto="zoom+" aria-label="Zoom in">+</button><button type="button" class="mini-btn" data-seto="zoom0">Reset</button>') + open('Skins, colours and fonts', what('look'), 'look') + sw('motion', 'Animations', A.settings.motion !== false, 'Page transitions, dice and effects. Your system’s reduced-motion setting is respected.')) },
     { id: 'sound', name: 'Sound & dice', icon: 'speaker', body: () =>
       card('Sound', sw('sound', 'Sound effects', !!(window.Sfx && window.Sfx.on)) +

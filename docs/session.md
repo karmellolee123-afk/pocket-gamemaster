@@ -36,3 +36,17 @@ The GM's location toggles apply to the new Session shortcuts after sending the l
 ## Verification before distribution
 
 Use two linked players and a GM in a test world. Check votes, private reservations, concurrent claims for the last item, reconnecting during a deposit, switching characters, advancing world time and rejecting a stale purchase. Confirm balances on both sheets and the GM ledger. Run the Windows installer and local AI checks separately from browser and simulated-peer tests.
+
+## Choosing an interface
+
+With a character open, click the palette beside Session or choose **Settings → Appearance → Choose layout**. Selection applies immediately and saves with the character. Gilded Tavern restores the original layout. **All skins & fonts** includes the earlier skins. Existing custom accent and font overrides still apply.
+
+Press **Esc** on the field to open the chosen menu. Use the arrows to highlight a destination and **Enter** to open it. **Esc** or **Resume** returns to the field. Field shortcuts open a destination directly. The Game Master entry follows the same permissions as the regular menu.
+
+- Ink Riot uses an angled command list and a gear illustration. The equipment names under the drawing come from the sheet. The drawing is decorative.
+- Clover Cove uses a pocket phone, a village backdrop and round inventory slots. Use the Session icon to open your notes.
+- Vault Terminal has numbered commands. Press a number with the menu open to choose that row. Inventory grid mode displays a manifest.
+- Arcane Codex places chapters and previews on facing pages. Ribbon shortcuts sit above the sheet.
+- Starwatch puts commands on the right and a radar display on the left.
+
+The layouts use the existing sheet, game rules, item actions and saved hotbar. Turn off motion in settings to disable the menu transitions. Custom panel placement is preserved when switching layouts.

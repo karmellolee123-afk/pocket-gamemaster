@@ -74,6 +74,11 @@ UI._oldLoadMoreIcons = async () => {
 /* ---------- skins ---------- */
 UI.SKINS = [
   { id: 'gilded', name: 'Gilded Tavern', note: 'CRPG gold & leather', fonts: 'Cinzel:wght@500;700&family=Alegreya+Sans:wght@400;500;700', fx: 'dust' },
+  { id:'riot', name:'Ink Riot', note:'Poster panels · left command rail', layout:true, fx:'' },
+  { id:'clover', name:'Clover Cove', note:'Meadow journal · illustrated tabs', layout:true, fx:'' },
+  { id:'vault', name:'Vault Terminal', note:'Phosphor monitor · numbered commands', layout:true, fx:'' },
+  { id:'codex', name:'Arcane Codex', note:'Bound parchment · indexed chapters', layout:true, fx:'' },
+  { id:'orbit', name:'Starwatch', note:'Tactical console · right instrument rail', layout:true, fx:'' },
   { id: 'ashen', name: 'Ash & Ember', note: 'Soulslike stone & embers', fonts: 'Cormorant+Garamond:wght@500;600;700&family=EB+Garamond:wght@400;600', fx: 'embers' },
   { id: 'crystal', name: 'Crystal Menu', note: 'Classic JRPG windows', fonts: 'Nunito:wght@500;700;800', fx: 'stars' },
   { id: 'raid', name: 'Raid Frames', note: 'MMO unit frames & action bars', fonts: 'Marcellus&family=Source+Sans+3:wght@400;600;700', fx: '' },
@@ -95,6 +100,7 @@ UI.applyTheme = (ch) => {
   const app = $('#app'); const th = (ch && ch.theme) || {};
   const skin = UI.SKINS.find((s) => s.id === th.skin) || UI.SKINS[0];
   app.className = 'skin-' + skin.id + (window.App && App.settings && App.settings.motion === false ? ' no-motion' : '');
+  document.body.dataset.interface = skin.layout ? skin.id : 'classic';
   loadFont(skin.fonts);
   const st = app.style;
   const set = (k, v) => (v ? st.setProperty(k, v) : st.removeProperty(k));

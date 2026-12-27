@@ -186,3 +186,43 @@ test('party validator strips private vote state, excessive fields and unsafe tot
   assert.equal(t.balance, 0);
   assert.deepEqual(t.shares, { 'u-alice': 42 });
 });
+test('interface switcher preserves overrides, follows visible routes and restores classic', async (t) => {
+  const app = await loadApp();
+  t.after(() => app.close());
+  const w = app.w,
+    d = w.document;
+  [...d.querySelectorAll('#modalRoot button')].find((b) => /sample/i.test(b.textContent)).click();
+  for (let i = 0; i < 60 && !w.App.ch; i++) await wait(50);
+  const menu = d.querySelector('#layout-menu');
+  menu.showModal = () => {
+    menu.open = true;
+  };
+  menu.close = () => {
+    menu.open = false;
+  };
+  w.App.ch.theme = { accent: '#116688' };
+  for (const id of ['riot', 'clover', 'vault', 'codex', 'orbit', 'gilded']) {
+    w.InterfaceLayouts.picker();
+    d.querySelector('[data-design=' + id + ']').click();
+    await wait(60);
+    assert.equal(w.App.ch.theme.skin, id);
+    if (id !== 'gilded') {
+      assert.equal(w.InterfaceLayouts.menu(), true);
+      assert.ok(menu.open);
+      menu.querySelector('[data-destination=arms]').focus();
+      assert.ok(!menu.querySelector('[data-art=arms]').hidden);
+      assert.equal(menu.querySelectorAll('figure:not([hidden])').length, 1);
+      menu.querySelector('[data-return]').click();
+      assert.ok(!menu.open);
+    } else assert.equal(w.InterfaceLayouts.menu(), false);
+    assert.equal(w.App.ch.theme.accent, '#116688');
+    assert.deepEqual(
+      [...d.querySelectorAll('#interface-routes [data-rpg-group]')].map((b) => b.dataset.rpgGroup),
+      id === 'gilded' ? [] : Array.from(w.RPGNav.visible(), (g) => g.id),
+    );
+  }
+  d.querySelector('.session-launch').click();
+  assert.ok(d.querySelector('#session').open);
+  d.querySelector('#session').close();
+  assert.deepEqual(app.errors, []);
+});
