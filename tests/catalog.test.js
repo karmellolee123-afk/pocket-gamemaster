@@ -80,3 +80,45 @@ test('custom slots survive renaming and return gear to the pack on removal', asy
   assert.equal(B.extraSlots(ch.d35).length,0);
   assert.ok(gear.items.includes(second));
 });
+
+test('customizing a catalog item is reversible until save and templates omit ownership', async t=>{
+  const {w,close}=await loadApp();
+  t.after(close);
+  const doc=w.document;
+  w.CSS ||= {escape:String};
+  doc.querySelector('dialog').showModal=function(){this.open=true;};
+  doc.querySelector('dialog').close=function(){this.open=false;};
+  [...doc.querySelectorAll('#modalRoot button')].find(x=>/sample/i.test(x.textContent))?.click();
+  for(let i=0;i<60&&!w.App.ch;i++)await new Promise(r=>setTimeout(r,50));
+  const B=w.Body35,gear=w.App.ch.d35.gear, count=gear.items.length;
+  await w.SRD.load('weapons');
+  const record=w.SRD.get('weapons','gear-longsword-2');
+  await B.addFromSRD('weapons',record,true);
+  assert.equal(gear.items.length,count);
+  w.UI.closeModal();
+  assert.equal(gear.items.length,count);
+  await B.addFromSRD('weapons',record,true);
+  const input=(id,value)=>{
+    const field=doc.getElementById(id);
+    field.value=value;
+    field.dispatchEvent(new w.Event('input',{bubbles:true}));
+  };
+  input('ieQ','-1');
+  assert.equal(doc.querySelector('#ieGo').disabled,true);
+  input('ieQ','2');
+  input('ieN','Moonblade +II');
+  input('ieTags','Quest, frost, quest');
+  assert.match(doc.querySelector('#ieSummary').textContent,/8 lb/);
+  doc.querySelector('#ieGo').click();
+  assert.equal(gear.items.length,count+1);
+  const item=gear.items.at(-1);
+  assert.equal(item.name,'Moonblade +2');
+  assert.equal(item.weapon.base,'Longsword');
+  assert.equal(item.customTags.join(','),'quest,frost');
+  assert.ok(w.Items35.classify(item).tags.includes('frost'));
+  const copy=B.template({...item,shopTicket:'receipt',equipped:true,in:'bag'});
+  assert.ok(!copy.id && !copy.shopTicket && !copy.equipped && !copy.in);
+  copy.weapon.dmg='1d4';
+  assert.equal(item.weapon.dmg,'1d8');
+  assert.equal(record.name,'Longsword +2');
+});

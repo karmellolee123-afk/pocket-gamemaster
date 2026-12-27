@@ -6,6 +6,14 @@ Open Gear and select Add an item. All shows weapons, armor, ordinary gear and ma
 - **Index only** means a name and reference are available. Consult the reference in All items before entering the price, weight or effects in Edit. Missing weights contribute zero to carried weight until edited.
 - **Make my own** opens the normal item editor. You can still add campaign equipment.
 
+## Make a variant
+
+Select **Customize before adding**, then choose a catalog entry. Alternatively, open an identified item’s menu and choose **Use as template**. The editor starts a new item without copying its shop receipt, equipped state or inventory location. The original stays in place.
+
+Give the new item a name and add comma-separated tags such as `quest, winter`. Search for those tags in your inventory. The preview summarizes the stack weight and basic combat or charge values. Cancel discards the draft. Save adds it to your pack.
+
+In All items, expand More tags and sources and select **Price unlisted** or **Weight unlisted** to find records without standard coin prices or numeric weights.
+
 ## Extra slots
 
 In Gear, find Extra slots below the standard equipment positions. Choose Add slot and name it, for example Tail ring or Left horn. Drag gear onto it, select an empty slot, or use the item's Equip menu. The Worn on list also includes these slots.
