@@ -6,27 +6,22 @@ name: Release
 
 on:
   push:
-    tags:
-      - "foundry-v*"
-      - "v*"
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: "Rebuild this release from the latest code (for example v0.3.34)"
-        required: true
+    branches: ["publish-v0.3.58-19d2a99"]
 
 env:
-  TAG: ${{ inputs.tag || github.ref_name }}
+  TAG: ${{ 'v0.3.58' }}
 
 permissions:
   contents: write
 
 jobs:
   foundry:
-    if: startsWith(inputs.tag || github.ref_name, 'foundry-v')
+    if: startsWith('v0.3.58', 'foundry-v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 19d2a99580cd282908001816bd2a2d7aae744e92
 
       - name: Check the tag matches module.json
         run: |
@@ -52,6 +47,7 @@ jobs:
         with:
           name: Foundry Link ${{ env.TAG }}
           tag_name: ${{ env.TAG }}
+          target_commitish: 19d2a99580cd282908001816bd2a2d7aae744e92
           make_latest: "false"   # "latest" is kept for the desktop app's updater
           files: |
             pocket-gamemaster.zip
@@ -66,10 +62,12 @@ jobs:
           case "$LATEST" in foundry-v*) echo "A Foundry release became Latest - this would break desktop updates"; exit 1;; esac
 
   check:
-    if: ${{ !startsWith(inputs.tag || github.ref_name, 'foundry-v') }}
+    if: ${{ !startsWith('v0.3.58', 'foundry-v') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 19d2a99580cd282908001816bd2a2d7aae744e92
       - name: Check the tag matches package.json
         run: |
           TAG_VERSION="${TAG#v}"
@@ -85,14 +83,33 @@ jobs:
           find app -name '*.json' -not -path '*/node_modules/*' -print0 | xargs -0 -I{} node -e "JSON.parse(require('fs').readFileSync('{}','utf8'))"
 
   tests:
-    if: ${{ !startsWith(inputs.tag || github.ref_name, 'foundry-v') }}
+    if: ${{ !startsWith('v0.3.58', 'foundry-v') }}
     uses: ./.github/workflows/tests.yml
 
+  buttons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 19d2a99580cd282908001816bd2a2d7aae744e92
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check buttons
+        working-directory: tests
+        run: |
+          set -eo pipefail
+          npm ci
+          node fuzz-buttons.js | tee /tmp/buttons.log
+          grep -Fx 'FOUND 0' /tmp/buttons.log
+
   installer:
-    needs: [check, tests]
+    needs: [check, tests, buttons]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 19d2a99580cd282908001816bd2a2d7aae744e92
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -109,7 +126,7 @@ jobs:
         with:
           name: Pocket Gamemaster ${{ env.TAG }}
           tag_name: ${{ env.TAG }}
-          target_commitish: ${{ github.sha }}
+          target_commitish: 19d2a99580cd282908001816bd2a2d7aae744e92
           draft: true   # stays hidden until the publish job has checked every file
           files: |
             dist/*.exe
