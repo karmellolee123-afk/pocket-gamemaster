@@ -113,6 +113,7 @@ const textOf = (res) => {
   return res.label + ': ' + res.total;
 };
 Dice.textOf = textOf;
+Dice.cardHtml = cardHtml;
 let host = null;
 Dice.show = (res, opts = {}) => {
   const ch = window.App && window.App.ch;

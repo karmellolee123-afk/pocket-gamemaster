@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.3.51
+
+The game asks at the right moment, tracks your movement, and the hotbar gets named pages. No Link module update needed.
+
+**Pop-ups at the right moment**
+- **Situational bonuses on the roll card**: roll a save and it asks "Does any of this apply? +2 Still Mind vs. enchantment". Click to add it; click again to take it off. Works for checks, saves and attacks (to-hit and damage).
+- **Evasion / Improved Evasion** say on a Reflex save card what happens: no damage, half, or full.
+- **Stunning Fist** on an unarmed attack card: "Declared Stunning Fist on this attack" spends the use (even on a miss, per the rules).
+- **Cleave / Great Cleave** after you mark a melee hit: "Did that drop it?" rolls the extra attack and its damage.
+- **Defensive Roll** when a hit drops you to 0: roll the Reflex save (DC = the damage); on a success you get half back.
+- **Deflect Arrows / Snatch Arrows** when you take damage in a fight: one click undoes a ranged hit (once per round).
+- **Below half HP**: offers your healing ability (Wholeness of Body, Lay on Hands, a cure potion…).
+- **Fast healing / regeneration**: heal at the start of each round.
+- **Your usual openers**: the stances you turned on in the first round of your last fight are offered when the next fight starts.
+- **Diehard** and **Slippery Mind** remind you when they matter.
+- Every pop-up has **Don't ask again**; turn one back on from its ⋯ on the Abilities page (**Ask me again**), or turn all of them off from **Manage**.
+
+**Movement this turn**
+- In a fight, a **Move 20/30 ft** pill sits above the main button. With Foundry linked it reads your token and measures the 3.5e way (diagonals 5, 10, 5…).
+- It says what's still allowed: full attack and 5-ft step, move action used, double move, run, past your limit.
+- Click it to add 5 / 10 ft or a whole move, mark **difficult terrain** (costs double), a **5-foot step**, **Charge** or **Run**, or start over.
+- A full attack card warns you when you moved too far for one.
+
+**Hotbar pages with names**
+- The page counter shows the page's name; click it for the list: switch, **rename**, **new page from a template** (Combat: attacks and actions; Out of a fight: utility, healing, items; a copy; empty), delete.
+- **Switch automatically** to a page when a fight starts, and to another when it ends.
+- Right-click a slot → **On every page** keeps that slot on all your pages (a blue dot marks it).
+
+**Before → after**
+- Hover a toggle or stance (on the quick bar or its **Turn on** button) to see exactly what changes: to-hit, damage, AC, saves, initiative, speed. Worked out on a throwaway copy, so nothing is spent.
+
 ## 0.3.50
 
 - **Campfire moved to the top bar**, next to Editing and Inspiration, as its own button. It's for between fights, so it's off the combat bar. The **R** key still opens it.
