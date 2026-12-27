@@ -160,8 +160,60 @@ if (UI.TT) UI.TT.b35part = (ch, V, id) => {
 /* ---------- gear slots ---------- */
 const SLOTS = [['head', 'Head'], ['face', 'Face & eyes'], ['neck', 'Neck'], ['shoulders', 'Shoulders'], ['body', 'Body (armor or robe)'], ['torso', 'Torso (shirt or vest)'], ['wrists', 'Arms & wrists'], ['hands', 'Hands'], ['ring1', 'Ring'], ['ring2', 'Ring'], ['waist', 'Waist'], ['feet', 'Feet'], ['main', 'Main hand'], ['off', 'Off hand'], ['ranged', 'Ranged']];
 B.SLOTS = SLOTS;
+// Stable IDs keep equipment attached through renames.
+B.extraSlots = d => (Array.isArray(d.gear.extraSlots) ? d.gear.extraSlots : [])
+  .filter(x=>x && /^custom-[\w-]+$/.test(x.id) && typeof x.name==='string');
+B.saveSlot = (name,id) => {
+  const slots=B.extraSlots(window.App.ch.d35);
+  name=String(name||'').trim().replace(/\s+/g,' ');
+  if (!name || name.length>60 || slots.some(x=>x.id!==id && x.name.toLowerCase()===name.toLowerCase())){
+    UI.toast({text:'Choose a unique slot name between 1 and 60 characters.',kind:'warn'});
+    return;
+  }
+  if(id && !slots.some(x=>x.id===id))return;
+  const key=id || 'custom-'+E.uid('s');
+  window.App.act(id?'Rename equipment slot':'Add equipment slot',(ev,ch)=>{
+    ch.d35.gear.extraSlots=id ? slots.map(x=>x.id===id?{id,name}:x) : slots.concat({id:key,name});
+    E.log(ch,(id?'Renamed slot to ':'Added slot ')+name,'info');
+  });
+  return key;
+};
+B.removeSlot = id => {
+  const slot=B.extraSlots(window.App.ch.d35).find(x=>x.id===id);
+  if(!slot)return;
+  window.App.act('Remove equipment slot',(ev,ch)=>{
+    const gear=ch.d35.gear;
+    gear.extraSlots=gear.extraSlots.filter(x=>x.id!==id);
+    for(const item of gear.items)if(item.slot===id){
+      if(item.equipped){item.equipped=false;item.in=null;}
+      item.slot=item.previousSlot||'';
+      delete item.previousSlot;
+    }
+    E.log(ch,'Removed slot '+slot.name,'info');
+  });
+};
+async function slotName(id){
+  const slot=B.extraSlots(window.App.ch.d35).find(x=>x.id===id);
+  const name=await UI.prompt(slot?'Rename equipment slot':'Add equipment slot',
+    'For example, Tail ring, Left horn or Charm 3',slot?.name||'');
+  if(name!=null)B.saveSlot(name,id);
+}
+function changeSlot(d,item,target){
+  if(String(target).startsWith('custom-')){
+    if(!B.extraSlots(d).some(x=>x.id===target))return false;
+    if(!String(item.slot).startsWith('custom-'))item.previousSlot=item.slot||'';
+    for(const other of d.gear.items)if(other!==item && other.slot===target && other.equipped){
+      other.equipped=false;other.in=null;
+    }
+    item.in=null;
+  }else delete item.previousSlot;
+  item.slot=target;
+  return true;
+}
+
 B.slotOf = (it) => {
   const s = it.slot || '';
+  if (s.startsWith('custom-')) return s;
   if (s === 'ring') { const rings = (window.App.ch.d35.gear.items || []).filter((x) => x.equipped && x.slot === 'ring'); return rings.indexOf(it) === 1 ? 'ring2' : 'ring1'; }
   if (s === 'hand' || (it.weapon && !s)) return it.weapon && it.weapon.ranged && !it.weapon.thrown ? 'ranged' : it.hand === 'off' ? 'off' : 'main';
   if (s === 'offhand' || (it.armor && it.armor.kind === 'shield')) return 'off';
@@ -202,6 +254,12 @@ B.view = (ch, V) => {
     EXTRAS.map(([x, l]) => '<button type="button" class="chip' + (ex.has(x) ? ' on' : '') + '" data-b35="extra" data-v="' + x + '" aria-pressed="' + ex.has(x) + '">' + l + '</button>').join('') + '</div>';
   h += '<div class="b-grid"><div class="b-col">' + left.map(([id, l]) => slotBox(id, l)).join('') + '</div><div class="b-figwrap" data-b35="figwrap">' + (zoomOk(d, ex) ? zoomPanel(ch, UI.state.bodyZoom) : figure(ch) + '<div class="b-hint">Click an area to see its parts</div>') + '</div><div class="b-col">' + right.map(([id, l]) => slotBox(id, l)).join('') + '</div></div>';
   h += '<div class="b-bottom">' + bottom.map(([id, l]) => slotBox(id, l)).join('') + '</div>';
+  h += '<div class="row"><h3>Extra slots</h3><button type="button" class="btn sm" data-b35="addslot">+ Add slot</button></div>';
+  for(const slot of B.extraSlots(d)){
+    h+='<div class="row" style="gap:6px;flex-wrap:wrap">'+slotBox(slot.id,slot.name)+
+      '<button type="button" class="btn sm" data-b35="renameslot" data-v="'+slot.id+'">Rename</button>'+
+      '<button type="button" class="btn sm" data-b35="removeslot" data-v="'+slot.id+'">Remove</button></div>';
+  }
   h += '<div class="b-inj"><h3>Injuries</h3>' + (injuries.length || lost.length ? '<ul>' + lost.map((p) => '<li class="lost"><b>' + esc((PT(p.id, d) || { name: p.id }).name) + '</b> ' + (p.status === 'replaced' ? 'replaced by ' + esc(((d.gear.items.find((x) => x.id === p.by) || {}).name) || 'an item') : p.status === 'regrowing' ? 'regrowing' : 'lost') + '<button type="button" class="mini-btn" data-b35="part" data-v="' + esc(p.id) + '">…</button></li>').join('') + injuries.map((j) => '<li><b>' + esc((PART[j.part] || { name: j.part }).name) + ':</b> ' + esc(j.label || injName(j.type)) + ' <small>' + esc(penText(j.mods) || 'no penalty') + '</small><button type="button" class="mini-btn" data-b35="heal" data-v="' + esc(j.id) + '">Heal</button></li>').join('') + '</ul>' : '<p class="hint">No injuries. Click a dot on the body to add one.</p>') + '</div></section>';
   h += '<section class="b-inv">' + inventory(ch, V) + (window.Calendar32?.sheetView(ch) || '') + '</section></div>';
   return h;
@@ -252,7 +310,7 @@ const statLines = (it) => {
   const out = [];
   if (it.weapon) { const w = it.weapon; out.push(['Damage', (w.dmg || '') + (it.enh ? ' +' + it.enh : '') + (it.dmgMisc ? ' (+' + it.dmgMisc + ' sheet)' : '')], ['Critical', w.crit || '×2']); if (w.range) out.push(['Range', w.range]); if (w.type) out.push(['Type', w.type]); }
   if (it.armor) { const a = it.armor; out.push([a.kind === 'shield' ? 'Shield bonus' : 'Armor bonus', '+' + (num(a.bonus) + num(it.enh))], ['Max Dex', a.maxDex === '' || a.maxDex == null ? '—' : a.maxDex], ['Armor check', String(a.acp || 0)], ['Spell failure', a.asf || '—']); }
-  const mods = it.mods && it.mods.length ? it.mods : (window.FX35.itemMods(it.name, it.bonus) || []);
+  const mods = it.approvedAutomation ? (it.mods||[]) : it.mods && it.mods.length ? it.mods : (window.FX35.itemMods(it.name, it.bonus) || []);
   for (const x of mods) out.push([(x.bt && x.bt !== 'untyped' ? x.bt + ' ' : '') + 'bonus', E.modText(window.App.ch, x)]);
   return out;
 };
@@ -268,7 +326,7 @@ if (UI.TT) UI.TT.item = (ch, V, id) => {
   h += '<div class="row"><span>Weight</span><b>' + num(it.weight) + ' lb' + (num(it.qty) > 1 ? ' each' : '') + '</b></div>' + (it.value ? '<div class="row"><span>Value</span><b>' + esc(it.value) + '</b></div>' : '') + (it.charges ? '<div class="row"><span>Charges</span><b>' + num(it.charges.cur) + ' / ' + num(it.charges.max) + '</b></div>' : '');
   if (it.desc) h += '<p>' + esc(String(it.desc).slice(0, 420)) + (String(it.desc).length > 420 ? '…' : '') + '</p>';
   const srd = it.srdId && window.SRD.ready('magicItems') ? window.SRD.get('magicItems', it.srdId) : null;
-  if (srd && srd.text) h += '<div class="sub">SRD</div><p class="srdtxt">' + esc(String(srd.text).slice(0, 300)) + '…</p>';
+  if (srd && srd.text && !it.desc?.includes(srd.text)) h += '<div class="sub">Item rules</div><p class="srdtxt">' + esc(String(srd.text).slice(0, 300)) + '…</p>';
   // compare with what's in the same slot
   const slot = B.slotOf(it);
   const cur = !it.equipped && slot ? D.equipped(d).find((x) => x !== it && B.slotOf(x) === slot) : null;
@@ -287,7 +345,7 @@ B.equip = (id, slotId) => edit((d) => {
   const it = d.gear.items.find((x) => x.id === id); if (!it) return;
   if (slotId) {
     const map = { main: 'hand', off: it.armor && it.armor.kind === 'shield' ? 'offhand' : 'hand', ranged: 'hand', ring1: 'ring', ring2: 'ring' };
-    it.slot = map[slotId] || slotId; if (slotId === 'off' && it.weapon) it.hand = 'off'; if (slotId === 'main') it.hand = 'main';
+    if(!changeSlot(d,it,map[slotId] || slotId))return; if (slotId === 'off' && it.weapon) it.hand = 'off'; if (slotId === 'main') it.hand = 'main';
     for (const o of D.equipped(d)) if (o !== it && B.slotOf(o) === slotId) { o.equipped = false; o.in = null; }
   }
   it.equipped = true; it.board = false; it.stored = false; it.dropped = false;
@@ -405,6 +463,8 @@ B.itemMenu = (id, anchor) => {
   const slot = B.slotOf(it) || (it.weapon ? 'main' : '');
   if (it.equipped) items.push({ label: 'Take off', icon: 'cancel', go: () => B.unequip(id) }); else if (B.canEquip(it)) items.push({ label: 'Equip (or double-click)', icon: 'checked-shield', go: () => B.equip(id, B.equipSlotFor(it)) });
   if (it.weapon && !it.equipped) items.push({ label: 'Equip in off hand', icon: 'crossed-swords', go: () => B.equip(id, 'off') });
+  if(!it.giving && !it.broken) for(const x of B.extraSlots(d))if(x.id!==it.slot || !it.equipped)
+    items.push({label:'Equip in '+x.name,icon:'checked-shield',go:()=>B.equip(id,x.id)});
   if (window.Gifts35) items.push({ label: it.giving ? 'Offered — waiting for an answer' : 'Give to…', icon: 'swap-bag', go: () => window.Gifts35.open(id, anchor) });
   if (window.Gifts35 && !it.giving && window.Foundry && window.Foundry.connected) items.push({ label: 'Sell to a friend…', icon: 'two-coins', go: () => window.Gifts35.open(id, anchor, { sell: true }) });
   items.push(it.stored ? { label: 'Take out of the camp chest', icon: 'chest', go: () => window.App.edit(() => { it.stored = false; delete it.storedAt; it.in = null; }) } : { label: 'Put in the camp chest', icon: 'chest', go: () => window.App.edit(() => { it.equipped = false; it.board = false; it.dropped = false; it.stored = true; it.storedAt = 'Camp chest'; it.in = null; }) });
@@ -426,7 +486,7 @@ B.itemEditor = (id) => {
   const w = it.weapon || {}, a = it.armor || {}, u = it.use || {};
   const sel = (idv, cur, opts) => '<select class="in" id="' + idv + '">' + opts.map(([v, l]) => '<option value="' + v + '"' + (String(cur || '') === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
   const body = '<div class="grid3"><label class="fld"><span>Name</span><input class="in" id="ieN" value="' + esc(it.name) + '"></label><label class="fld"><span>Quantity</span><input class="in" id="ieQ" type="number" min="0" value="' + num(it.qty == null ? 1 : it.qty) + '"></label><label class="fld"><span>Weight (lb each)</span><input class="in" id="ieW" type="number" step="0.1" value="' + num(it.weight) + '"></label>' +
-    '<label class="fld"><span>Worn on</span>' + sel('ieS', it.slot, [['', 'Not worn']].concat(SLOTS.filter((s) => !/ring2|main|off|ranged/.test(s[0])).map(([v, l]) => [v === 'ring1' ? 'ring' : v, l.replace('Ring', 'Ring finger')])).concat([['hand', 'In hand (weapon)'], ['offhand', 'Off hand (shield)']])) + '</label><label class="fld"><span>Rarity</span>' + sel('ieR', it.rarity, [['', 'Automatic'], ['common', 'Common'], ['uncommon', 'Uncommon'], ['rare', 'Rare'], ['very rare', 'Very rare'], ['legendary', 'Legendary'], ['artifact', 'Artifact']]) + '</label><label class="fld"><span>Value</span><input class="in" id="ieV" value="' + esc(it.value || '') + '" placeholder="50 gp"></label></div>' +
+    '<label class="fld"><span>Worn on</span>' + sel('ieS', it.slot, [['', 'Not worn']].concat(SLOTS.filter((s) => !/ring2|main|off|ranged/.test(s[0])).map(([v, l]) => [v === 'ring1' ? 'ring' : v, l.replace('Ring', 'Ring finger')])).concat([['hand', 'In hand (weapon)'], ['offhand', 'Off hand (shield)']]).concat(B.extraSlots(d).map(x=>[x.id,esc(x.name)]))) + '</label><label class="fld"><span>Rarity</span>' + sel('ieR', it.rarity, [['', 'Automatic'], ['common', 'Common'], ['uncommon', 'Uncommon'], ['rare', 'Rare'], ['very rare', 'Very rare'], ['legendary', 'Legendary'], ['artifact', 'Artifact']]) + '</label><label class="fld"><span>Value</span><input class="in" id="ieV" value="' + esc(it.value || '') + '" placeholder="50 gp"></label></div>' +
     '<details' + (it.weapon ? ' open' : '') + '><summary>Weapon</summary><div class="grid3"><label class="check"><input type="checkbox" id="ieWp"' + (it.weapon ? ' checked' : '') + '> It’s a weapon</label><label class="fld"><span>Damage (Medium)</span><input class="in" id="ieWd" value="' + esc(w.dmg || '') + '" placeholder="1d8"></label><label class="fld"><span>Critical</span><input class="in" id="ieWc" value="' + esc(w.crit || '') + '" placeholder="19–20/×2"></label><label class="fld"><span>Damage type</span><input class="in" id="ieWt" value="' + esc(w.type || '') + '" placeholder="slashing"></label><label class="fld"><span>Enhancement</span><input class="in" id="ieWe" type="number" value="' + num(it.enh) + '"></label>' +
     '<label class="fld"><span>Kind</span>' + sel('ieWk', w.ranged ? 'ranged' : w.twoHanded ? 'two' : w.light ? 'light' : 'one', [['light', 'Light'], ['one', 'One-handed'], ['two', 'Two-handed'], ['ranged', 'Ranged']]) + '</label><label class="check"><input type="checkbox" id="ieWdb"' + (w.double ? ' checked' : '') + '> Double weapon</label><label class="check"><input type="checkbox" id="ieWth"' + (w.thrown ? ' checked' : '') + '> Thrown</label><label class="check"><input type="checkbox" id="ieWm"' + (w.monk ? ' checked' : '') + '> Monk weapon</label></div></details>' +
     '<details' + (it.armor ? ' open' : '') + '><summary>Armor or shield</summary><div class="grid3"><label class="fld"><span>Kind</span>' + sel('ieAk', a.kind, [['', 'Not armor'], ['light', 'Light armor'], ['medium', 'Medium armor'], ['heavy', 'Heavy armor'], ['shield', 'Shield']]) + '</label><label class="fld"><span>Bonus</span><input class="in" id="ieAb" type="number" value="' + num(a.bonus) + '"></label><label class="fld"><span>Enhancement</span><input class="in" id="ieAe" type="number" value="' + (it.weapon ? 0 : num(it.enh)) + '"></label><label class="fld"><span>Max Dex</span><input class="in" id="ieAd" value="' + esc(a.maxDex == null ? '' : a.maxDex) + '"></label><label class="fld"><span>Armor check</span><input class="in" id="ieAc" type="number" value="' + num(a.acp) + '"></label><label class="fld"><span>Spell failure</span><input class="in" id="ieAs" value="' + esc(a.asf || '') + '"></label></div></details>' +
@@ -450,16 +510,16 @@ B.itemEditor = (id) => {
     o.mods = o.bonusText ? window.FX35.parseMods(o.bonusText) : (it.bonusText ? null : (it.mods || null));
     if (!o.weapon) { if (o.armor) o.enh = Number(g('ieAe').value) || 0; else delete o.enh; }
     UI.closeModal();
-    edit((dd) => { const x = dd.gear.items.find((y) => y.id === it.id); if (x) Object.assign(x, o); else dd.gear.items.push(Object.assign({ id: it.id }, o)); });
+    edit((dd) => { const x = dd.gear.items.find((y) => y.id === it.id); if (x) { if(x.equipped && !changeSlot(dd,x,o.slot))return; Object.assign(x, o); } else dd.gear.items.push(Object.assign({ id: it.id }, o)); });
   };
 };
 B.addItem = async () => {
   const S=window.SRD;
   try { await S.load(...S.itemTypes); }
   catch (_) { UI.toast({text:'Could not load the item catalog. Try again.',kind:'warn'}); return; }
-  const rows=S.itemTypes.flatMap(type=>S.list(type).filter(e=>!e.referenceOnly).map(e=>{
+  const rows=S.itemTypes.flatMap(type=>S.list(type).filter(e=>!e.referenceOnly || type==='magicItems').map(e=>{
     const tags=S.itemTags(type,e);
-    return {type,e,tags,search:[e.name,...tags,e.cost,e.price,e.note,e.text,e.desc].join(' ').toLowerCase()};
+    return {type,e,tags,search:[e.name,...tags,e.cost,e.price,e.stats,e.note,e.text,e.desc].join(' ').toLowerCase()};
   })).sort((a,b)=>a.e.name.localeCompare(b.e.name,undefined,{numeric:true}));
   const modal=UI.modal({title:'All items',icon:'swap-bag',cls:'wide',
     body:'<input class="in" type="search" aria-label="Search all items" placeholder="Search names, tags, sources or effects…">'+
@@ -481,7 +541,7 @@ B.addItem = async () => {
       '<button class="btn" data-step="1" '+((page+1)*30>=matches.length?'disabled':'')+'>Next</button></div>'+
       '<div class="srd-entries" style="max-height:42vh;overflow:auto">'+visible.map(({e,tags},i)=>
         '<button type="button" class="srd-entry" data-choose="'+i+'"><span><b>'+esc(e.name)+'</b><small>'+
-        esc(tags.join(' · '))+'</small></span><span>'+esc(e.cost||e.price||'')+'</span></button>').join('')+'</div>';
+        esc(tags.join(' · ')+(e.stats?' — '+e.stats:''))+'</small></span><span>'+esc(e.cost||e.price||'')+'</span></button>').join('')+'</div>';
     list.onclick=ev=>{
       const b=ev.target.closest('button');
       if(!b || b.disabled)return;
@@ -503,9 +563,11 @@ B.addFromSRD = async (type, chosen) => {
   if (!e) return;
   edit((d) => {
     const it = Object.assign({id:E.uid('i')},window.Items35.srdItem(type,e));
+    if (e.manual || e.referenceOnly) { d.gear.items.push(it); return; }
+    if (e.powerId && e.kind!=='dorje') it.use={text:e.text};
     const casts = window.Items35.castsOf(e.name); if (casts && type === 'magicItems') it.casts = casts;
     if (type === 'armor' && e.kind !== 'extra') { const k = /shield/i.test(e.name + (e.kind || '')) ? 'shield' : /heavy/i.test(e.kind || '') ? 'heavy' : /medium/i.test(e.kind || '') ? 'medium' : 'light'; it.armor = { kind: k, bonus: D.firstInt(e.bonus) || 0, maxDex: e.maxDex || '', acp: D.firstInt(e.acp) || 0, asf: e.asf || '' }; }
-    if (type === 'magicItems') { const mi = /potion|oil/i.test(e.name); if (mi) it.use = { text: (e.text || '').slice(0, 140) }; if (/^(wand of |dorje\b)/i.test(e.name)) it.charges = { max: 50, cur: 50 }; const s = /\bring\b/i.test(e.name) ? 'ring' : /amulet|periapt|necklace|scarab/i.test(e.name) ? 'neck' : /cloak|cape|mantle/i.test(e.name) ? 'shoulders' : /boots|slippers/i.test(e.name) ? 'feet' : /gloves|gauntlets/i.test(e.name) ? 'hands' : /bracers|bracelet/i.test(e.name) ? 'wrists' : /belt|girdle/i.test(e.name) ? 'waist' : /headband|helm|hat|circlet/i.test(e.name) ? 'head' : /goggles|lenses|eyes/i.test(e.name) ? 'face' : /robe|vest|shirt/i.test(e.name) ? 'body' : ''; if (s) it.slot = s; const bm = /\+(\d+)/.exec(e.name); if (bm) it.bonus = +bm[1]; }
+    if (type === 'magicItems') { const mi = /^(potion|oil)\b/i.test(e.name); if (mi) it.use = { text: (e.text || '').slice(0, 140) }; if (/^(wand of |dorje\b)/i.test(e.name)) it.charges = { max: 50, cur: 50 }; const s = /\bring\b/i.test(e.name) ? 'ring' : /amulet|periapt|necklace|scarab/i.test(e.name) ? 'neck' : /cloak|cape|mantle/i.test(e.name) ? 'shoulders' : /boots|slippers/i.test(e.name) ? 'feet' : /gloves|gauntlets/i.test(e.name) ? 'hands' : /bracers|bracelet/i.test(e.name) ? 'wrists' : /belt|girdle/i.test(e.name) ? 'waist' : /headband|helm|hat|circlet/i.test(e.name) ? 'head' : /goggles|lenses|eyes/i.test(e.name) ? 'face' : /robe|vest|shirt/i.test(e.name) ? 'body' : ''; if (s) it.slot = s; const bm = /\+(\d+)/.exec(e.name); if (bm) it.bonus = +bm[1]; }
     if (/bag of holding|portable hole|haversack/i.test(e.name)) it.container = { cap: window.Items35.holdingCap(e.name), extradim: true };
     else if (/backpack|sack|pouch|chest/i.test(e.name) && type === 'goods') it.container = { cap: /backpack/i.test(e.name) ? 60 : /chest/i.test(e.name) ? 100 : 30 };
     if (/^(potion|scroll|wand) of cure (light|moderate|serious|critical) wounds$/i.test(e.name)) { const dice = { light: '1d8+1', moderate: '2d8+3', serious: '3d8+5', critical: '4d8+7' }[(/(light|moderate|serious|critical)/i.exec(e.name) || [])[1] ? (/(light|moderate|serious|critical)/i.exec(e.name)[1]).toLowerCase() : 'light']; it.use = { heal: dice }; }
@@ -525,8 +587,11 @@ document.addEventListener('click', (e) => {
     case 'region': UI.state.bodyZoom = v; window.App.render(); break;
     case 'zoom': UI.state.bodyZoom = v || null; window.App.render(); break;
     case 'figure': edit((d) => { d.body.figure = v; }); break;
+    case 'addslot': slotName(); break;
+    case 'renameslot': slotName(v); break;
+    case 'removeslot': UI.confirm('Remove this equipment slot?', 'Any equipped item will return to your pack.').then(ok=>{if(ok)B.removeSlot(v);}); break;
     case 'addpart': B.addPartEditor(v); break;
-    case 'slot': { const it = D.equipped(window.App.ch.d35).find((x) => B.slotOf(x) === v); if (it) B.itemMenu(it.id, el); else { const fits = window.App.ch.d35.gear.items.filter((x) => !x.equipped && (B.slotOf(x) === v || (v.startsWith('ring') && x.slot === 'ring') || ((v === 'main' || v === 'off') && x.weapon) || (v === 'off' && x.armor && x.armor.kind === 'shield') || (v === 'body' && x.armor && x.armor.kind && x.armor.kind !== 'shield') || (v === 'ranged' && x.weapon && x.weapon.ranged))); UI.menuPop(fits.length ? 'Equip' : 'Nothing fits here yet', fits.map((x) => ({ label: x.name, icon: B.iconOf(x), go: () => B.equip(x.id, v) })).concat([{ label: 'Add an item…', icon: 'plus', go: () => B.addItem(el) }]), el); } break; }
+    case 'slot': { const it = D.equipped(window.App.ch.d35).find((x) => B.slotOf(x) === v); if (it) B.itemMenu(it.id, el); else { const fits = window.App.ch.d35.gear.items.filter((x) => !x.equipped && ((v.startsWith('custom-') && !x.giving && !x.broken && !x.stored && !x.dropped) || B.slotOf(x) === v || (v.startsWith('ring') && x.slot === 'ring') || ((v === 'main' || v === 'off') && x.weapon) || (v === 'off' && x.armor && x.armor.kind === 'shield') || (v === 'body' && x.armor && x.armor.kind && x.armor.kind !== 'shield') || (v === 'ranged' && x.weapon && x.weapon.ranged))); UI.menuPop(fits.length ? 'Equip' : 'Nothing fits here yet', fits.map((x) => ({ label: x.name, icon: B.iconOf(x), go: () => B.equip(x.id, v) })).concat([{ label: 'Add an item…', icon: 'plus', go: () => B.addItem(el) }]), el); } break; }
     case 'item': { const it = findItem(v); if (it && (it.use || it.charges)) B.useItem(v); else B.itemMenu(v, el); break; }
     case 'mode': UI.state.invMode = v; window.App.render(); break;
     case 'invcat': UI.state.invCat = v || ''; window.App.render(); break;

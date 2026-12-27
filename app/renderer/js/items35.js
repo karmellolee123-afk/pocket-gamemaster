@@ -63,9 +63,18 @@ IT.srdItem = (type, e) => {
   const it = {name:e.name,qty:1,weight:IT.weightOf(e.weight),srdId:e.id,srdType:type,value:e.cost || e.price || '',srdKind:e.kind || e.cat || e.group || ''};
   if(window.SRD?.itemTags) it.catalogTags=window.SRD.itemTags(type,e);
   if (e.masterwork) { it.masterwork=true; it.enh=e.enh; }
+  if (e.manual || e.referenceOnly) {
+    it.approvedAutomation=true;
+    it.mods=[];
+    it.desc=[e.text, e.stats, e.sourceBook || e.sourceCode, 'Manual item. Check the source before applying effects.'].filter(Boolean).join(' · ');
+    if (e.ammo) it.ammo=true;
+    return it;
+  }
+  if (e.material) { it.desc=e.text; if(e.dmgMisc)it.dmgMisc=e.dmgMisc; }
   if (e.parentId || type==='goods' || e.kind==='extra') it.desc=e.text||'';
   if(type !== 'weapons') return it;
   const pack = /\((\d+)\)/.exec(e.name), ammunition = /^(arrows|bolts|bullets)\b/i.test(e.name) && !!pack;
+  if(pack && /^shuriken/i.test(e.name)){it.qty=+pack[1];it.weight/=it.qty;it.value+=' / '+it.qty;}
   if(ammunition){it.ammo=true;it.qty=+pack[1];it.weight/=it.qty;it.value += ' / '+it.qty;return it;}
   const hand=e.hand || '', range=/^\d+/.test(String(e.range || '')), projectile=/bow|crossbow|sling|blowgun/i.test(e.name);
   it.weapon={base:e.baseName || e.name,dmg:e.dmgM || e.dmg || '1d6',crit:e.crit || '×2',type:e.type || '',light:hand==='light',twoHanded:hand==='two' || (hand==='ranged' && /bow/i.test(e.name) && !/hand crossbow|crossbow, hand/i.test(e.name)),ranged:hand==='ranged',range:range?e.range:'',thrown:range&&!projectile,monk:/kama|nunchaku|quarterstaff|sai|shuriken|siangham/i.test(e.name),double:/two-bladed|dire flail|gnome hooked|orc double|urgrosh/i.test(e.name)};

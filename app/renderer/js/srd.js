@@ -19,14 +19,57 @@ function loadOne(name) {
   });
   return loading[name];
 }
-// potions, oils, scrolls and wands (built from the spell list with DMG prices) ride along with the magic items
-const withSpellItems = (name) => name !== 'magicItems' ? loadOne(name) : loadOne('magicItems').then((mi) => {
-  if (mi._spellItems) return mi;
-  return new Promise((res) => { const el = document.createElement('script'); el.src = 'data/srd/spellItems.js';
-    el.onload = el.onerror = () => { const extra = store().spellItems || [], have = new Set(mi.map((x) => x.id)); for (const x of extra) if (!have.has(x.id)) mi.push(x); Object.defineProperty(mi, '_spellItems', { value: true }); indexes.magicItems = null; res(mi); };
-    document.head.appendChild(el); });
-});
-S.load = (...names) => Promise.all(names.flat().filter((n) => TYPES.includes(n)).map(withSpellItems));
+// Merge once even when the picker and the rules browser start at the same time.
+// Single-power items at the base manifester level in the SRD market tables.
+// Use a full manifester list when available. Personal tattoos cost double.
+function psionicGear(rows,powers) {
+  const ids=new Set(rows.map(e=>e.id));
+  for(const p of powers){
+    if (p.src!=='psionic') continue;
+    const lists=Object.entries(p.levels||{});
+    const chosen=lists.find(([k])=>/^(psion\/wilder|seer|egoist|telepath|nomad|kineticist|shaper)$/i.test(k))
+      || lists.find(([k])=>/^psychic warrior$/i.test(k));
+    if(!chosen)continue;
+    const [list,level]=chosen, ml=level*2-1;
+    if(!Number.isInteger(level)||level<1||level>9)continue;
+    const add=(type,factor,activation)=>{
+      const id=type.toLowerCase().replace(' ','-')+'-of-'+p.id;
+      if(ids.has(id))return;
+      ids.add(id);
+      const price=(factor*level*ml).toLocaleString('en-US')+' gp';
+      rows.push({id,name:type+' of '+p.name,group:type,kind:type.toLowerCase(),src:'psionic',
+        powerId:p.id,sourceBook:p.sourceBook,price:/XP/i.test(p.pp||'')?price+' + XP surcharge':price,
+        weight:'—',text:list+' '+level+', manifester level '+ml+'. '+activation+
+          ' Apply the power manually. Base price excludes any XP cost.'});
+    };
+    add('Dorje',750,'50 charges, expend one per use.');
+    add('Power Stone',25,'One use.');
+    if(level<=3 && /^you$/i.test(p.target||'') && /^personal$/i.test(p.range||''))
+      add('Psionic Tattoo',100,'One use. Personal power pricing included.');
+  }
+}
+const catalogs = {magicItems:['spellItems','supplementItems'], weapons:['supplementGear'],
+  goods:['supplementGear'], armor:['supplementGear']};
+const merged = new WeakSet();
+async function loadCatalog(name) {
+  const extras = catalogs[name];
+  if (!extras) return loadOne(name);
+  const [rows,...sets] = await Promise.all([name,...extras].map(loadOne));
+  const powers = name==='magicItems' ? await loadOne('powers') : null;
+  if (!merged.has(rows)) {
+    const ids = new Set(rows.map(e=>e.id));
+    for (const entries of sets) for (const e of entries) {
+      if ((e.catalog && e.catalog !== name) || ids.has(e.id)) continue;
+      rows.push(e);
+      ids.add(e.id);
+    }
+    if(powers) psionicGear(rows,powers);
+    merged.add(rows);
+    indexes[name] = null;
+  }
+  return S.list(name);
+}
+S.load = (...names) => Promise.all(names.flat().filter(n=>TYPES.includes(n)).map(loadCatalog));
 S.loadCore = () => S.load('feats', 'spells', 'classes', 'races', 'skills', 'weapons', 'armor', 'magicItems', 'conditions', 'domains', 'powers');
 S.ready = (name) => !!store()[name];
 const normalized = new WeakSet();
@@ -682,6 +725,226 @@ function itemVariants(items) {
     "src": "psionic",
     "text": "Base price for a 9th level power. Adjust for manifester level and XP costs. See Power Stone for full rules.",
     "parentId": "power-stone"
+  },
+  {
+    "id": "tier-figurines-of-wondrous-power-figurine-of-wondrous-power-bronze-griffon-",
+    "parentId": "figurines-of-wondrous-power",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Figurine of Wondrous Power (Bronze Griffon)",
+    "price": "10,000 gp",
+    "text": "Bronze Griffon: When animated, a bronze griffon acts in all ways like a normal griffon under the command of its possessor. The item can be used twice per week for up to 6 hours per use. When 6 hours have passed or when the command word is spoken, the bronze griffon once again becomes a tiny statuette.",
+    "weight": "—"
+  },
+  {
+    "id": "tier-figurines-of-wondrous-power-figurine-of-wondrous-power-ebony-fly-",
+    "parentId": "figurines-of-wondrous-power",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Figurine of Wondrous Power (Ebony Fly)",
+    "price": "10,000 gp",
+    "text": "Ebony Fly: When animated, an ebony fly is the size of a pony and has all the statistics of a hippogriff but can make no attacks. The item can be used three times per week for up to 12 hours per use. When 12 hours have passed or when the command word is spoken, the ebony fly again becomes a tiny statuette.",
+    "weight": "—"
+  },
+  {
+    "id": "tier-figurines-of-wondrous-power-figurine-of-wondrous-power-golden-lions-",
+    "parentId": "figurines-of-wondrous-power",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Figurine of Wondrous Power (Golden Lions)",
+    "price": "16,500 gp",
+    "text": "Golden Lions: These figurines come in pairs. They become normal adult male lions. If slain in combat, the lions cannot be brought back from statuette form for one full week. Otherwise, they can be used once per day for up to 1 hour. They enlarge and shrink upon speaking the command word.",
+    "weight": "—"
+  },
+  {
+    "id": "tier-figurines-of-wondrous-power-figurine-of-wondrous-power-ivory-goats-",
+    "parentId": "figurines-of-wondrous-power",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Figurine of Wondrous Power (Ivory Goats)",
+    "price": "21,000 gp",
+    "text": "Ivory Goats: These figurines come in threes. Each goat of this trio looks slightly different from the others, and each has a different function:\nThe Goat of Traveling: This statuette provides a speedy and enduring mount equal to that of a heavy horse in every way except appearance. The goat can travel for a maximum of one day each week—continuously or in any combination of periods totaling 24 hours. At this point, or when the command word is uttered, it returns to its statuette form for not less than one day before it can again be used.\nThe Goat of Travail: This statuette becomes an enormous creature, larger than a bull, with the statistics of a nightmare except for the addition of a pair of wicked horns of exceptional size (damage 1d8+4 for each horn). If it is charging to attack, it may only use its horns (but add 6 points of damage to each successful attack in that round). It can be called to life just once per month for up to 12 hours at a time.\nThe Goat of Terror: When called upon with the proper command word, this statuette becomes a destrier-like mount, with the statistics of a light warhorse. However, its rider can employ the goat’s horns as weapons (one horn as a +3 heavy lance, the other as a +5 longsword). When ridden in an attack against an opponent, the goat of terror radiates fear as the spell in a 30-foot radius (Will DC 16 partial). It can be used once every two weeks for up to 3 hours per use.",
+    "weight": "—"
+  },
+  {
+    "id": "tier-figurines-of-wondrous-power-figurine-of-wondrous-power-marble-elephant-",
+    "parentId": "figurines-of-wondrous-power",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Figurine of Wondrous Power (Marble Elephant)",
+    "price": "17,000 gp",
+    "text": "Marble Elephant: This is the largest of the figurines, the statuette being about the size of a human hand. Upon utterance of the command word, a marble elephant grows to the size and specifications of a true elephant. The animal created from the statuette is fully obedient to the figurine’s owner, serving as a beast of burden, a mount, or a combatant. The statuette can be used four times per month for up to 24 hours at a time.",
+    "weight": "—"
+  },
+  {
+    "id": "tier-figurines-of-wondrous-power-figurine-of-wondrous-power-obsidian-steed-",
+    "parentId": "figurines-of-wondrous-power",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Figurine of Wondrous Power (Obsidian Steed)",
+    "price": "28,500 gp",
+    "text": "Obsidian Steed: This figurine appears to be a small, shapeless lump of black stone. Only careful inspection reveals that it vaguely resembles some form of quadruped. On command, the near-formless piece of obsidian becomes a fantastic mount. Treat it as a heavy warhorse with the following additional powers usable once per round at will: overland flight, plane shift, and ethereal jaunt. The steed allows itself to be ridden, but if the rider is of good alignment, the steed is 10% likely per use to carry him to the lower planes and then return to its statuette form. The statuette can be used once per week for one continuous period of up to 24 hours. Note that when an obsidian steed becomes ethereal or plane shifts, its rider and his gear follow suit. Thus, the user can travel to other planes via this means.",
+    "weight": "—"
+  },
+  {
+    "id": "tier-figurines-of-wondrous-power-figurine-of-wondrous-power-onyx-dog-",
+    "parentId": "figurines-of-wondrous-power",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Figurine of Wondrous Power (Onyx Dog)",
+    "price": "15,500 gp",
+    "text": "Onyx Dog: When commanded, this statuette changes into a creature with the same properties as a riding dog except that it is endowed with an Intelligence of 8, can communicate in Common, and has exceptional olfactory and visual abilities. (It has the scent ability and adds +4 to its Spot and Search checks.) It has 60-foot darkvision, and it can see invisibility. An onyx dog can be used once per week for up to 6 hours. It obeys only its owner.",
+    "weight": "—"
+  },
+  {
+    "id": "tier-figurines-of-wondrous-power-figurine-of-wondrous-power-serpentine-owl-",
+    "parentId": "figurines-of-wondrous-power",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Figurine of Wondrous Power (Serpentine Owl)",
+    "price": "9,100 gp",
+    "text": "Serpentine Owl: This figurine becomes either a normal-sized horned owl or a giant owl according to the command word used. The transformation can take place once per day, with a maximum duration of 8 continuous hours. However, after three transformations into giant owl form, the statuette loses all its magical properties. The owl communicates with its owner by telepathic means, informing her of all it sees and hears. (Remember the limitations of its Intelligence.)",
+    "weight": "—"
+  },
+  {
+    "id": "tier-figurines-of-wondrous-power-figurine-of-wondrous-power-silver-raven-",
+    "parentId": "figurines-of-wondrous-power",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Figurine of Wondrous Power (Silver Raven)",
+    "price": "3,800 gp",
+    "text": "Silver Raven: This silver figurine turns into a raven on command (but it retains its metallic consistency, which gives it hardness 10). Another command sends it off into the air, bearing a message just like a creature affected by an animal messenger spell. If not commanded to carry a message, the raven obeys the commands of its owner, although it has no special powers or telepathic abilities. It can maintain its nonfigurine status for only 24 hours per week, but the duration need not be continuous.",
+    "weight": "—"
+  },
+  {
+    "id": "tier-golem-manual-clay-golem-manual",
+    "parentId": "golem-manual",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Clay Golem Manual",
+    "price": "12,000 gp",
+    "text": "Clay Golem Manual: The book contains animate objects, bless, commune, and resurrection. The reader may treat her caster level as two levels higher than normal for the purpose of crafting a clay golem. The book supplies 1,540 XP for the creation of a clay golem.",
+    "weight": "5 lb."
+  },
+  {
+    "id": "tier-golem-manual-flesh-golem-manual",
+    "parentId": "golem-manual",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Flesh Golem Manual",
+    "price": "8,000 gp",
+    "text": "Flesh Golem Manual: The book contains animate dead, bull’s strength, geas/quest, and limited wish. The reader may treat her caster level as one level higher than normal for the purpose of crafting a flesh golem. The book supplies 780 XP for the creation of a flesh golem.",
+    "weight": "5 lb."
+  },
+  {
+    "id": "tier-golem-manual-iron-golem-manual",
+    "parentId": "golem-manual",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Iron Golem Manual",
+    "price": "35,000 gp",
+    "text": "Iron Golem Manual: The book contains cloudkill, geas/quest, limited wish, and polymorph any object. The reader may treat her caster level as four levels higher than normal for the purpose of crafting a iron golem. The book supplies 5,600 XP for the creation of a iron golem.",
+    "weight": "5 lb."
+  },
+  {
+    "id": "tier-golem-manual-stone-golem-manual",
+    "parentId": "golem-manual",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Stone Golem Manual",
+    "price": "22,000 gp",
+    "text": "Stone Golem Manual: The book contains geas/quest, limited wish, polymorph any object, and slow. The reader may treat her caster level as three levels higher than normal for the purpose of crafting a stone golem. The book supplies 3,400 XP for the creation of a stone golem.",
+    "weight": "5 lb."
+  },
+  {
+    "id": "tier-golem-manual-stone-golem-manual-greater",
+    "parentId": "golem-manual",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Stone Golem Manual, Greater",
+    "price": "44,000 gp",
+    "text": "Stone Golem Manual, Greater: The book contains geas/quest, limited wish, polymorph any object, and slow. The reader may treat her caster level as three levels higher than normal for the purpose of crafting a stone golem. The book supplies 7,640 XP for the creation of a greater stone golem.",
+    "weight": "5 lb."
+  },
+  {
+    "id": "tier-bag-of-tricks-bag-of-tricks-gray-",
+    "parentId": "bag-of-tricks",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Bag of Tricks (Gray)",
+    "price": "900 gp",
+    "text": "Use the gray animal table in Bag of Tricks.",
+    "weight": "—"
+  },
+  {
+    "id": "tier-bag-of-tricks-bag-of-tricks-rust-",
+    "parentId": "bag-of-tricks",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Bag of Tricks (Rust)",
+    "price": "3,000 gp",
+    "text": "Use the rust animal table in Bag of Tricks.",
+    "weight": "—"
+  },
+  {
+    "id": "tier-bag-of-tricks-bag-of-tricks-tan-",
+    "parentId": "bag-of-tricks",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Bag of Tricks (Tan)",
+    "price": "6,300 gp",
+    "text": "Use the tan animal table in Bag of Tricks.",
+    "weight": "—"
+  },
+  {
+    "id": "tier-horn-of-valhalla-horn-of-valhalla-silver-",
+    "parentId": "horn-of-valhalla",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Horn of Valhalla (Silver)",
+    "price": "50,000 gp",
+    "text": "Summons barbarians (2d4+2, 2nd level). Prerequisite — None.",
+    "weight": "2 lb."
+  },
+  {
+    "id": "tier-horn-of-valhalla-horn-of-valhalla-brass-",
+    "parentId": "horn-of-valhalla",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Horn of Valhalla (Brass)",
+    "price": "50,000 gp",
+    "text": "Summons barbarians (2d4+1, 3rd level). Prerequisite — Spellcaster level 1st.",
+    "weight": "2 lb."
+  },
+  {
+    "id": "tier-horn-of-valhalla-horn-of-valhalla-bronze-",
+    "parentId": "horn-of-valhalla",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Horn of Valhalla (Bronze)",
+    "price": "50,000 gp",
+    "text": "Summons barbarians (2d4, 4th level). Prerequisite — Proficiency with all martial weapons or bardic music ability.",
+    "weight": "2 lb."
+  },
+  {
+    "id": "tier-horn-of-valhalla-horn-of-valhalla-iron-",
+    "parentId": "horn-of-valhalla",
+    "kind": "wondrous",
+    "src": "core",
+    "name": "Horn of Valhalla (Iron)",
+    "price": "50,000 gp",
+    "text": "Summons barbarians (1d4+1, 5th level). Prerequisite — Proficiency with all martial weapons or bardic music ability.",
+    "weight": "2 lb."
+  },
+  {
+    "id": "tier-third-eyes-third-eye-powerthieve",
+    "parentId": "third-eyes",
+    "kind": "wondrous",
+    "src": "psionic",
+    "name": "Third Eye Powerthieve",
+    "price": "10,080 gp",
+    "text": "Powerthieve: While worn, a third eye powerthieve allows the wearer to borrow one power from a psionic target within 40 feet once per day. If the target fails a DC 16 Will save, it instantly loses one power of the wearer’s choice, and the wearer instantly gains temporary knowledge of this power.\nThe wearer can manifest the borrowed power normally if she has sufficient power points to pay for its cost. The wearer retains knowledge of the power for up to 70 minutes, at which time she loses knowledge of the power and the former owner regains it, regardless of the distance between them. If the former owner is dead, the wearer still loses the borrowed power.\nModerate telepathy; ML 7th; Craft Universal Item, thieving mindlink; Price 10,080 gp.",
+    "weight": "—"
   }
 ]) {
     if (items.some(x=>x.id===tier.parentId)) items.push(tier);
@@ -730,7 +993,7 @@ function itemVariants(items) {
 function equipmentTiers(type, rows) {
   const armor = type === 'armor';
   for (const base of rows.slice()) {
-    if (base.kind === 'extra' || base.referenceOnly || base.id.startsWith('campaign-') ||
+    if (base.catalog || base.kind === 'extra' || base.referenceOnly || base.id.startsWith('campaign-') ||
         base.name === 'Unarmed strike' || base.cost === 'special' || base.masterwork) continue;
     const m = /^([\d,]+) (gp|sp|cp)$/.exec(base.cost);
     if (!m && !['Quarterstaff','Club','Sling'].includes(base.name)) continue;
@@ -754,13 +1017,65 @@ function equipmentTiers(type, rows) {
 // Shared by Gear and the reference browser. Preserve dataset IDs on every result.
 S.itemTypes = ['weapons','armor','goods','magicItems'];
 S.itemLabels = {weapons:'Weapon',armor:'Armor',goods:'Gear',magicItems:'Magic'};
+// SRD Special Materials. Only enumerate compatible base items. Material-specific
+// exceptions such as hardness, DR and cold iron enchantment costs stay explicit.
+function materialGear(type, rows) {
+  const byId = new Map(rows.map(e=>[e.id,e]));
+  const series = (ids, material, adjust) => {
+    for (const id of ids.split(' ')) {
+      const base=byId.get(id);
+      if (!base) continue;
+      const gp = parseFloat(base.cost.replace(/,/g,'')) * (/sp$/.test(base.cost)?0.1:1) || 0;
+      const lb = base.weight==='1/2 lb.' ? 0.5 : parseFloat(base.weight);
+      const count=Number(base.name.match(/\((\d+)\)/)?.[1]||0);
+      const {extra,detail,...patch}=adjust(base,lb,count,gp);
+      rows.push({...base,id:material.toLowerCase().replace(/ /g,'-')+'-gear-'+id,
+        name:material+' '+base.name,baseName:base.name,material,
+        cost:(gp+extra).toLocaleString('en-US')+' gp',text:detail,...patch});
+    }
+  };
+  const half=lb=>(lb/2)+' lb.';
+  if(type==='armor'){
+    const metal='chain-shirt scale-mail chainmail breastplate splint-mail banded-mail half-plate full-plate';
+    series(metal+' buckler shield-light-steel shield-heavy-steel','Mithral',(b,lb)=>({
+      extra:({light:1000,medium:4000,heavy:9000,shield:1000})[b.kind],weight:half(lb),
+      masterwork:true,kind:({heavy:'medium',medium:'light'})[b.kind]||b.kind,
+      maxDex:b.maxDex==='—'?'—':String(Number(b.maxDex)+2),acp:Math.min(0,b.acp+3),
+      asf:Math.max(0,parseInt(b.asf,10)-10)+'%',...(b.kind==='shield'?{}:b.kind==='heavy'?{speed30:'20 ft.',speed20:'15 ft.'}:{speed30:'30 ft.',speed20:'20 ft.'}),
+      detail:'Masterwork. Reduced weight, check penalty and spell failure included. Use the base armor proficiency.'}));
+    series(metal.replace(' breastplate',''),'Adamantine',b=>{
+      const dr=({light:1,medium:2,heavy:3})[b.kind];
+      return {extra:5000*dr,masterwork:true,acp:Math.min(0,b.acp+1),
+        detail:'Masterwork. Apply damage reduction '+dr+'/– manually.'};
+    });
+    series('shield-light-wooden shield-heavy-wooden','Darkwood',(b,lb)=>({
+      extra:150+lb*10,weight:half(lb),masterwork:true,acp:Math.min(0,b.acp+2),
+      detail:'Masterwork wooden shield. Weight and check penalty adjusted.'}));
+    series('hide banded-mail half-plate full-plate breastplate','Dragonhide',(b,lb,count,gp)=>({
+      extra:gp+300,masterwork:true,acp:Math.min(0,b.acp+1),
+      detail:'Nonmetal masterwork armor suitable for druids. Requires a sufficiently large dragon hide.'}));
+    return;
+  }
+  const blades='dagger dagger-punching gauntlet gauntlet-spiked sickle kukri sword-short longsword rapier scimitar falchion greatsword sword-bastard chain-spiked sai shuriken-5';
+  const metal=blades+' mace-light mace-heavy morningstar shortspear longspear spear axe-throwing hammer-light handaxe pick-light battleaxe flail pick-heavy trident warhammer glaive greataxe flail-heavy guisarme halberd ranseur scythe kama waraxe-dwarven arrows-20 bolts-crossbow-10 bolts-5 bolts-10';
+  series(metal,'Cold iron',(b,lb,c,gp)=>({extra:gp,detail:'Add 2,000 gp when enchanting this weapon.'}));
+  series(metal,'Alchemical silver',(b,lb,c)=>({extra:c?2*c:b.hand==='light'?20:b.hand==='two'?180:90,
+    dmgMisc:-1,detail:'Silvered. Reduce damage by 1 (minimum 1). Apply ammunition adjustments manually.'}));
+  series(metal.split(' ').filter(id=>!['battleaxe','dagger'].includes(id)).join(' '),'Adamantine',(b,lb,c)=>({
+    extra:c?60*c:3000,masterwork:true,detail:'Masterwork. Ignores hardness below 20 when damaging objects.'}));
+  series(blades,'Mithral',(b,lb)=>({extra:500*lb,weight:half(lb),masterwork:true,
+    detail:'Masterwork. Half weight, original weapon category.'}));
+  series('club greatclub longbow shortbow longbow-composite shortbow-composite quarterstaff shortspear longspear spear arrows-20','Darkwood',(b,lb,c)=>({
+    extra:lb*10+(c?6*c:b.id==='quarterstaff'?600:300),weight:half(lb),masterwork:true,
+    detail:'Masterwork. Half the weight of the original wooden weapon.'}));
+}
 const tagCache = new WeakMap();
 S.itemTags = (k,e) => {
   if (!S.itemTypes.includes(k)) return [];
   if (tagCache.has(e)) return tagCache.get(e);
-  const tags = [S.itemLabels[k],e.kind,e.cat,e.group,e.hand,e.type,
-    e.sourceBook || e.src || 'Core',e.masterwork && 'Masterwork',e.enh && 'Magic',
-    (e.name.match(/\+\d+/)||[])[0],e.referenceOnly && 'Reference'];
+  const tags = [S.itemLabels[k],e.src==='supplemental-reference' ? 'Supplement' : e.src,e.kind,e.cat,e.group,e.hand,e.type,e.material,e.sourceCode,
+    e.sourceBook || e.sourceCode || e.src || 'Core',e.masterwork && 'Masterwork',e.enh && 'Magic',
+    (e.name.match(/\+\d+/)||[])[0],e.referenceOnly && 'Reference', (e.manual || e.referenceOnly) && 'Manual', e.ammo && 'Ammo', e.category];
   if (/^(?:arrows|bolts|bullets|shuriken)\b/i.test(e.name)) tags.push('Ammo');
   if (/^(?:bag of holding|portable hole|handy haversack|backpack|chest|sack)\b/i.test(e.name)) tags.push('Container');
   if (/^(?:potion|oil|scroll)\b/i.test(e.name)) tags.push('Consumable');
@@ -770,16 +1085,27 @@ S.itemTags = (k,e) => {
 };
 S.itemFilters = (selected,attr) => {
   const choices = ['all','weapon','armor','shield','gear','magic','masterwork','ranged','ammo',
-    'consumable','wand','ring','container','poison','gem','art object','trade goods','core','epic','psionic'];
-  if (!choices.includes(selected)) choices.push(selected);
-  return '<div style="display:flex;flex-wrap:wrap;gap:4px;margin:8px 0">'+choices.map(t=>
-    '<button type="button" '+attr+'="'+window.UI.esc(t)+'" aria-pressed="'+(selected===t)+
-    '" class="btn '+(selected===t?'primary':'ghost')+'">'+window.UI.esc(t[0].toUpperCase()+t.slice(1))+'</button>').join('')+'</div>';
+    'consumable','wand','ring','dorje','power stone','psionic tattoo','container','poison','gem','art object','trade goods','mithral','adamantine','cold iron','alchemical silver','darkwood','dragonhide','manual','core','epic','psionic'];
+  const esc=window.UI.esc;
+  const button=t=>'<button type="button" '+attr+'="'+esc(t)+'" aria-pressed="'+(selected===t)+
+    '" class="btn '+(selected===t?'primary':'ghost')+'">'+esc(t[0].toUpperCase()+t.slice(1))+'</button>';
+  const quick=choices.slice(0,6);
+  if(!quick.includes(selected)) quick.push(selected);
+  const other=choices.filter(t=>!quick.includes(t));
+  const sources=new Set();
+  for(const k of S.itemTypes)for(const e of S.list(k)){
+    const source=e.sourceBook||e.sourceCode;
+    if(source)sources.add(source.toLowerCase());
+  }
+  const group=list=>'<div style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0">'+list.map(button).join('')+'</div>';
+  return group(quick)+'<details><summary style="cursor:pointer">More tags and sources</summary>'+
+    group(other)+'<div style="max-height:9em;overflow:auto">'+group([...sources].sort())+'</div></details>';
 };
 S.list = (name) => {
   const a=store()[name] || [];
   if((name==='weapons'||name==='armor') && a.length && !normalized.has(a)){
     equipmentTiers(name,a);
+    materialGear(name,a);
     normalized.add(a);
   }
   if(name==='goods' && a.length && !normalized.has(a)){
