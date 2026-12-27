@@ -135,6 +135,7 @@ UI.render = (opts = {}) => {
   const name = $('#charName'), sub = $('#charSub'), mini = $('#miniPortrait');
   name.textContent = ch.name || 'Unnamed hero';
   { const say = ch.d35 && ch.d35.info && String(ch.d35.info.pronounce || '').trim(); name.title = say ? 'Said: ' + say : ''; name.dataset.say = say || ''; }
+  { const x = window.UX35 && window.UX35.xpInfo ? window.UX35.xpInfo(ch) : null; let b = document.getElementById('tbXp'); const host = sub && sub.parentElement; if (x && host) { if (!b) { b = document.createElement('div'); b.id = 'tbXp'; b.className = 'tb-xp'; host.appendChild(b); } b.className = 'tb-xp' + (x.ready ? ' ready' : ''); b.title = x.xp.toLocaleString() + ' / ' + x.hi.toLocaleString() + ' XP' + (x.ready ? ' · ready to level up' : ''); b.innerHTML = '<i style="width:' + x.pct.toFixed(1) + '%"></i>'; } else if (b) b.remove(); }
   sub.textContent = ch.subtitle || (ch.combat.inCombat ? 'Round ' + ch.combat.round : 'Out of combat');
   const pic = E.activePortrait(ch).src;
   mini.style.backgroundImage = cssUrl(pic);

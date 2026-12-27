@@ -117,6 +117,8 @@ async function onApp(m) {
   if (['publish-start','publish-blob','publish-done'].includes(m.type)) return toApp({type:'publish-result',ok:false,error:'Remote program updates disabled; use verified local installer.'});
   if (m.type === 'party?') return sendParty();
   if (m.type === 'map?') return sendMap();
+  /* ping a token on everyone's map (Foundry's own ping), so the table sees who you mean */
+  if (m.type === 'ping') { try { const t=canvas?.tokens?.get(String(m.tokenId||'')); if(t&&(game.user.isGM||(!t.document.hidden&&t.visible!==false))&&canvas.ping)canvas.ping(t.center); } catch(e){console.warn('PGM ping',e);} return; }
   if (m.type === 'target-token') { try { const layer=canvas?.tokens; if(!layer||m.sceneId&&m.sceneId!==canvas.scene?.id)return; if(!m.tokenId){for(const t of [...(game.user.targets||[])])t.setTarget(false,{releaseOthers:false,groupSelection:false});sendTarget();queueMap();return;} const t=layer.get(String(m.tokenId)); if(t&&(game.user.isGM||(!t.document.hidden&&t.visible!==false)))t.setTarget(!t.isTargeted,{releaseOthers:!m.multi,groupSelection:false});sendTarget();queueMap(); } catch(e){console.warn('PGM target',e);} return; }
 }
 async function postRoll(m) {
@@ -198,7 +200,7 @@ async function sendPeer(m) {
   if ((m.type === 'give-item' || m.type === 'gift-reply') && policy.itemGiving === false) return;
   const to = m.type === 'to-gm-result' || m.type === 'loot-claim' ? 'gm' : String(m.to || '');
   if (to !== 'gm' && (!game.users.get(to) || to === game.user.id)) return;
-  const rec = { id: foundry.utils.randomID(16), at: Date.now(), to, kind: PEER_KIND[m.type], fromName: String(m.fromName || game.user.name).slice(0, 80), giftId: String(m.giftId || '').slice(0, 60), ok: !!m.ok, reason: String(m.reason || '').slice(0, 120), payload: m.payload };
+  const rec = { id: foundry.utils.randomID(16), at: Date.now(), to, kind: PEER_KIND[m.type], fromName: String(m.fromName || game.user.name).slice(0, 80), giftId: String(m.giftId || '').slice(0, 60), ok: !!m.ok, reason: String(m.reason || '').slice(0, 120), paid: Math.max(0, Math.min(1e7, Number(m.paid) || 0)), payload: m.payload };
   let raw = ''; try { raw = JSON.stringify(rec); } catch (e) { return; }
   if (raw.length > 300000) return toApp({ type: 'peer-error', error: 'Too big to send' });
   try { await game.user.setFlag(MOD, 'pgmPeer', raw); } catch (e) { toApp({ type: 'peer-error', error: e.message }); }
@@ -212,7 +214,7 @@ function onPeer(u, change, author) {
   const mine = c.to === game.user.id || (c.to === 'gm' && game.user.isGM);
   if (!mine) return;
   seenPeer.add(c.id); if (seenPeer.size > 1000) seenPeer.delete(seenPeer.values().next().value);
-  toApp({ type: c.kind, fromUserId: u.id, fromUser: u.name, fromName: String(c.fromName || u.name).slice(0, 80), giftId: c.giftId, ok: !!c.ok, reason: c.reason, payload: c.payload });
+  toApp({ type: c.kind, fromUserId: u.id, fromUser: u.name, fromName: String(c.fromName || u.name).slice(0, 80), giftId: c.giftId, ok: !!c.ok, reason: c.reason, paid: Math.max(0, Number(c.paid) || 0), payload: c.payload });
 }
 function timeLabel() {
   const t = Number(game.time.worldTime) || 0;
@@ -226,7 +228,7 @@ function sendParty() {
   const pol=currentPolicy();const members = game.users.filter(u=>!u.isGM).map((u) => {
     const s = publicSheet(parseRecord(u.getFlag(MOD, 'pgmPublicSheet'))), a = u.character;
     const hp = a ? foundry.utils.getProperty(a, 'system.attributes.hp') || {} : {};
-    const own=game.user.isGM||u.id===game.user.id;const showHp=own||pol.alliedHp,showAc=own||pol.alliedAc,showCond=own||pol.alliedConditions;return { userId:u.id,user:u.name,active:u.active,isGM:false,app:!!s,name:s?s.name:a?a.name:u.name,img:(s&&s.img)||(a&&a.img)||'',hp:showHp?(s?.hp??(Number(hp.value)||0)):null,max:showHp?(s?.max??(Number(hp.max)||0)):null,temp:showHp?(s?.temp??(Number(hp.temp)||0)):null,ac:showAc?s?.ac??null:null,conditions:showCond?(s?.conditions||(a?.statuses?[...a.statuses]:[])):[],pools:showHp?(s?.pools||[]):[],level:s?.level??null,sheet:game.user.isGM?s:null };
+    const own=game.user.isGM||u.id===game.user.id;const showHp=own||pol.alliedHp,showAc=own||pol.alliedAc,showCond=own||pol.alliedConditions;return { userId:u.id,user:u.name,active:u.active,isGM:false,app:!!s,name:s?s.name:a?a.name:u.name,img:(s&&s.img)||(a&&a.img)||'',hp:showHp?(s?.hp??(Number(hp.value)||0)):null,max:showHp?(s?.max??(Number(hp.max)||0)):null,temp:showHp?(s?.temp??(Number(hp.temp)||0)):null,ac:showAc?s?.ac??null:null,skills:s&&s.skills?s.skills:null,conditions:showCond?(s?.conditions||(a?.statuses?[...a.statuses]:[])):[],pools:showHp?(s?.pools||[]):[],level:s?.level??null,sheet:game.user.isGM?s:null };
   });
   toApp({ type: 'party', members });
 }
@@ -283,7 +285,7 @@ function sendMap(){
     const isPC=t=>!!t.actor&&game.users.some(u=>!u.isGM&&(u.character?.id===t.actorId||(t.actor.type==='character'&&t.actor.testUserPermission?.(u,'OWNER'))));
     const tokens=scene.tokens.filter(t=>game.user.isGM||(!t.hidden&&t.object?.visible!==false)).slice(0,80).map(t=>{
       const a=t.actor,statuses=[...(a?.statuses||[])].map(String).slice(0,20);
-      const o={id:t.id,name:String(t.name||'').slice(0,120),img:abs(t.texture?.src||a?.img||''),statuses,pc:isPC(t),disposition:t.disposition,targeted:mine.has(t.id),hidden:!!t.hidden};
+      const gs=canvas?.grid?.size||scene.grid?.size||100;const o={id:t.id,name:String(t.name||'').slice(0,120),img:abs(t.texture?.src||a?.img||''),statuses,pc:isPC(t),disposition:t.disposition,targeted:mine.has(t.id),hidden:!!t.hidden,gx:Math.round((Number(t.x)||0)/gs),gy:Math.round((Number(t.y)||0)/gs),gw:Math.max(1,Math.round(Number(t.width)||1)),gh:Math.max(1,Math.round(Number(t.height)||1)),mine:!game.user.isGM&&!!a?.isOwner};
       if(game.user.isGM){const hp=foundry.utils.getProperty(a||{},'system.attributes.hp')||{};const ac=foundry.utils.getProperty(a||{},'system.attributes.ac');const numeric=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v):null;o.hp=numeric(hp.value);o.max=numeric(hp.max);o.ac=numeric(ac?.normal?.total??ac?.normal?.value??ac?.value??(typeof ac==='number'?ac:null));}
       return o;});
     toApp({type:'map',sceneId:scene.id,sceneName:String(scene.name||'').slice(0,120),gm:game.user.isGM,tokens});

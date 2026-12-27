@@ -43,8 +43,9 @@
     (b.off.length ? '<div class="sub">Not counting right now</div>' + b.off.map((x) => line(x, 'qol-off')).join('') : '') + '</div>';
   Q.explain = (id, anchor) => {
     const b = Q.breakdown(id); if (!b) return;
-    const p = UI.pop(Q.explainHtml(b) + '<div class="row35"><button type="button" class="btn sm" id="qolAsk">Ask the Gamemaster</button><button type="button" class="btn primary sm" id="qolOk">Got it</button></div>', anchor);
+    const p = UI.pop(Q.explainHtml(b) + '<div class="row35"><button type="button" class="btn sm" id="qolAsk">Ask the Gamemaster</button>' + (window.Inspect35 ? '<button type="button" class="btn sm" id="qolPin" title="A side panel that stays open while you look at other numbers">Keep open</button>' : '') + '<button type="button" class="btn primary sm" id="qolOk">Got it</button></div>', anchor);
     p.querySelector('#qolOk').onclick = () => UI.closePop();
+    const pin = p.querySelector('#qolPin'); if (pin) pin.onclick = () => { UI.closePop(); window.Inspect35.open(id); };
     p.querySelector('#qolAsk').onclick = () => { UI.closePop(); Q.askStat(id); };
   };
   const plain = (b) => b.on.map((x) => (typeof x.v === 'number' ? sgn(x.v) : x.v) + ' ' + x.label).join('\n') + (b.off.length ? '\nNot counting: ' + b.off.map((x) => x.label + ' (' + x.why + ')').join('; ') : '');
@@ -106,6 +107,7 @@
     const items = [];
     if (thing.kind === 'stat') {
       items.push({ label: 'Why is it ' + Q.shown(thing.id) + '?', icon: 'scroll-unfurled', go: () => Q.explain(thing.id, thing.el) });
+      if (window.Inspect35) items.push({ label: 'Keep it open (Inspector)', icon: 'magnifying-glass', go: () => window.Inspect35.open(thing.id) });
       items.push({ label: 'Ask the Gamemaster', icon: 'crystal-ball', go: () => Q.askStat(thing.id) });
     } else if (thing.kind === 'attack') {
       items.push({ label: 'Why these numbers?', icon: 'scroll-unfurled', go: () => Q.explainAttack(thing.id, thing.el) });

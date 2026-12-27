@@ -51,6 +51,26 @@ function preview(ch, st, p) {
       (extra ? '<p class="lu-new-atk">' + icon('crossed-swords') + ' You gain another attack!</p>' : '') + '</section>';
   } catch (e) { return ''; }
 }
+/* respec: a copy of the character from just before each level-up (last 3), so "Respec last level" can put you back
+   and you pick again. Big pictures are left out of the copy (kept as they are now) so saves stay small. */
+const SNAP_KEYS = ['d35', 'features', 'groups', 'hotbar', 'hotbars', 'resources', 'hp', 'refreshes'];
+const BIG = 20000;
+const strip = (o) => { if (Array.isArray(o)) return o.map(strip); if (o && typeof o === 'object') { const r = {}; for (const [k, v] of Object.entries(o)) { if (k === 'levelSnaps') continue; r[k] = typeof v === 'string' && v.length > BIG ? { __big: 1 } : strip(v); } return r; } return o; };
+const unstrip = (snap, cur) => { if (snap && typeof snap === 'object' && snap.__big === 1) return cur; if (Array.isArray(snap)) return snap.map((v, i) => unstrip(v, Array.isArray(cur) ? cur[i] : undefined)); if (snap && typeof snap === 'object') { const r = {}; for (const [k, v] of Object.entries(snap)) r[k] = unstrip(v, cur && typeof cur === 'object' ? cur[k] : undefined); return r; } return snap; };
+LU.snap = (ch, toLevel) => {
+  if (!ch || !ch.d35) return; const copy = {};
+  for (const k of SNAP_KEYS) if (ch[k] !== undefined) copy[k] = strip(E.clone(ch[k]));
+  const list = (ch.levelSnaps = Array.isArray(ch.levelSnaps) ? ch.levelSnaps : []);
+  list.push({ at: Date.now(), from: toLevel - 1, to: toLevel, data: copy }); while (list.length > 3) list.shift();
+};
+LU.canRespec = (ch) => !!(ch && Array.isArray(ch.levelSnaps) && ch.levelSnaps.length);
+LU.respec = async () => {
+  const A = window.App, ch = A && A.ch; if (!LU.canRespec(ch)) return UI.toast({ text: 'Nothing to respec yet', sub: 'Each level-up from now on can be redone from here.', kind: 'info' });
+  const s = ch.levelSnaps[ch.levelSnaps.length - 1];
+  if (!(await UI.confirm('Respec level ' + s.to + '?', 'You go back to level ' + s.from + ' exactly as you were before that level-up (feats, skills, HP, class features), then you can level up again and choose differently. Things you changed since then on those parts of the sheet go back too. Undo still works.', 'Respec'))) return;
+  A.act('Respec: back to level ' + s.from, () => { for (const [k, v] of Object.entries(s.data)) ch[k] = unstrip(E.clone(v), ch[k]); ch.levelSnaps.pop(); });
+  UI.toast({ text: 'Back to level ' + s.from, sub: 'Campfire → Level up to choose again.', kind: 'gold', icon: 'upgrade' });
+};
 LU.open = async () => {
   const ch = window.App.ch; if (!ch || !ch.d35) return;
   await window.SRD.load('classes', 'feats');
@@ -121,6 +141,7 @@ LU.open = async () => {
     const picked = st.feats.slice();
     UI.closeModal();
     setTimeout(() => document.dispatchEvent(new CustomEvent('pg:levelup', { detail: { to: p.next } })), 400);
+    try { LU.snap(window.App.ch, p.next); } catch (e) { /* a respec copy is a bonus; never block the level */ }
     window.App.edit((c) => {
       const dd = c.d35;
       for (const [side, idx, nw] of [['A', st.a, st.newA], ['B', st.b, st.newB]]) {

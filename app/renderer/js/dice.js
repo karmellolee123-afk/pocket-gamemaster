@@ -97,11 +97,13 @@ const cardHtml = (res) => {
       (res.adv ? '<div class="rc-adv-done">' + (res.adv === 'adv' ? 'Advantage (picked after the roll): kept the higher' : 'Disadvantage (picked after the roll): kept the lower') + '</div>' : res.noAdv ? '' : '<div class="rc-adv"><button type="button" class="mini-btn" data-adv="adv">▲ Advantage</button><button type="button" class="mini-btn" data-adv="dis">▼ Disadvantage</button></div>');
   }
   if (res.kind === 'attack') {
+    const shownN = res._step ? Math.max(1, Math.min(res.hits.length, res._shown || 1)) : res.hits.length;
+    const stepFoot = res.hits.length > 1 ? '<div class="rc-step">' + (res._step && shownN < res.hits.length ? '<button type="button" class="mini-btn" data-next-swing>Next swing (' + (shownN + 1) + ' of ' + res.hits.length + ', ' + (res.hits[shownN].bonus >= 0 ? '+' : '−') + Math.abs(res.hits[shownN].bonus) + ')</button>' : '') + '<button type="button" class="mini-btn" data-swing-mode title="Show the swings one at a time or all at once (remembered)">' + (res._step ? 'All at once' : 'One swing at a time') + '</button></div>' : '';
     return '<div class="rc-h"><b>' + esc(res.label) + '</b><small>' + res.hits.length + (res.hits.length === 1 ? ' attack' : ' attacks') + '</small></div>' +
-      res.hits.map((h) => '<div class="rc-atk' + (h.threat ? ' threat' : '') + '"><span class="rc-d20 sm' + (h.nat20 ? ' crit' : h.nat1 ? ' fail' : '') + '">' + h.d20 + '</span><span>' + (h.bonus >= 0 ? '+' : '−') + Math.abs(h.bonus) + ' =</span><b class="rc-hit">' + h.total + '</b>' +
+      res.hits.slice(0, shownN).map((h) => (h._tgt ? '<div class="rc-swing-tgt">→ ' + esc(h._tgt) + '</div>' : '') + '<div class="rc-atk' + (h.threat ? ' threat' : '') + '"><span class="rc-d20 sm' + (h.nat20 ? ' crit' : h.nat1 ? ' fail' : '') + '">' + h.d20 + '</span><span>' + (h.bonus >= 0 ? '+' : '−') + Math.abs(h.bonus) + ' =</span><b class="rc-hit">' + h.total + '</b>' +
         '<span class="rc-dmg">' + (h._resolved&&!h.hit?0:h.dmg.total) + (h.critExtra ? ' <i class="crit">+' + h.critExtra.total + ' crit</i>' : '') + (h._resolved?(h.hit?' rolled dmg':' dmg (miss)'):' potential dmg') + '</span>' +
         (h.threat ? '<span class="rc-badge crit">' + (h.confirm.skipped?'Critical threat (no confirmation)':'Threat · confirm ' + h.confirm.total + (h.confirm.auto ? ' (nat 20)' : '')) + '</span>' : '') + (h.nat1 ? '<span class="rc-badge fail">Natural 1</span>' : '') + (h._resolved ? '<small>'+(h.hit?(h.confirmed?'Confirmed critical':'Hit'):'Miss')+'</small>' : '<div class="rc-resolve"><button type="button" class="mini-btn" data-resolve="'+h.i+':hit" '+(h.nat1?'disabled':'')+'>Hit</button><button type="button" class="mini-btn" data-resolve="'+h.i+':miss" '+(h.nat20?'disabled':'')+'>Miss</button>'+(h.threat&&!h.confirm.nat1?'<button type="button" class="mini-btn" data-resolve="'+h.i+':crit">Crit</button>':'')+'</div>') + '</div>').join('') +
-      '<div class="rc-foot">' + (res.hits.some((h) => h.types.length) ? esc([...new Set(res.hits.flatMap((h) => h.types))].join(', ')) : '') + '</div>';
+      stepFoot + '<div class="rc-foot">' + (res.hits.some((h) => h.types.length) ? esc([...new Set(res.hits.flatMap((h) => h.types))].join(', ')) : '') + '</div>';
   }
   return '<div class="rc-h"><b>' + esc(res.label) + '</b></div><div class="rc-main"><span class="rc-total">' + res.total + '</span></div><div class="rc-rows">' + res.parts.map((p) => '<span>' + p.d + ': ' + p.rolls.join(', ') + (p.more ? ' … and ' + p.more + ' more dice' : '') + '</span>').join('') + (res.flat ? '<span>' + (res.flat >= 0 ? '+' : '') + res.flat + '</span>' : '') + '</div>';
 };
@@ -126,6 +128,8 @@ Dice.show = (res, opts = {}) => {
   const tgHTML=tg?' <span class="rc-tgt">→ '+(tgPic?'<img src="'+esc(tgPic)+'" alt="" data-ml-initial="'+esc((tg.name||'?').charAt(0).toUpperCase())+'"> ':'')+'<b>'+esc(tg.name)+'</b>'+(tg.count>1?' <small>+'+(tg.count-1)+'</small>':'')+'</span>':'';
   const identityHTML=identity?identity.source+(identity.target?' → '+identity.target:''):normal+tgHTML;
   const big = opts.big != null ? opts.big : Dice.bigFor(res);
+  /* full attacks: one swing at a time by default (like a video game), so you can pick a new target between swings */
+  if (res.kind === 'attack' && res.hits && res.hits.length > 1 && res._step == null) { let pref = '1'; try { pref = localStorage.getItem('pgm-swing-step') || '1'; } catch (e) { /* */ } res._step = pref === '1'; res._shown = 1; const tg0 = window.Target35 && window.Target35.state(); if (tg0 && res._step) res.hits[0]._tgt = tg0.name; }
   if (!host) { host = document.createElement('div'); host.id = 'rollHost'; document.body.appendChild(host); }
   const card = document.createElement('div');
   card.className = 'rollcard' + (big ? ' big' : '');
@@ -135,6 +139,8 @@ Dice.show = (res, opts = {}) => {
   card.addEventListener('click', e => {
     const ab = e.target.closest('[data-adv]');
     if (ab && res.kind === 'check' && !res.adv) { Dice.applyAdvantage(res, ab.dataset.adv); card.querySelector('.rc-body').innerHTML = cardHtml(res); const sp = card.querySelector('.rc-spin text'); if (sp) sp.textContent = res.d20; return; }
+    if (res.kind === 'attack' && e.target.closest('[data-next-swing]')) { res._shown = (res._shown || 1) + 1; const h = res.hits[res._shown - 1]; const tg = window.Target35 && window.Target35.state(); if (h && tg) h._tgt = tg.name; card.querySelector('.rc-body').innerHTML = cardHtml(res); return; }
+    if (res.kind === 'attack' && e.target.closest('[data-swing-mode]')) { res._step = !res._step; res._shown = res._step ? 1 : res.hits.length; try { localStorage.setItem('pgm-swing-step', res._step ? '1' : '0'); } catch (err) { /* */ } card.querySelector('.rc-body').innerHTML = cardHtml(res); return; }
     const btn=e.target.closest('[data-resolve]'); if(!btn || res.kind!=='attack')return;
     const [i,mode]=btn.dataset.resolve.split(':'); const h=res.hits[Number(i)];
     if(!h||h._resolved||(!window.App||!window.App.ch||window.App.ch.id!==res.characterId))return;

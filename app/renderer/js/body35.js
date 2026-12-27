@@ -240,8 +240,10 @@ function inventory(ch, V) {
   h += section('On you', null, contents(d, null), { icon: 'knapsack', sub: 'Carried loose or in your hands' });
   for (const box of d.gear.items.filter((x) => x.container && !x.stored && !x.dropped)) h += section(box.name, box.id, contents(d, box.id));
   h += section('Laid out on the board', 'board', d.gear.items.filter((x) => x.board && !x.equipped), { icon: 'table', cls: 'board', sub: 'Still counts as carried', empty: 'Drag things here to lay them out' });
-  const gone = d.gear.items.filter((x) => (x.stored || x.dropped) && !x.equipped);
-  h += section('Dropped or stored', 'dropped', gone, { icon: 'chest', cls: 'gone', sub: 'Not carried (doesn’t count)', empty: 'Right-click an item → Drop it' });
+  const chest = d.gear.items.filter((x) => x.stored && !x.dropped && !x.equipped);
+  const gone = d.gear.items.filter((x) => x.dropped && !x.equipped);
+  h += section('Camp chest', 'chest', chest, { icon: 'chest', cls: 'gone', sub: 'Left at camp: doesn’t count toward your load', empty: 'Right-click an item → Put in the camp chest' });
+  h += section('Dropped', 'dropped', gone, { icon: 'drop', cls: 'gone', sub: 'Not carried (doesn’t count)', empty: 'Right-click an item → Drop it' });
   return h;
 }
 
@@ -403,6 +405,8 @@ B.itemMenu = (id, anchor) => {
   if (it.equipped) items.push({ label: 'Take off', icon: 'cancel', go: () => B.unequip(id) }); else if (B.canEquip(it)) items.push({ label: 'Equip (or double-click)', icon: 'checked-shield', go: () => B.equip(id, B.equipSlotFor(it)) });
   if (it.weapon && !it.equipped) items.push({ label: 'Equip in off hand', icon: 'crossed-swords', go: () => B.equip(id, 'off') });
   if (window.Gifts35) items.push({ label: it.giving ? 'Offered — waiting for an answer' : 'Give to…', icon: 'swap-bag', go: () => window.Gifts35.open(id, anchor) });
+  if (window.Gifts35 && !it.giving && window.Foundry && window.Foundry.connected) items.push({ label: 'Sell to a friend…', icon: 'two-coins', go: () => window.Gifts35.open(id, anchor, { sell: true }) });
+  items.push(it.stored ? { label: 'Take out of the camp chest', icon: 'chest', go: () => window.App.edit(() => { it.stored = false; delete it.storedAt; it.in = null; }) } : { label: 'Put in the camp chest', icon: 'chest', go: () => window.App.edit(() => { it.equipped = false; it.board = false; it.dropped = false; it.stored = true; it.storedAt = 'Camp chest'; it.in = null; }) });
   items.push({ label: it.board ? 'Put back in your pack' : 'Lay out on the board', icon: 'table', go: () => B.move(id, it.board ? 'root' : 'board') });
   for (const box of d.gear.items.filter((x) => x.container && x !== it && x.id !== it.in)) items.push({ label: 'Move to ' + box.name, icon: 'swap-bag', go: () => B.move(id, box.id) });
   if (it.in) items.push({ label: 'Take out of the bag', icon: 'knapsack', go: () => B.move(id, 'root') });

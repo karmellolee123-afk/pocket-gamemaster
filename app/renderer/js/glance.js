@@ -64,7 +64,7 @@
     const map = window.MapList ? window.MapList.html() : '';
     const TN = window.Turns35, turns = TN && d ? TN.turnBox(ch) : '', more = TN && d ? TN.usesBox(ch, V) + TN.checksBox(ch, V) : '';
     h += turns + ready + now + more + map + (window.Condition32?.sheet(ch)||'')+(window.Foundry?.bindingHtml34?.(ch)||'') +
-      (ch.d35?'<section class="s35-card gl-box"><h3>Combat tools</h3><div class="chips"><button type="button" class="btn sm" data-ws="combat-tools">Combat &amp; rules tools</button><button type="button" class="btn sm" data-ux-aid title="Give a friend +2 on their next check, attack or AC">Aid another</button><button type="button" class="btn sm" data-tools34="target">Select targets</button><button type="button" class="btn sm" data-a="reset-combat">Reset combat</button><button type="button" class="btn sm" data-tools34="log">Combat log</button></div></section>':'')+pinned(ch,V)+'</div>';
+      (ch.d35?'<section class="s35-card gl-box"><h3>Combat tools</h3><div class="chips"><button type="button" class="btn sm" data-ws="combat-tools">Combat &amp; rules tools</button><button type="button" class="btn sm" data-ux-aid title="Give a friend +2 on their next check, attack or AC">Aid another</button><button type="button" class="btn sm" data-w3-pskills title="Who in the party is best at Spot, Diplomacy and the rest">Party skills</button><button type="button" class="btn sm" data-tools34="target">Select targets</button><button type="button" class="btn sm" data-a="reset-combat">Reset combat</button><button type="button" class="btn sm" data-tools34="log">Combat log</button></div></section>':'')+pinned(ch,V)+'</div>';
     // (the old bottom "Go to" row is gone: the Menu button and Esc already do this)
     h += '</div>';
     return h;

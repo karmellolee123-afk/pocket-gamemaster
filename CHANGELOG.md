@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.3.48
+
+Waves 2 and 3 of the feature list, a tidier home screen, and fight-night tools. **Update the Pocket Gamemaster Link module in Foundry to 1.8.15** (Foundry → Add-on Modules → Check for Updates) for flanking, map pings, party skills and selling.
+
+**In the fight**
+- **Stances row** under the fight strip: Power Attack, Combat Expertise, Fight Defensively, Total Defense, Charge, Rage. One click each; the amount box sits right next to it (no popup).
+- **Reactions row:** attacks of opportunity left this round (click to record one), a readied action that clears when the round moves on, and your immediate-action abilities.
+- **Full attacks one swing at a time,** with the target noted on each swing so you can switch targets between swings. "All at once" if you prefer (remembered).
+- **Flanking from the map:** you and an ally on opposite sides of your target adds +2 to melee attacks by itself.
+- **Target card:** 📍 Ping it on everyone's Foundry map, and **Recall lore**: a Knowledge check (DC 10 + its Hit Dice) that reveals immunities and weak spots. Your spellbook then flags spells it shrugs off and the good picks.
+- **Party skills** (Combat tools): who in the party should roll Spot, Diplomacy and the rest.
+
+**Your character**
+- **XP bar** in Experience and under your name, with **+ Add XP** that can split an encounter ("1200 / 4"). Hidden for milestone games.
+- **Resistance icons** on Defenses: 🔥 ❄️ ⚡ 🧪 🛡️ and more.
+- **What makes you special** on the Feats page; star (☆) any ability to list it there.
+- **Inspector:** right-click a number → "Keep it open (Inspector)" for a side panel with every bonus, what doesn't stack and why.
+- **Respec last level** (Campfire): back to before your last level-up so you can choose again.
+- **Feat finder:** filter feats by what they improve (Attack, AC, Saves, Skills, Spells…) and "only ones I qualify for".
+- **Spell sets:** save today's preparations as "Dungeon day" and load them in one click.
+- **Inspiration** now says "Inspiration" next to the ✦.
+
+**Gear**
+- **Camp chest:** leave things at camp; they stop counting toward your load.
+- **Sell to a friend:** set a price; they accept, the coins move, the item moves.
+- **Drag an item onto a portrait** to give it.
+- **Select** several items and move, tag, junk or delete them at once.
+- **Shop:** buy from the rulebook with a cart and a total, paid from your purse.
+- **Identify:** mark an item unidentified ("Unidentified ring") and identify it later.
+- **History** on every item: what happened to it and when.
+
+**Table and sessions**
+- **Tonight's rolls** (Journal): nat 20s, nat 1s, average d20, coldest streak, best moment, and a **Session recap** to copy.
+- **Night watches** (Campfire): split the night, see your watch, roll Spot and Listen.
+
+**Home screen and settings**
+- **Tidier home screen:** boxes go in order (fight first, then defense and offense, checks, map). Long boxes go two columns wide instead of tall, and anything still long gets a **Show all** button. **Tidy up** re-packs a messy layout (Undo puts it back).
+- **Layouts:** save a box layout and use it on any character.
+- **Settings search** and **colour-blind mode** (blue and orange with shapes instead of red and green).
+- **Controller support:** D-pad or stick moves, A presses, B goes back, bumpers flip menu tabs.
+
 ## 0.3.47
 
 See who you're attacking, your own shortcut keys, and the class line fixed. **Update the Pocket Gamemaster Link module in Foundry to 1.8.14** (Foundry → Add-on Modules → Check for Updates) so token pictures come through.

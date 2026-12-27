@@ -47,7 +47,75 @@
     if (ending.length) bits.push('<span class="st-warn">ends this round: ' + esc(ending.slice(0, 3).join(', ')) + '</span>');
     if (window.Foundry && window.Foundry.connected) bits.push('<button type="button" class="mini-btn" data-ux-aid>Aid another</button>');
     const aid = (ch.pendingAid || []).map((x) => '+2 ' + (x.on === 'ac' ? 'AC' : x.on) + ' from ' + esc(x.from)); if (aid.length) bits.push('<span class="st-aid">' + aid.join(', ') + '</span>');
-    return '<div class="st-strip' + (s && s.mine ? ' mine' : '') + '" role="status">' + bits.join('<i>·</i>') + '</div>';
+    return '<div class="st-strip' + (s && s.mine ? ' mine' : '') + '" role="status">' + bits.join('<i>·</i>') + '</div>' + U.stances(ch) + U.reactions(ch);
+  };
+  /* stances: the combat options you flip every turn, one click each, amount right there (Hero Lab's best idea) */
+  const STANCES = [['Power Attack', /^power attack$/i], ['Combat Expertise', /^combat expertise$/i], ['Fight Defensively', /^fight(ing)? defensively$/i], ['Total Defense', /^total defen[cs]e$/i], ['Charge', /^charge$/i], ['Rage', /^(barbarian )?rage$/i]];
+  /* reactions: what you can still do on other people's turns. AoOs left (from the action pips), a readied action that
+     clears when the round moves on, and your immediate-action abilities in one place */
+  const roundKey = (ch) => String((ch.combat && ch.combat.encounter) || 0) + ':' + String((ch.combat && ch.combat.round) || 0);
+  U.readied = (ch) => { const r = ch.combat && ch.combat.readied; return r && r.key === roundKey(ch) && r.text ? r.text : ''; };
+  U.reactions = (ch) => {
+    const V = window.App && window.App.V; const av = V && V.actions && V.actions.aoo;
+    const left = av ? Math.max(0, (Number(av.max) || 0) - (Number(av.used) || 0)) : null;
+    const imm = (ch.features || []).filter((f) => f.action === 'immediate' && f.kind !== 'condition' && !f.on).slice(0, 4);
+    const rd = U.readied(ch);
+    const bits = [];
+    if (left != null) bits.push('<button type="button" class="mini-btn' + (left ? '' : ' st-spent') + '" data-ux-aoo title="Record an attack of opportunity (who and what provoked it)">AoO ' + left + '/' + (Number(av.max) || 0) + ' left</button>');
+    bits.push(rd ? '<span class="st-ready">Readied: <b>' + esc(rd) + '</b> <button type="button" class="mini-btn" data-ux-ready-clear title="Used it, or changed your mind">×</button></span>' : '<button type="button" class="mini-btn" data-ux-ready title="Ready an action: write the trigger and what you\'ll do. Clears when the round moves on.">Ready an action</button>');
+    for (const f of imm) bits.push('<button type="button" class="mini-btn" data-a="use" data-id="' + esc(f.id) + '" title="Immediate action: ' + esc(f.desc || f.name) + '">⚡ ' + esc(f.name) + '</button>');
+    return '<div class="st-stances st-reacts"><span class="st-lab">Reactions</span>' + bits.join('') + '</div>';
+  };
+  document.addEventListener('click', async (e) => {
+    const t = e.target.closest && e.target.closest('[data-ux-aoo],[data-ux-ready],[data-ux-ready-clear]'); if (!t) return;
+    const A = window.App, ch = A && A.ch; if (!ch) return;
+    if (t.hasAttribute('data-ux-aoo')) { if (window.CombatTools35 && window.CombatTools35.openAoO) { try { window.CombatTools35.openAoO(); } catch (err) { UI.toast({ text: err.message, kind: 'warn' }); } } return; }
+    if (t.hasAttribute('data-ux-ready-clear')) { A.act('Readied action cleared', () => { if (ch.combat) delete ch.combat.readied; }); return; }
+    const txt = await UI.prompt('Ready an action', 'Trigger and action, e.g. "If the ogre steps next to me, I attack it". It clears when the round moves on.', '');
+    if (txt && String(txt).trim()) A.act('Readied an action', () => { ch.combat.readied = { key: roundKey(ch), text: String(txt).trim().slice(0, 160) }; });
+  });
+  /* XP: how far to the next level (3.5 table, by ECL). Hidden for milestone games (XP left at 0) */
+  U.xpInfo = (ch) => {
+    const d = ch && ch.d35; if (!d) return null; const xp = num(d.xp); if (xp <= 0) return null;
+    const lvl = (d.classes || []).reduce((n, c) => n + num(c.level), 0) + num(d.race && d.race.hd) + num(d.race && d.race.la);
+    const lo = 500 * lvl * (lvl - 1), hi = 500 * (lvl + 1) * lvl;
+    return { xp, lvl, lo, hi, pct: Math.max(0, Math.min(100, ((xp - lo) / Math.max(1, hi - lo)) * 100)), ready: xp >= hi };
+  };
+  U.xpBar = (ch) => {
+    const x = U.xpInfo(ch); if (!x) return '';
+    return '<div class="xpbar' + (x.ready ? ' ready' : '') + '" title="' + x.xp.toLocaleString() + ' / ' + x.hi.toLocaleString() + ' XP"><i style="width:' + x.pct.toFixed(1) + '%"></i></div><small class="xp-txt">' + (x.ready ? '<b>Ready to level up!</b> ' : '') + x.xp.toLocaleString() + ' / ' + x.hi.toLocaleString() + ' XP · ' + Math.max(0, x.hi - x.xp).toLocaleString() + ' to go</small>';
+  };
+  document.addEventListener('click', async (e) => {
+    if (!(e.target.closest && e.target.closest('[data-ux-addxp]'))) return;
+    const A = window.App, ch = A && A.ch; if (!ch || !ch.d35) return;
+    const v = await UI.prompt('Add XP', 'The encounter total. To split it, type it like "1200 / 4" (4 party members).', '');
+    if (v == null) return; const m = /^\s*([\d,]+)\s*(?:\/\s*(\d+))?\s*$/.exec(String(v)); if (!m) { UI.toast({ text: 'Type a number, or a number / party size', kind: 'warn' }); return; }
+    const add = Math.floor(Number(m[1].replace(/,/g, '')) / Math.max(1, Number(m[2] || 1))); if (!add) return;
+    const before = U.xpInfo(ch);
+    A.act('+' + add.toLocaleString() + ' XP', () => { ch.d35.xp = num(ch.d35.xp) + add; });
+    const after = U.xpInfo(ch);
+    UI.toast({ text: '+' + add.toLocaleString() + ' XP', sub: after && after.ready && !(before && before.ready) ? 'Ready to level up! Campfire → Level up.' : after ? (after.hi - after.xp).toLocaleString() + ' XP to the next level' : '', kind: 'gold' });
+  });
+  /* a stance with an amount turns on with the amount in its box (no extra popup) */
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-ux-stance-id]'); if (!b) return;
+    const A = window.App, ch = A && A.ch; if (!ch) return; const id = b.getAttribute('data-ux-stance-id'); const f = ch.features.find((x) => x.id === id); if (!f) return;
+    if (f.on) { A.useFeature(id, b); return; }
+    const box = b.parentElement && b.parentElement.querySelector('.st-n'); const n = box ? Number(box.value) || Number(f.n) || 1 : Number(f.n) || 1;
+    A.useFeature(id, b, { n });
+  });
+  U.stanceFeats = (ch) => STANCES.map(([lab, re]) => { const f = (ch.features || []).find((x) => re.test(String(x.name || '').trim())); return f ? { lab, f } : null; }).filter(Boolean);
+  U.stances = (ch) => {
+    const list = U.stanceFeats(ch);
+    if (!list.length) return '<div class="st-stances"><span class="st-lab">Stances</span><button type="button" class="mini-btn" data-a="kit-add" data-id="buffs35" title="Adds Power Attack, Combat Expertise, Fight Defensively, Total Defense, Charge and the common buffs">+ Add stances</button></div>';
+    return '<div class="st-stances"><span class="st-lab">Stances</span>' + list.map(({ lab, f }) => {
+      const on = !!f.on, p = f.param;
+      const V = window.App && window.App.V, E = window.Engine;
+      const ev = (x) => { if (x == null || x === '') return null; const n = Number(x); if (Number.isFinite(n)) return n; try { const v = E && E.evalIn && V ? Math.floor(E.evalIn(V, String(x), { n: Number(f.n) || 0 })) : NaN; return Number.isFinite(v) ? v : null; } catch (err) { return null; } };
+      const lo = ev(p && p.min), hi = p ? ev(p.max) : null;
+      const amt = p ? '<input type="number" class="st-n" data-param="' + esc(f.id) + '" value="' + (Number(f.n) || ev(p.def) || 0) + '"' + (lo != null ? ' min="' + lo + '"' : '') + (hi != null ? ' max="' + hi + '"' : '') + ' step="' + esc(p.step || 1) + '" aria-label="' + esc(lab) + ' ' + esc(p.label || 'amount') + '" title="' + esc(p.label || 'Amount') + '">' : '';
+      return '<span class="st-stance' + (on ? ' on' : '') + '"><button type="button" class="mini-btn" data-' + (p ? 'ux-stance' : 'a="use" data') + '-id="' + esc(f.id) + '" aria-pressed="' + on + '" title="' + esc(f.desc || lab) + '">' + (on ? '✓ ' : '') + esc(lab) + '</button>' + amt + '</span>';
+    }).join('') + '</div>';
   };
 
   /* ---------- bag sorting ---------- */
@@ -260,8 +328,50 @@
   };
 })();
 document.addEventListener('click', (e) => {
+  const w = e.target.closest && e.target.closest('[data-ux-watch],[data-ux-respec]');
+  if (w) { if (w.hasAttribute('data-ux-respec')) { if (window.LevelUp) window.LevelUp.respec(); } else window.UX35.watches(); return; }
   const t = e.target.closest && e.target.closest('[data-ux-aid],[data-ux-share],[data-ux-remind]'); if (!t) return;
   if (t.hasAttribute('data-ux-aid')) window.UX35.aid(t);
   else if (t.hasAttribute('data-ux-share')) window.UX35.shareBuff(t.getAttribute('data-ux-share'), t);
   else window.UX35.addReminder();
 });
+/* night watches: split the 8-hour rest between the party, see your watch, roll Spot and Listen for it.
+   Party comes from Foundry when linked, else the names you typed last time. Order is kept on the character. */
+(() => {
+  const U = window.UX35; if (!U) return;
+  const esc = (s) => UI.esc(s);
+  U.watchParty = (ch) => {
+    const F = window.Foundry, names = [];
+    if (F && F.connected) for (const m of F.party || []) if (m && m.name && !names.includes(m.name)) names.push(m.name);
+    if (!names.includes(ch.name)) names.unshift(ch.name);
+    const saved = (ch.camp && Array.isArray(ch.camp.watch) ? ch.camp.watch : []).filter((n) => n);
+    if (saved.length) { const order = saved.filter((n) => names.includes(n) || !(F && F.connected)); for (const n of names) if (!order.includes(n)) order.push(n); return order; }
+    return names;
+  };
+  U.watchPlan = (names, hours = 8) => { const n = Math.max(1, names.length), each = hours / n; return names.map((nm, i) => ({ name: nm, from: i * each, to: (i + 1) * each })); };
+  const hh = (h) => { const m = Math.round(h * 60); return Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : ''); };
+  U.watches = () => {
+    const A = window.App, ch = A && A.ch; if (!ch) return;
+    let names = U.watchParty(ch);
+    const body = () => {
+      const plan = U.watchPlan(names);
+      return '<p class="muted">The night is 8 hours. Elves and others who trance need only 4, so they can take a longer watch.</p><ol class="watch-list">' + plan.map((p, i) => '<li class="' + (p.name === ch.name ? 'me' : '') + '"><span class="w-time">' + hh(p.from) + '–' + hh(p.to) + '</span><b>' + esc(p.name) + '</b>' + (p.name === ch.name ? ' <small>(you)</small>' : '') + '<span class="grow"></span><button type="button" class="mini-btn" data-w-up="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Earlier">↑</button><button type="button" class="mini-btn" data-w-rm="' + i + '" aria-label="Remove">×</button></li>').join('') + '</ol>' +
+        '<div class="row35"><button type="button" class="btn sm" data-w-add>+ Add someone</button><span class="grow"></span><button type="button" class="btn sm" data-w-roll="Spot">Roll Spot</button><button type="button" class="btn sm" data-w-roll="Listen">Roll Listen</button></div>';
+    };
+    const save = () => A.quiet((c) => { c.camp = c.camp || {}; c.camp.watch = names.slice(); });
+    UI.modal({
+      title: 'Night watches', icon: 'night-sky', body: '<div id="watchEd">' + body() + '</div>',
+      footer: '<span class="grow"></span><button class="btn primary" data-close>Done</button>',
+      onMount: (root) => {
+        const wrap = root.querySelector('#watchEd'); const redraw = () => { wrap.innerHTML = body(); };
+        wrap.addEventListener('click', async (e) => {
+          const up = e.target.closest('[data-w-up]'), rm = e.target.closest('[data-w-rm]'), add = e.target.closest('[data-w-add]'), roll = e.target.closest('[data-w-roll]');
+          if (up) { const i = +up.dataset.wUp; if (i > 0) { [names[i - 1], names[i]] = [names[i], names[i - 1]]; save(); redraw(); } return; }
+          if (rm) { names.splice(+rm.dataset.wRm, 1); save(); redraw(); return; }
+          if (add) { const v = await UI.prompt('Add to the watch', 'A name (an NPC or a friend without the app).', ''); if (v && String(v).trim()) { names.push(String(v).trim().slice(0, 40)); save(); redraw(); } return; }
+          if (roll) { const sk = roll.dataset.wRoll; const st = (ch.stats || []).find((x) => String(x.name || '').toLowerCase() === sk.toLowerCase()); const sv = st && A.V && A.V.stats ? A.V.stats[st.id] : null; const mod = sv ? Number(sv.value) || 0 : 0; if (window.Dice && window.Dice.check) window.Dice.check(sk + ' (night watch)', mod, {}); }
+        });
+      },
+    });
+  };
+})();

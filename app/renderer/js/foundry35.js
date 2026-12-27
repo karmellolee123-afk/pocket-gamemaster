@@ -87,6 +87,9 @@ F.requestEffect=async(res,kind,sel)=>{if(F.connected&&!F.status.isGM&&!F.canSync
 
 /* ---------- keep Foundry's actor in step with the app ---------- */
 const condIds = (ch) => ch.features.filter((f) => f.origin && f.origin.type === 'condition' && f.on).map((f) => f.origin.id);
+/* the skills the party compares (who should roll Spot?): shared with your table, numbers only */
+F.PARTY_SKILLS = ['Spot', 'Listen', 'Search', 'Sense Motive', 'Diplomacy', 'Bluff', 'Intimidate', 'Gather Information', 'Hide', 'Move Silently', 'Survival', 'Heal', 'Knowledge (arcana)', 'Knowledge (religion)', 'Spellcraft', 'Use Magic Device'];
+F.partySkills = (ch) => { const V = window.App && window.App.V; if (!ch || !ch.d35 || !V || !V.stats) return null; const out = {}; for (const n of F.PARTY_SKILLS) { const st = (ch.stats || []).find((x) => String(x.name || '').toLowerCase() === n.toLowerCase()); const sv = st && V.stats[st.id]; if (sv && Number.isFinite(Number(sv.value))) out[n] = Math.round(Number(sv.value)); } return out; };
 F.summary = (ch) => {
   const V = window.App.V, d = ch.d35, hp = E.healthPool(ch), pv = hp ? V.pools[hp.id] : { cur: 0, max: 0, temp: 0 };
   const s = (id) => (V.stats[id] ? V.stats[id].value : null);
@@ -106,7 +109,7 @@ F.syncNow = (force) => {
   const conds = condIds(ch).sort(); const ck = conds.join(',');
   const clear=(ch.combat.pgmConditionClear32||[]).filter(x=>!conds.includes(x));
   if (force || ck !== F.last.conds || F.last.condChar!==ch.id || (clear.length&&!F.condPending&&!F.condFailed32)) { const prev=F.last.condChar===ch.id?String(F.last.conds||'').split(',').filter(Boolean):[];F.last.conds=ck;F.last.condChar=ch.id;const seq=E.uid('cond');if(F.moduleAtLeast('1.8.8'))F.condPending={seq,character:ch.id,until:Date.now()+10000,clear};F.condFailed32=false;F.send({ type: 'conditions', on: conds, remove:[...new Set([...prev,...clear])].filter(x=>!conds.includes(x)),seq }); }
-  if(F.status.isGM)return;const all=F.summary(ch);const sum=Object.fromEntries(['name','img','hp','max','temp','ac','conditions','level'].map(k=>[k,all[k]])); const sk = JSON.stringify(sum);
+  if(F.status.isGM)return;const all=F.summary(ch);const sum=Object.fromEntries(['name','img','hp','max','temp','ac','conditions','level'].map(k=>[k,all[k]]));try{sum.skills=F.partySkills(ch);}catch(e){/* skills are a bonus */} const sk = JSON.stringify(sum);
   if (force || sk !== F.last.sheet) { F.last.sheet = sk; F.send({ type: 'sheet', summary: sum }); }
 };
 F.afterChange = () => { clearTimeout(syncT); syncT = setTimeout(() => F.syncNow(false), 350); };

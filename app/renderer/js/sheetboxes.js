@@ -6,6 +6,18 @@
   const UI = window.UI, App = () => window.App;
   const SB = {};
   const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  /* layout presets: the whole box layout (every page), saved on this PC under a name, loadable on any character */
+  const PKEY = 'pgm-layouts';
+  const loadP = () => { try { const v = JSON.parse(localStorage.getItem(PKEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  const saveP = (list) => { try { localStorage.setItem(PKEY, JSON.stringify(list.slice(-20))); return true; } catch (e) { return false; } };
+  const presetsMenu = (anchor) => {
+    const A = window.App, ch = A && A.ch; if (!ch) return; const list = loadP();
+    const items = list.map((p) => ({ label: 'Use "' + p.name + '"', icon: 'stack', go: () => { A.edit((c) => { c.sheetBoxes = JSON.parse(JSON.stringify(p.data)); }); UI.toast && UI.toast({ text: 'Layout "' + p.name + '"', kind: 'gold' }); } }));
+    items.push({ label: 'Save this layout as…', icon: 'save', go: async () => { const n = await UI.prompt('Save layout', 'A name, like "Fight night" or "Roleplay".', ''); if (!n || !String(n).trim()) return; const nm = String(n).trim().slice(0, 40); const next = loadP().filter((q) => q.name.toLowerCase() !== nm.toLowerCase()); next.push({ name: nm, data: JSON.parse(JSON.stringify(state(ch))) }); UI.toast && UI.toast(saveP(next) ? { text: 'Saved layout "' + nm + '"', sub: 'Use it on any character from Layouts.', kind: 'gold' } : { text: 'Couldn’t save the layout', kind: 'warn' }); } });
+    for (const p of list) items.push({ label: 'Delete "' + p.name + '"', icon: 'trash-can', go: () => saveP(loadP().filter((q) => q.name !== p.name)) });
+    UI.menuPop('Layouts', items, anchor);
+  };
+  SB.presets = presetsMenu;
   const state = (ch) => (ch.sheetBoxes && typeof ch.sheetBoxes === 'object' ? ch.sheetBoxes : (ch.sheetBoxes = { lock: false, c: {} }));
   // any card-like box on any page; its parent is the group it moves within
   const BOX = 'section.s35-card, section.panel, section.set-card, section.rpg-panel, section.b-sheet, section.b-inv';
@@ -46,6 +58,35 @@
 
   // shortest column the first time; after that a box keeps its column, so it never hops sides when something changes height
   const placeMemo = new Map();
+  /* home screen order: what you need in a fight first, then defense & offense, checks, then the map and the rest.
+     Boxes you placed yourself keep their spots; this decides where new or tidied boxes go. */
+  const HOME_ORDER = [/^character$/, /turn order|initiative/, /ready to use/, /right now/, /combat tools/, /offen[cs]e|attacks?/, /defen[cs]e|armor class/, /saving throws?|saves/, /quick checks?/, /daily uses|uses/, /hit points|health/, /ability scores|abilities/, /skills?/, /on the map|targets?|map/];
+  const headText = (el) => { const h = headOf(el) || el.querySelector('h3, h2, h4'); return h ? h.textContent.trim().toLowerCase() : ''; };
+  const homeRank = (el) => { const t = headText(el); const i = HOME_ORDER.findIndex((re) => re.test(t)); return i < 0 ? HOME_ORDER.length : i; };
+  const isHome = (grid) => !!(grid.closest && grid.closest('.gl'));
+  /* long boxes on the home screen get a height cap with their own scroll and a "Show all" button (remembered) */
+  const CAP = 420, OPEN_KEY = 'pgm-home-open';
+  const openSet = () => { try { return new Set(JSON.parse(localStorage.getItem(OPEN_KEY) || '[]')); } catch (e) { return new Set(); } };
+  const capBox = (el) => {
+    const k = (el.dataset.pinKey || el.dataset.sbKey || headText(el)).slice(0, 60); const open = openSet().has(k);
+    let btn = el.querySelector(':scope > .gl-more');
+    el.classList.remove('gl-capped'); if (!open) el.style.maxHeight = el.style.maxHeight || '';
+    const full = el.scrollHeight;
+    if (full <= CAP + 40) { if (btn) btn.remove(); return; }
+    if (!btn) { btn = document.createElement('button'); btn.type = 'button'; btn.className = 'gl-more'; el.appendChild(btn); }
+    btn.dataset.glMore = k; btn.textContent = open ? 'Show less ▴' : 'Show all ▾';
+    if (!open) { el.classList.add('gl-capped'); const mh = parseFloat(el.style.maxHeight) || Infinity; el.style.maxHeight = Math.min(mh, CAP) + 'px'; }
+    else el.style.maxHeight = '';
+  };
+  /* a box that would run long in one column goes wide instead (two columns), so it's short and doesn't shove the rest */
+  const longInOne = (el, colW) => { const ow = el.style.width, om = el.style.maxHeight; el.style.width = Math.floor(colW) + 'px'; el.style.maxHeight = ''; const tall = el.scrollHeight > CAP + 40; el.style.width = ow; el.style.maxHeight = om; return tall; };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-gl-more]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const set = openSet(), k = b.dataset.glMore; if (set.has(k)) set.delete(k); else set.add(k);
+    try { localStorage.setItem(OPEN_KEY, JSON.stringify([...set].slice(-60))); } catch (err) { /* */ }
+    const box = b.parentElement; if (box) { if (!set.has(k)) box.scrollTop = 0; capBox(box); } queue();
+  }, true);
   const pickCol = (el, n, span, cols) => {
     const mk = pageKey() + '|' + (el.dataset.sbKey || el.dataset.pinKey || ''), m = placeMemo.get(mk);
     if (m && m.n === n && m.c + span <= n) return m.c;
@@ -58,7 +99,7 @@
     let bottom = 0;
     const unplaced = [];
     const gap = 12, n = Math.max(1, Math.floor((cw + gap) / (330 + gap))), colW = (cw - (n - 1) * gap) / n;
-    const saved = [];
+    const saved = [], home = isHome(grid);
     boxesOf(grid).forEach((el, i) => {
       const k = boxKey(el, i), p = rec.b[k];
       el.dataset.sbKey = k;
@@ -77,22 +118,29 @@
     const cols = new Array(n).fill(0);
     for (const b of saved) {
       // tables that need room (Skills) take two columns when there are three or more
-      const span = n > 1 && b.w > savedW * 0.75 ? n : (n > 1 && b.w > (savedW / Math.max(1, lefts.length)) * 1.6) || (n >= 3 && b.el.querySelector('.sk35')) ? Math.min(2, n) : 1;
+      let span = n > 1 && b.w > savedW * 0.75 ? n : (n > 1 && b.w > (savedW / Math.max(1, lefts.length)) * 1.6) || (n >= 3 && b.el.querySelector('.sk35')) ? Math.min(2, n) : 1;
+      if (home && span === 1 && n >= 3 && longInOne(b.el, colW)) span = 2;
       let c = 0;
       if (sameCols) c = Math.min(b.c, n - span);
       else c = pickCol(b.el, n, span, cols);
       const top = Math.max(...cols.slice(c, c + span));
       b.el.style.left = Math.round(c * (colW + gap)) + 'px'; b.el.style.width = Math.floor(colW * span + gap * (span - 1)) + 'px'; b.el.style.top = top + 'px';
+      if (home) capBox(b.el);
       const h = b.el.offsetHeight; for (let i = c; i < c + span; i++) cols[i] = top + h + gap;
       bottom = Math.max(bottom, top + h);
       if (!b.el._sbObserved) { b.el._sbObserved = true; ro.observe(b.el); } // a box that grows pushes the ones under it down
     }
     // cards that appeared after the layout was saved fill the columns too
+    if (home) unplaced.sort((a, b) => homeRank(a) - homeRank(b));
     for (const el of unplaced) {
       el.style.height = ''; el.style.maxHeight = '';
-      const c = pickCol(el, n, 1, cols), top = cols[c];
-      el.style.left = Math.round(c * (colW + gap)) + 'px'; el.style.top = top + 'px'; el.style.width = Math.floor(colW) + 'px';
-      cols[c] = top + el.offsetHeight + gap; bottom = Math.max(bottom, cols[c] - gap);
+      /* wide tables (Skills), and anything that would run long, take two columns here too */
+      const span = el.classList.contains('span2') || (n >= 3 && (el.querySelector('.sk35') || (home && longInOne(el, colW)))) ? Math.min(2, n) : 1;
+      el.style.width = Math.floor(colW * span + gap * (span - 1)) + 'px';
+      if (home) capBox(el);
+      const c = pickCol(el, n, span, cols), top = Math.max(...cols.slice(c, c + span));
+      el.style.left = Math.round(c * (colW + gap)) + 'px'; el.style.top = top + 'px';
+      for (let i = c; i < c + span; i++) cols[i] = top + el.offsetHeight + gap; bottom = Math.max(bottom, top + el.offsetHeight);
       if (!el._sbObserved) { el._sbObserved = true; ro.observe(el); }
     }
     grid.style.height = (bottom + 4) + 'px';
@@ -110,14 +158,16 @@
     box.classList.add('sb-pack');
     const gap = 12, cw = box.clientWidth; if (!cw) return;
     const n = Math.max(1, Math.floor((cw + gap) / (minW + gap))), w = (cw - (n - 1) * gap) / n, cols = new Array(n).fill(0);
+    const home = isHome(box); if (home) kids.sort((a, b) => homeRank(a) - homeRank(b));
     for (const el of kids) {
       el.classList.add('sb-packed');
-      const span = el.classList.contains('span2') || (n >= 3 && el.querySelector('.sk35')) ? Math.min(2, n) : 1;
+      const span = el.classList.contains('span2') || (n >= 3 && (el.querySelector('.sk35') || (home && longInOne(el, w)))) ? Math.min(2, n) : 1;
       let best = 0, bestY = Infinity;
       const mk = pageKey() + '|' + minW + '|' + (el.dataset.sbKey || el.dataset.pinKey || boxKey(el, 0)), mem = colMemo.get(mk);
       if (mem && mem.n === n && mem.c + span <= n) { best = mem.c; bestY = Math.max(...cols.slice(best, best + span)); }
       else { for (let c = 0; c + span <= n; c++) { const y = Math.max(...cols.slice(c, c + span)); if (y < bestY - 0.5) { bestY = y; best = c; } } colMemo.set(mk, { n, c: best }); }
       el.style.width = (w * span + gap * (span - 1)) + 'px'; el.style.left = (best * (w + gap)) + 'px'; el.style.top = bestY + 'px';
+      if (home) capBox(el);
       const h = el.offsetHeight; for (let c = best; c < best + span; c++) cols[c] = bestY + h + gap;
       if (!el._sbObserved) { el._sbObserved = true; ro.observe(el); }
     }
@@ -145,8 +195,8 @@
       const bar = document.createElement('div'); bar.className = 'sb-bar';
       // one quiet button until you choose to rearrange; then the tools (and the drag handles, pins and ×) appear
       bar.innerHTML = SB.editing
-        ? '<span class="sb-tip">Drag a box by its title · resize from its corner · 📌 puts a box on the Combat screen</span><button type="button" class="btn sm ghost" data-sb="boxes">' + UI.icon('stack') + ' Show / hide boxes</button><button type="button" class="btn sm ghost" data-sb="reset">Reset this page</button><button type="button" class="btn sm" data-sb="edit">Done</button>'
-        : '<button type="button" class="btn sm ghost sb-custom" data-sb="edit" title="Move, resize, hide or pin the boxes on this page">' + UI.icon('stack') + ' Customize layout</button>';
+        ? '<span class="sb-tip">Drag a box by its title · resize from its corner · 📌 puts a box on the Combat screen</span><button type="button" class="btn sm ghost" data-sb="boxes">' + UI.icon('stack') + ' Show / hide boxes</button><button type="button" class="btn sm ghost" data-sb="reset">Reset this page</button><button type="button" class="btn sm ghost" data-sb="presets" title="Save this layout, or load one you saved (works on any character)">Layouts</button><button type="button" class="btn sm" data-sb="edit">Done</button>'
+        : (board.querySelector('.gl') ? '<button type="button" class="btn sm ghost sb-custom" data-sb="tidy" title="Put the boxes back in order: fight first, then defense and offense, checks and the map. Long boxes get a Show all button.">' + UI.icon('broom') + ' Tidy up</button>' : '') + '<button type="button" class="btn sm ghost sb-custom" data-sb="edit" title="Move, resize, hide or pin the boxes on this page">' + UI.icon('stack') + ' Customize layout</button>';
       const host = board.querySelector('.s35-body') || board; if (gs.length) host.prepend(bar);
     }
     document.body.classList.toggle('sb-locked', !SB.editing);
@@ -241,6 +291,8 @@
     if (b.dataset.sb === 'boxes') { SB.boxMenu(b); return; }
     if (b.dataset.sb === 'edit') { SB.editing = !SB.editing; UI.renderBoard(); return; }
     if (b.dataset.sb === 'lock') { App().edit((c) => { const s = state(c); s.lock = !s.lock; }, { undo: false }); }
+    else if (b.dataset.sb === 'presets') SB.presets(b);
+    else if (b.dataset.sb === 'tidy') { const pk = pageKey(); for (const k of [...placeMemo.keys()]) if (k.startsWith(pk + '|')) placeMemo.delete(k); for (const k of [...colMemo.keys()]) if (k.startsWith(pk + '|')) colMemo.delete(k); App().edit((c) => { const s2 = state(c); for (const k of Object.keys(s2.c)) if (k.startsWith(pk + '|')) delete s2.c[k]; }, { undo: true }); UI.toast && UI.toast({ text: 'Home screen tidied', sub: 'Undo puts your old layout back.', kind: 'gold' }); }
     else if (b.dataset.sb === 'reset') { const pk = pageKey(); App().edit((c) => { const s = state(c); for (const k of Object.keys(s.c)) if (k.startsWith(pk + '|')) delete s.c[k]; }, { undo: false }); UI.toast && UI.toast({ text: 'Boxes back in their places', kind: 'gold' }); }
   });
 

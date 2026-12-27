@@ -172,6 +172,25 @@ SP.prepRemove = (fid) => {
   const ch = App().ch, f = ch.features.find((y) => y.id === fid); if (!f || !f.origin) return;
   App().edit((c) => { const x = sd(c.d35, f.origin.cls); const list = x.prep || []; let i = -1; for (let k = list.length - 1; k >= 0; k--) if (list[k].fid === fid && !list[k].used) { i = k; break; } if (i < 0) for (let k = list.length - 1; k >= 0; k--) if (list[k].fid === fid) { i = k; break; } if (i >= 0) list.splice(i, 1); });
 };
+/* prepared spell sets: save today's preparations under a name ("Dungeon day") and load them in one click later.
+   Loading replaces the current preparations with fresh (uncast) copies; spells you no longer know are skipped. */
+SP.prepSets = (ck) => {
+  const ch = App().ch; if (!ch || !ch.d35) return; const x = sd(ch.d35, ck); x.prepSets = x.prepSets || [];
+  const items = x.prepSets.map((set) => ({ label: 'Load "' + set.name + '" (' + set.list.length + ' spells)', fn: async () => {
+    const known = new Set(ch.features.map((f) => f.id)); const keep = set.list.filter((p) => known.has(p.fid)); const lost = set.list.length - keep.length;
+    if ((x.prep || []).some((p) => !p.used) && !(await UI.confirm('Load "' + set.name + '"?', 'Your current preparations are replaced.', 'Load'))) return;
+    App().act('Prepared "' + set.name + '"', () => { const y = sd(ch.d35, ck); y.prep = keep.map((p) => ({ id: E.uid('pp'), fid: p.fid, L: p.L, meta: (p.meta || []).slice(), heighten: p.heighten || 0, used: false, dom: !!p.dom })); });
+    UI.toast({ text: 'Prepared "' + set.name + '"', sub: lost ? lost + ' spell' + (lost === 1 ? ' is' : 's are') + ' no longer in your spellbook, skipped.' : keep.length + ' spells ready.', kind: lost ? 'warn' : 'gold' });
+  } }));
+  if ((x.prep || []).length) items.push({ label: 'Save today\u2019s preparations as a set…', fn: async () => {
+    const name = await UI.prompt('Save spell set', 'A name, like "Dungeon day" or "Travel day".', ''); if (!name || !String(name).trim()) return;
+    const nm = String(name).trim().slice(0, 40);
+    App().act('Saved spell set "' + nm + '"', () => { const y = sd(ch.d35, ck); y.prepSets = (y.prepSets || []).filter((q) => q.name.toLowerCase() !== nm.toLowerCase()); y.prepSets.push({ name: nm, list: (y.prep || []).map((p) => ({ fid: p.fid, L: p.L, meta: (p.meta || []).slice(), heighten: p.heighten || 0, dom: !!p.dom })) }); });
+  } });
+  for (const set of x.prepSets) items.push({ label: 'Delete "' + set.name + '"', fn: () => App().act('Deleted spell set', () => { const y = sd(ch.d35, ck); y.prepSets = (y.prepSets || []).filter((q) => q !== set && q.name !== set.name); }) });
+  if (!items.length) return UI.toast({ text: 'Prepare some spells first', sub: 'Then save them as a set to load in one click next time.', kind: 'info' });
+  return UI.menuPop('Spell sets', items.map((i) => ({ label: i.label, icon: 'spell-book', go: i.fn })));
+};
 // prepared spells come back after a night's rest (slots refill on the same rest)
 const origRefresh = E.refresh;
 E.refresh = (ch, rid, events) => { const r = origRefresh(ch, rid, events); if (r !== false && rid === 'rest' && ch.d35) for (const x of Object.values(ch.d35.spells || {})) for (const p of (x && x.prep) || []) p.used = false; return r; };
@@ -313,7 +332,7 @@ function casterCard(ch, V, s, mm) {
   h += '<div class="row35 sp35-tools"><button type="button" class="mini-btn" data-s35="sp-add" data-v="' + esc(s.ck) + '">' + glyph('plus') + ' Add spells</button>' + btn('conc', s.ck, icon('meditation') + ' Concentration') +
     (hasDomains(s) ? btn('dom', s.ck, icon('holy-symbol') + ' Domains: ' + (doms.length ? esc(doms.map((y) => y.name).join(', ')) : 'pick two')) : '') +
     (canSpec(s) ? btn('spec', s.ck, icon('spell-book') + ' ' + (x.school ? 'Specialist: ' + esc(cap(x.school)) : 'Specialist school')) : '') +
-    (conv ? btn('conv', s.ck, icon('healing') + ' ' + conv) : '') + (usesPrep ? btn('prep-clear', s.ck, 'Clear preparations') : '') + '</div>';
+    (conv ? btn('conv', s.ck, icon('healing') + ' ' + conv) : '') + (usesPrep ? btn('prep-clear', s.ck, 'Clear preparations') : '') + (prepared ? btn('prep-sets', s.ck, icon('spell-book') + ' Spell sets' + ((x.prepSets || []).length ? ' (' + x.prepSets.length + ')' : '')) : '') + '</div>';
   if (prepared && !usesPrep && list.length) h += '<p class="hint sp35-hint">Use <b>Prepare</b> on a spell to get it ready for the day. Until you prepare something, Cast just spends a slot of that level.</p>';
   h += '<table class="t35 sp35"><thead><tr><th>Level</th><th>Per day</th><th>Bonus</th>' + (prepared ? '<th>Prepared</th>' : '<th>Known</th>') + '<th>Save DC</th><th>Slots</th></tr></thead><tbody>';
   for (const L of s.levels.filter((y) => y.base != null)) {
@@ -342,7 +361,7 @@ function casterCard(ch, V, s, mm) {
     return '<li data-tip="feat:' + esc(f.id) + '"><span class="ft-ic">' + icon(f.icon) + '</span><span class="ft-n"><span class="ft-t"><b>' + esc(f.name) + '</b> <small>level ' + num(f.origin.level) + '</small> ' + S35.badge(f) +
       (school ? ' <span class="badge">' + esc(cap(school)) + '</span>' : '') + (banned.includes(school) ? ' <span class="badge warn">prohibited</span>' : '') + (f.origin.domain ? ' <span class="badge">domain</span>' : '') +
       ('<small class="good35"> CL '+calc33.cl+' · DC '+calc33.dc+' · SR check +'+calc33.sr+(boost.length?' ('+esc(boost.join(', '))+')':'')+'</small>') + '</span>' +
-      (chips ? '<span class="chips35">' + chips + '</span>' : '') + '<small>' + esc(String(f.desc || '').split('\n').slice(0, 2).join(' · ').slice(0, 140)) + '</small></span>' +
+      (chips ? '<span class="chips35">' + chips + '</span>' : '') + (() => { const w = window.Wave3 ? window.Wave3.spellWarn(ch, f.name, school + ' ' + (f.desc || '').slice(0, 200)) : ''; return w ? '<small class="' + (/good pick/.test(w) ? 'good35' : 'warn35') + '">🎯 ' + esc(w) + '</small>' : ''; })() + '<small>' + esc(String(f.desc || '').split('\n').slice(0, 2).join(' · ').slice(0, 140)) + '</small></span>' +
       (prepared ? '<button type="button" class="mini-btn" data-sp="prep+" data-v="' + esc(f.id) + '" title="Prepare one more">Prepare</button>' : '') +
       (mm.length ? '<button type="button" class="mini-btn" data-sp="meta" data-v="' + esc(f.id) + '" title="' + (prepared ? 'Prepare' : 'Cast') + ' with metamagic">✦</button>' : '') + S35.hotBtn(ch, f) +
       '<button type="button" class="mini-btn' + (usesPrep && !unused ? ' dim' : '') + '" data-a="use" data-id="' + esc(f.id) + '">Cast' + (usesPrep ? ' (' + unused + ')' : '') + '</button><button type="button" class="mini-btn" data-s35="f-rm" data-v="' + esc(f.id) + '">×</button></li>';
@@ -484,6 +503,7 @@ document.addEventListener('click', async (e) => {
   if (k === 'sla-add') return SP.slaAdd();
   if (k === 'sla-rm') return App().act('Removed a spell-like ability', (ev) => { ch.d35.slas = (ch.d35.slas || []).filter((s) => s.id !== v); });
   if (k === 'prep-clear') return App().act('Cleared preparations', () => { sd(ch.d35, ck).prep = []; });
+  if (k === 'prep-sets') return SP.prepSets(ck);
   if (k === 'prep-rm') return App().edit((c) => { const x = sd(c.d35, ck); x.prep = (x.prep || []).filter((p) => p.id !== v); });
   if (k === 'prep+') return SP.prepAdd(v);
   if (k === 'dom-add') {

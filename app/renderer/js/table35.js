@@ -196,7 +196,7 @@
     const a = App(), ch = a && a.ch; let el = document.getElementById('inspChip');
     const dot = document.getElementById('saveDot');
     if (!el && dot && dot.parentElement) { el = document.createElement('span'); el.id = 'inspChip'; el.className = 'wt-chip insp-chip'; el.setAttribute('role', 'button'); el.tabIndex = 0; el.title = 'Inspiration: click to spend or add'; dot.parentElement.insertBefore(el, dot); el.addEventListener('click', () => T.inspMenu(el)); }
-    if (el) { const n = ch ? num(ch.inspiration) : 0; el.textContent = '✦ ' + n; el.hidden = !ch; }
+    if (el) { const n = ch ? num(ch.inspiration) : 0; el.innerHTML = '✦ <b>' + n + '</b> <span class="insp-lab">Inspiration</span>'; el.setAttribute('aria-label', n + ' inspiration point' + (n === 1 ? '' : 's') + ': click to spend or add'); el.hidden = !ch; }
   };
   T.inspMenu = (anchor) => {
     const a = App(), ch = a.ch; if (!ch) return;

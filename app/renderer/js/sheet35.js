@@ -168,7 +168,10 @@ function defenseLists(ch, V) {
   const vu = (d.vuln || []).map((x, i) => ({ t: typeof x === 'string' ? x : x.text, i, mine: true })).concat((auto.vuln || []).map((x) => ({ t: x.text || x, from: x.from })));
   const se = (d.senses || []).map((x, i) => ({ t: typeof x === 'string' ? x : x.text, i, mine: true })).concat((auto.senses || []).map((x) => ({ t: x.text || x, from: x.from })));
   const KIND = { dr: 'DR', er: 'Resist', immune: 'Immune', vuln: 'Vulnerable', senses: '' };
-  const tag = (x, kind) => '<span class="chip35 k-' + kind + (x.mine ? '' : ' auto') + '" title="' + esc((KIND[kind] && kind !== 'dr' ? KIND[kind] + ' · ' : '') + (x.from ? 'From ' + x.from : 'Added by you')) + '">' + esc((kind === 'immune' ? 'Immune: ' : kind === 'vuln' ? 'Vulnerable: ' : kind === 'er' ? 'Resist ' : '') + x.t) + (x.mine ? '<i data-s35="def-rm" data-k="' + kind + '" data-v="' + x.i + '">×</i>' : '') + '</span>';
+  /* an icon per type so you can read the row at a glance in a fight */
+  const ICON = [[/fire/i, '🔥'], [/cold|ice|frost/i, '❄️'], [/electric|lightning|shock/i, '⚡'], [/acid/i, '🧪'], [/sonic|thunder/i, '🔊'], [/negative|necro/i, '💀'], [/positive|holy/i, '✨'], [/poison/i, '☠️'], [/disease/i, '🦠'], [/sleep/i, '💤'], [/paraly/i, '🧊'], [/fear/i, '😨'], [/mind|charm|compul/i, '🧠'], [/crit|sneak|precision/i, '🎯'], [/dark ?vision|low-light|see in/i, '👁️'], [/blindsight|blindsense|tremor|scent/i, '👃']];
+  const icon = (x, kind) => { if (kind === 'dr') return '🛡️ '; const hit = ICON.find(([re]) => re.test(x.t || '')); return hit ? hit[1] + ' ' : kind === 'immune' ? '🚫 ' : kind === 'vuln' ? '⚠️ ' : kind === 'er' ? '🔰 ' : ''; };
+  const tag = (x, kind) => '<span class="chip35 k-' + kind + (x.mine ? '' : ' auto') + '" title="' + esc((KIND[kind] && kind !== 'dr' ? KIND[kind] + ' · ' : '') + (x.from ? 'From ' + x.from : 'Added by you')) + '">' + icon(x, kind) + esc((kind === 'immune' ? 'Immune: ' : kind === 'vuln' ? 'Vulnerable: ' : kind === 'er' ? 'Resist ' : '') + x.t) + (x.mine ? '<i data-s35="def-rm" data-k="' + kind + '" data-v="' + x.i + '">×</i>' : '') + '</span>';
   const all = dr.map((x) => tag(x, 'dr')).concat(er.map((x) => tag(x, 'er')), im.map((x) => tag(x, 'immune')), vu.map((x) => tag(x, 'vuln')), se.map((x) => tag(x, 'senses')));
   if (auto.fastHealing) all.push('<span class="chip35 auto">Fast healing ' + esc(auto.fastHealing) + '</span>');
   const addMenu = '<button type="button" class="mini-btn" data-s35="def-addmenu">+ Add</button>';
@@ -312,7 +315,7 @@ VIEWS.classes = (ch, V) => {
   if (cc.gestalt && cc.perLevel && cc.perLevel.length) h += '<details class="gl35"><summary>Level by level</summary><table class="t35"><thead><tr><th>Lvl</th><th>Side A</th><th>Side B</th><th>HD</th></tr></thead><tbody>' + cc.perLevel.map((p) => '<tr><td>' + p.k + '</td><td>' + esc(p.a) + '</td><td>' + esc(p.b) + '</td><td>d' + p.hd + '</td></tr>').join('') + '</tbody></table></details>';
   h += '</section>';
   h += '<section class="s35-card"><h3>Templates</h3>' + (d.templates || []).map((t, i) => '<div class="cls35"><b>' + esc(t.name) + '</b> <span class="badge srd">SRD</span><small>' + esc(t.summary || '') + '</small><button type="button" class="mini-btn" data-s35="tpl-rm" data-v="' + i + '">×</button></div>').join('') + '<button type="button" class="btn sm" data-s35="tpl-add">' + glyph('plus') + ' Apply a template</button><p class="hint">Half-dragon, half-celestial, half-fiend, celestial, fiendish, lich, vampire, lycanthrope and more.</p></section>';
-  h += '<section class="s35-card"><h3>Experience</h3><div class="fld"><span>XP</span><input class="in" type="number" value="' + num(d.xp) + '" data-s35p="xp"></div><p class="hint">Next level at ' + (() => { const ecl = cc.level + num(d.race && d.race.hd) + num(d.race && d.race.la); return ((ecl + 1) * ecl * 500).toLocaleString() + ' XP (3.5 table' + (ecl !== cc.level ? ', ECL ' + ecl : '') + ')'; })() + '. Milestone games can ignore this.</p></section>';
+  h += '<section class="s35-card"><h3>Experience</h3><div class="fld"><span>XP</span><input class="in" type="number" value="' + num(d.xp) + '" data-s35p="xp"><button type="button" class="btn sm" data-ux-addxp title="Add XP from an encounter, optionally split across the party">+ Add XP</button></div>' + (window.UX35 && window.UX35.xpBar ? window.UX35.xpBar(ch) : '') + '<p class="hint">Next level at ' + (() => { const ecl = cc.level + num(d.race && d.race.hd) + num(d.race && d.race.la); return ((ecl + 1) * ecl * 500).toLocaleString() + ' XP (3.5 table' + (ecl !== cc.level ? ', ECL ' + ecl : '') + ')'; })() + '. Milestone games can ignore this.</p></section>';
   h += '</div>';
   return h;
 };
@@ -426,16 +429,33 @@ function takeN(id, n) {
 S35.takeN = takeN;
 
 /* ---------- pickers ---------- */
+const FEAT_FACETS = [
+  ['Attack', /attack rolls?|\bon attacks?\b|to hit/i], ['Damage', /damage rolls?|extra damage|\bdamage\b.*bonus|bonus.*\bdamage\b/i], ['AC', /armor class|\bAC\b|dodge bonus/i],
+  ['Saves', /saving throws?|fortitude|reflex save|will save/i], ['Skills', /\bon (all )?[A-Z][a-z]+( [A-Z][a-z]+)? (and [A-Z][a-z]+( [A-Z][a-z]+)? )?checks|skill checks?|\bskill\b|checks involving/], ['Initiative', /initiative/i], ['Hit points', /hit points/i],
+  ['Spells', /\bspells?\b|caster level|spell-like/i], ['Speed', /speed|movement|feet farther|\bmove\b/i], ['Combat moves', /trip|disarm|grapple|bull rush|sunder|overrun|feint|charge|attacks? of opportunity/i],
+  ['Ranged', /ranged|bow|crossbow|thrown|projectile/i], ['Two weapons', /two-weapon|two weapons|off hand|off-hand/i], ['Crits', /critical|threat range/i], ['Mounted', /mount(ed)?|ride/i], ['Turning', /turn(ing)? (or rebuke )?undead|rebuke/i],
+];
+S35.featFacets = (x) => { const t = (x.benefit || '') + ' ' + (x.normal || '') + ' ' + (x.name || ''); return FEAT_FACETS.filter(([, re]) => re.test(t)).map(([n]) => n); };
 async function pickFromSRD(type, title, opts = {}) {
   await window.SRD.load(type);
   return new Promise((resolve) => {
     const list = window.SRD.list(type).filter(x=>(!x.referenceOnly||type==='feats'||(type==='spells'&&opts.supplements&&Object.keys(x.levels||{}).length)) && (!opts.filter || opts.filter(x)));
     const m = UI.modal({ title, icon: opts.icon || 'scroll-unfurled', cls: 'wide', onClose:()=>resolve(null), body: '<input class="in" id="pkQ" placeholder="Search…" autofocus><p id="pkCount" class="hint"></p><div class="pk35" id="pkL"></div><div class="row35"><button class="btn sm" id="pkPrev">Previous</button><button class="btn sm" id="pkNext">Next</button></div>', footer: '<span class="grow"></span><button type="button" class="btn ghost" data-close>Cancel</button>' });
     const L = m.querySelector('#pkL'), Q = m.querySelector('#pkQ');
+    /* facets (feat finder): chips for what an entry improves, and "only ones I qualify for" */
+    const facetOn = new Set(); let canOnly = false;
+    if (opts.facets) {
+      const bar = document.createElement('div'); bar.className = 'pk-facets';
+      bar.innerHTML = '<span class="pk-fl">Improves</span>' + opts.facets.names.map((n) => '<button type="button" class="mini-btn" data-pkf="' + esc(n) + '">' + esc(n) + '</button>').join('') + (opts.status ? '<label class="pk-can"><input type="checkbox" id="pkCan"> Only ones I qualify for</label>' : '');
+      Q.after(bar);
+      bar.addEventListener('click', (ev) => { const b = ev.target.closest('[data-pkf]'); if (!b) return; const n = b.dataset.pkf; if (facetOn.has(n)) facetOn.delete(n); else facetOn.add(n); b.classList.toggle('on', facetOn.has(n)); page = 0; draw(); });
+      const cb = bar.querySelector('#pkCan'); if (cb) cb.onchange = () => { canOnly = cb.checked; page = 0; draw(); };
+    }
+    const facetOk = (e) => { if (!opts.facets) return true; if (canOnly && opts.status) { const st = opts.status(e); if (st && !st.ok) return false; } if (!facetOn.size) return true; const t = opts.facets.of(e); return [...facetOn].every((n) => t.includes(n)); };
     let page=0;const PAGE=100,prev=m.querySelector('#pkPrev'),next=m.querySelector('#pkNext');
     const draw = () => {
       const q = Q.value.trim().toLowerCase();
-      const matches=list.filter(e=>{if(!q)return true;const words=[e.name,e.sourceBook,e.discipline,e.school,e.level,e.id,...(e.types||[])].filter(Boolean).join(' ').toLowerCase();return q.split(/[\s,\-]+/).filter(Boolean).every(w=>words.includes(w));});const total=Math.max(1,Math.ceil(matches.length/PAGE));page=Math.max(0,Math.min(page,total-1));const hits=matches.slice(page*PAGE,(page+1)*PAGE);m.querySelector('#pkCount').textContent=matches.length+' matches · page '+(page+1)+' / '+total;prev.disabled=page===0;next.disabled=page>=total-1;
+      const matches=list.filter(e=>{if(!facetOk(e))return false;if(!q)return true;const words=[e.name,e.sourceBook,e.discipline,e.school,e.level,e.id,...(e.types||[])].filter(Boolean).join(' ').toLowerCase();return q.split(/[\s,\-]+/).filter(Boolean).every(w=>words.includes(w));});const total=Math.max(1,Math.ceil(matches.length/PAGE));page=Math.max(0,Math.min(page,total-1));const hits=matches.slice(page*PAGE,(page+1)*PAGE);m.querySelector('#pkCount').textContent=matches.length+' matches · page '+(page+1)+' / '+total;prev.disabled=page===0;next.disabled=page>=total-1;
       L.innerHTML = hits.map((e) => { const st = opts.status ? opts.status(e) : null; return '<button type="button" class="pk-i' + (st && !st.ok ? ' locked' : '') + '" data-id="' + esc(e.id) + '"><b>' + (st && !st.ok ? icon('padlock') + ' ' : '') + esc(e.name) + '</b><small>' + esc(opts.sub ? opts.sub(e) : '') + '</small>' + (st && !st.ok ? '<small class="miss">Needs ' + esc(st.missing.join(', ')) + '</small>' : '') + '</button>'; }).join('') || '<p class="hint">Nothing matches.</p>';
     };
     Q.oninput = ()=>{page=0;draw();};prev.onclick=()=>{page--;draw();};next.onclick=()=>{page++;draw();};draw();
@@ -519,7 +539,7 @@ document.addEventListener('click', async (e) => {
     case 'race-hb': S35.raceEditor(); break;
     case 'tpl-add': if (window.Templates35) window.Templates35.pick(); break;
     case 'tpl-rm': edit((d) => { d.templates.splice(+v, 1); }); break;
-    case 'feat-add': { await window.SRD.load('feats'); const f = await pickFromSRD('feats', 'Add a feat', { icon: 'upgrade', filter: (x) => !window.SRD.optionalOff(x), sub: (x) => [x.types.join(', '), x.sourceBook||'', window.Rules33.status(x), x.src === 'ua' ? 'Unearthed Arcana' + (x.types.includes('Flaw') ? ': take a bonus feat for it' : x.types.includes('Trait') ? ': up to two, at 1st level' : '') : '', x.prereq ? 'Needs: ' + x.prereq : ''].filter(Boolean).join(' · '), status: (x) => S35.featStatus(ch, V, x) });
+    case 'feat-add': { await window.SRD.load('feats'); const f = await pickFromSRD('feats', 'Add a feat', { icon: 'upgrade', filter: (x) => !window.SRD.optionalOff(x), sub: (x) => [x.types.join(', '), x.sourceBook||'', window.Rules33.status(x), x.src === 'ua' ? 'Unearthed Arcana' + (x.types.includes('Flaw') ? ': take a bonus feat for it' : x.types.includes('Trait') ? ': up to two, at 1st level' : '') : '', x.prereq ? 'Needs: ' + x.prereq : ''].filter(Boolean).join(' · '), status: (x) => S35.featStatus(ch, V, x), facets: { names: FEAT_FACETS.map(([n]) => n), of: S35.featFacets } });
       if (f) { const choice=await window.Rules33.choice(ch,f);if(choice===null||window.App.ch!==ch)return;window.App.edit(() => { ch.features.push(window.Rules33.makeFeat(ch,f,choice)); D.sync(ch); window.App.autoHotbar && window.App.autoHotbar(); }); } break; }
     case 'boon-add': S35.boonEditor(); break;
     case 'boon-oath': edit((d) => { const b = d.boons.find((x) => x.id === v); if (b) b.broken = !b.broken; }); break;
