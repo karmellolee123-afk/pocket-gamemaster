@@ -453,26 +453,62 @@ B.itemEditor = (id) => {
     edit((dd) => { const x = dd.gear.items.find((y) => y.id === it.id); if (x) Object.assign(x, o); else dd.gear.items.push(Object.assign({ id: it.id }, o)); });
   };
 };
-B.addItem = async (anchor) => {
-  UI.menuPop('Add an item', [
-    { label: 'From the SRD: weapons', icon: 'broadsword', go: () => B.addFromSRD('weapons') },
-    { label: 'From the SRD: armor and shields', icon: 'breastplate', go: () => B.addFromSRD('armor') },
-    { label: 'From the SRD: magic items', icon: 'magic-swirl', go: () => B.addFromSRD('magicItems') },
-    { label: 'From the SRD: gear and goods', icon: 'knapsack', go: () => B.addFromSRD('goods') },
-    { label: 'Make my own', icon: 'quill-ink', go: () => B.itemEditor(null) },
-  ], anchor);
+B.addItem = async () => {
+  const S=window.SRD;
+  try { await S.load(...S.itemTypes); }
+  catch (_) { UI.toast({text:'Could not load the item catalog. Try again.',kind:'warn'}); return; }
+  const rows=S.itemTypes.flatMap(type=>S.list(type).filter(e=>!e.referenceOnly).map(e=>{
+    const tags=S.itemTags(type,e);
+    return {type,e,tags,search:[e.name,...tags,e.cost,e.price,e.note,e.text,e.desc].join(' ').toLowerCase()};
+  })).sort((a,b)=>a.e.name.localeCompare(b.e.name,undefined,{numeric:true}));
+  const modal=UI.modal({title:'All items',icon:'swap-bag',cls:'wide',
+    body:'<input class="in" type="search" aria-label="Search all items" placeholder="Search names, tags, sources or effects…">'+
+      '<div id="itemFilters"></div><div id="itemMatches"></div>',
+    footer:'<button class="btn" id="makeItem">Make my own</button>'});
+  const input=modal.querySelector('input[type=search]'), list=modal.querySelector('#itemMatches');
+  let tag='all', page=0;
+  function draw() {
+    const words=input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const matches=rows.filter(r=>(tag==='all'||r.tags.includes(tag))&&words.every(w=>r.search.includes(w)));
+    if(words.length) {
+      const rank=r=>words.every(w=>r.e.name.toLowerCase().includes(w))?0:1;
+      matches.sort((a,b)=>rank(a)-rank(b));
+    }
+    modal.querySelector('#itemFilters').innerHTML=S.itemFilters(tag,'data-item-filter');
+    const visible=matches.slice(page*30,page*30+30);
+    list.innerHTML='<div class="row"><span role="status">'+matches.length+' matches</span>'+
+      '<button class="btn" data-step="-1" '+(!page?'disabled':'')+'>Previous</button>'+
+      '<button class="btn" data-step="1" '+((page+1)*30>=matches.length?'disabled':'')+'>Next</button></div>'+
+      '<div class="srd-entries" style="max-height:42vh;overflow:auto">'+visible.map(({e,tags},i)=>
+        '<button type="button" class="srd-entry" data-choose="'+i+'"><span><b>'+esc(e.name)+'</b><small>'+
+        esc(tags.join(' · '))+'</small></span><span>'+esc(e.cost||e.price||'')+'</span></button>').join('')+'</div>';
+    list.onclick=ev=>{
+      const b=ev.target.closest('button');
+      if(!b || b.disabled)return;
+      if(b.dataset.step){page+=Number(b.dataset.step);draw();return;}
+      const row=visible[b.dataset.choose];
+      if(row){UI.closeModal();B.addFromSRD(row.type,row.e);}
+    };
+  }
+  modal.querySelector('#makeItem').onclick=()=>{UI.closeModal();B.itemEditor(null);};
+  modal.querySelector('#itemFilters').onclick=ev=>{
+    const b=ev.target.closest('[data-item-filter]');
+    if(b){tag=b.dataset.itemFilter;page=0;draw();}
+  };
+  input.oninput=()=>{page=0;draw();};
+  draw();input.focus();
 };
-B.addFromSRD = async (type) => {
-  const e = await window.Sheet35.pickFromSRD(type, 'Add ' + ({ weapons: 'a weapon', armor: 'armor or a shield', magicItems: 'a magic item', goods: 'gear' })[type], { filter: x => !x.referenceOnly, sub: (x) => [x.group || x.cat || x.kind || '', x.cost || x.price || '', x.weight || ''].filter(Boolean).join(' · ') });
+B.addFromSRD = async (type, chosen) => {
+  const e = chosen || await window.Sheet35.pickFromSRD(type, 'Add ' + ({ weapons: 'a weapon', armor: 'armor or a shield', magicItems: 'a magic item', goods: 'gear' })[type], { filter: x => !x.referenceOnly, sub: (x) => [x.group || x.cat || x.kind || '', x.cost || x.price || '', x.weight || ''].filter(Boolean).join(' · ') });
   if (!e) return;
   edit((d) => {
     const it = Object.assign({id:E.uid('i')},window.Items35.srdItem(type,e));
     const casts = window.Items35.castsOf(e.name); if (casts && type === 'magicItems') it.casts = casts;
-    if (type === 'armor') { const k = /shield/i.test(e.name + (e.kind || '')) ? 'shield' : /heavy/i.test(e.kind || '') ? 'heavy' : /medium/i.test(e.kind || '') ? 'medium' : 'light'; it.armor = { kind: k, bonus: D.firstInt(e.bonus) || 0, maxDex: e.maxDex || '', acp: D.firstInt(e.acp) || 0, asf: e.asf || '' }; }
-    if (type === 'magicItems') { const mi = /potion|oil/i.test(e.name); if (mi) it.use = { text: (e.text || '').slice(0, 140) }; if (/wand/i.test(e.name)) it.charges = { max: 50, cur: 50 }; const s = /ring/i.test(e.name) ? 'ring' : /amulet|periapt|necklace|scarab/i.test(e.name) ? 'neck' : /cloak|cape|mantle/i.test(e.name) ? 'shoulders' : /boots|slippers/i.test(e.name) ? 'feet' : /gloves|gauntlets/i.test(e.name) ? 'hands' : /bracers|bracelet/i.test(e.name) ? 'wrists' : /belt|girdle/i.test(e.name) ? 'waist' : /headband|helm|hat|circlet/i.test(e.name) ? 'head' : /goggles|lenses|eyes/i.test(e.name) ? 'face' : /robe|vest|shirt/i.test(e.name) ? 'body' : ''; if (s) it.slot = s; const bm = /\+(\d+)/.exec(e.name); if (bm) it.bonus = +bm[1]; }
+    if (type === 'armor' && e.kind !== 'extra') { const k = /shield/i.test(e.name + (e.kind || '')) ? 'shield' : /heavy/i.test(e.kind || '') ? 'heavy' : /medium/i.test(e.kind || '') ? 'medium' : 'light'; it.armor = { kind: k, bonus: D.firstInt(e.bonus) || 0, maxDex: e.maxDex || '', acp: D.firstInt(e.acp) || 0, asf: e.asf || '' }; }
+    if (type === 'magicItems') { const mi = /potion|oil/i.test(e.name); if (mi) it.use = { text: (e.text || '').slice(0, 140) }; if (/^(wand of |dorje\b)/i.test(e.name)) it.charges = { max: 50, cur: 50 }; const s = /\bring\b/i.test(e.name) ? 'ring' : /amulet|periapt|necklace|scarab/i.test(e.name) ? 'neck' : /cloak|cape|mantle/i.test(e.name) ? 'shoulders' : /boots|slippers/i.test(e.name) ? 'feet' : /gloves|gauntlets/i.test(e.name) ? 'hands' : /bracers|bracelet/i.test(e.name) ? 'wrists' : /belt|girdle/i.test(e.name) ? 'waist' : /headband|helm|hat|circlet/i.test(e.name) ? 'head' : /goggles|lenses|eyes/i.test(e.name) ? 'face' : /robe|vest|shirt/i.test(e.name) ? 'body' : ''; if (s) it.slot = s; const bm = /\+(\d+)/.exec(e.name); if (bm) it.bonus = +bm[1]; }
     if (/bag of holding|portable hole|haversack/i.test(e.name)) it.container = { cap: window.Items35.holdingCap(e.name), extradim: true };
     else if (/backpack|sack|pouch|chest/i.test(e.name) && type === 'goods') it.container = { cap: /backpack/i.test(e.name) ? 60 : /chest/i.test(e.name) ? 100 : 30 };
-    if (/potion of cure|cure .* wounds/i.test(e.name)) { const dice = { light: '1d8+1', moderate: '2d8+3', serious: '3d8+5', critical: '4d8+7' }[(/(light|moderate|serious|critical)/i.exec(e.name) || [])[1] ? (/(light|moderate|serious|critical)/i.exec(e.name)[1]).toLowerCase() : 'light']; it.use = { heal: dice }; }
+    if (/^(potion|scroll|wand) of cure (light|moderate|serious|critical) wounds$/i.test(e.name)) { const dice = { light: '1d8+1', moderate: '2d8+3', serious: '3d8+5', critical: '4d8+7' }[(/(light|moderate|serious|critical)/i.exec(e.name) || [])[1] ? (/(light|moderate|serious|critical)/i.exec(e.name)[1]).toLowerCase() : 'light']; it.use = { heal: dice }; }
     d.gear.items.push(it);
   });
   window.UI.toast({ text: e.name + ' added', kind: 'gold', icon: 'swap-bag' });

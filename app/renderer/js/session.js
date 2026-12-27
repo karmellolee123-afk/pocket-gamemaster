@@ -297,7 +297,7 @@
     const token = ++searchId;
     $('#query').focus();
     $('#results').innerHTML = tools(() => true);
-    const types = ['rules', 'feats', 'skills', 'spells', 'goods', 'armor', 'weapons', 'conditions', 'classes'];
+    const types = ['rules', 'feats', 'skills', 'spells', 'goods', 'armor', 'weapons', 'magicItems', 'conditions', 'classes'];
     await SRD.load(...types);
     if (!valid() || token !== searchId || !$('#query')) return;
     if (!rules) {
@@ -311,7 +311,7 @@
             x.prereq,
             x.schoolLine,
             x.level,
-            x.cost,
+            x.cost, x.price, ...SRD.itemTags(type,x),
             x.time,
             x.range,
             x.dur,
@@ -935,6 +935,7 @@
           'goods',
           'armor',
           'weapons',
+          'magicItems',
           'conditions',
           'classes',
         ]) +

@@ -32,6 +32,660 @@ S.ready = (name) => !!store()[name];
 const normalized = new WeakSet();
 // Preserve stable IDs and parent entries, but show only the chosen tier's effect and cost.
 function itemVariants(items) {
+  for (const tier of [
+  {
+    "id": "tier-bag-of-holding-type-i",
+    "name": "Bag of Holding (Type I)",
+    "price": "2,500 gp",
+    "weight": "15 lb.",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Capacity 250 lb. and 30 cu. ft. See Bag of Holding for full rules.",
+    "parentId": "bag-of-holding"
+  },
+  {
+    "id": "tier-bag-of-holding-type-ii",
+    "name": "Bag of Holding (Type II)",
+    "price": "5,000 gp",
+    "weight": "25 lb.",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Capacity 500 lb. and 70 cu. ft. See Bag of Holding for full rules.",
+    "parentId": "bag-of-holding"
+  },
+  {
+    "id": "tier-bag-of-holding-type-iii",
+    "name": "Bag of Holding (Type III)",
+    "price": "7,400 gp",
+    "weight": "35 lb.",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Capacity 1,000 lb. and 150 cu. ft. See Bag of Holding for full rules.",
+    "parentId": "bag-of-holding"
+  },
+  {
+    "id": "tier-bag-of-holding-type-iv",
+    "name": "Bag of Holding (Type IV)",
+    "price": "10,000 gp",
+    "weight": "60 lb.",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Capacity 1,500 lb. and 250 cu. ft. See Bag of Holding for full rules.",
+    "parentId": "bag-of-holding"
+  },
+  {
+    "id": "tier-carpet-of-flying-5-ft-by-5-ft",
+    "name": "Carpet of Flying (5 ft. by 5 ft.)",
+    "price": "20,000 gp",
+    "weight": "8 lb.",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Capacity 200 lb. Speed 40 ft. See Carpet of Flying for full rules.",
+    "parentId": "carpet-of-flying"
+  },
+  {
+    "id": "tier-carpet-of-flying-5-ft-by-10-ft",
+    "name": "Carpet of Flying (5 ft. by 10 ft.)",
+    "price": "35,000 gp",
+    "weight": "15 lb.",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Capacity 400 lb. Speed 40 ft. See Carpet of Flying for full rules.",
+    "parentId": "carpet-of-flying"
+  },
+  {
+    "id": "tier-carpet-of-flying-10-ft-by-10-ft",
+    "name": "Carpet of Flying (10 ft. by 10 ft.)",
+    "price": "60,000 gp",
+    "weight": "10 lb.",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Capacity 800 lb. Speed 40 ft. See Carpet of Flying for full rules.",
+    "parentId": "carpet-of-flying"
+  },
+  {
+    "id": "tier-crystal-ball-standard",
+    "name": "Crystal Ball (Standard)",
+    "price": "42,000 gp",
+    "weight": "7 lb",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Crystal ball. See Crystal Ball for full rules.",
+    "parentId": "crystal-ball"
+  },
+  {
+    "id": "tier-crystal-ball-see-invisibility",
+    "name": "Crystal Ball (See invisibility)",
+    "price": "50,000 gp",
+    "weight": "7 lb",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Crystal ball with see invisibility. See Crystal Ball for full rules.",
+    "parentId": "crystal-ball"
+  },
+  {
+    "id": "tier-crystal-ball-detect-thoughts",
+    "name": "Crystal Ball (Detect thoughts)",
+    "price": "51,000 gp",
+    "weight": "7 lb",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Crystal ball with detect thoughts (Will DC 13 negates). See Crystal Ball for full rules.",
+    "parentId": "crystal-ball"
+  },
+  {
+    "id": "tier-crystal-ball-telepathy",
+    "name": "Crystal Ball (Telepathy)",
+    "price": "70,000 gp",
+    "weight": "7 lb",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Crystal ball with telepathy. See Crystal Ball for full rules.",
+    "parentId": "crystal-ball"
+  },
+  {
+    "id": "tier-crystal-ball-true-seeing",
+    "name": "Crystal Ball (True seeing)",
+    "price": "80,000 gp",
+    "weight": "7 lb",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Crystal ball with true seeing. See Crystal Ball for full rules.",
+    "parentId": "crystal-ball"
+  },
+  {
+    "id": "tier-ioun-stones-clear-spindle",
+    "name": "Ioun Stones (Clear Spindle)",
+    "price": "4,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Sustains creature without food or water. See Ioun Stones for full rules.",
+    "parentId": "ioun-stones"
+  },
+  {
+    "id": "tier-ioun-stones-dusty-rose-prism",
+    "name": "Ioun Stones (Dusty rose Prism)",
+    "price": "5,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "+1 insight bonus to AC. See Ioun Stones for full rules.",
+    "parentId": "ioun-stones"
+  },
+  {
+    "id": "tier-ioun-stones-deep-red-sphere",
+    "name": "Ioun Stones (Deep red Sphere)",
+    "price": "8,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "+2 enhancement bonus to Dexterity. See Ioun Stones for full rules.",
+    "parentId": "ioun-stones"
+  },
+  {
+    "id": "tier-ioun-stones-incandescent-blue-sphere",
+    "name": "Ioun Stones (Incandescent blue Sphere)",
+    "price": "8,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "+2 enhancement bonus to Wisdom. See Ioun Stones for full rules.",
+    "parentId": "ioun-stones"
+  },
+  {
+    "id": "tier-ioun-stones-pale-blue-rhomboid",
+    "name": "Ioun Stones (Pale blue Rhomboid)",
+    "price": "8,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "+2 enhancement bonus to Strength. See Ioun Stones for full rules.",
+    "parentId": "ioun-stones"
+  },
+  {
+    "id": "tier-ioun-stones-pink-rhomboid",
+    "name": "Ioun Stones (Pink Rhomboid)",
+    "price": "8,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "+2 enhancement bonus to Constitution. See Ioun Stones for full rules.",
+    "parentId": "ioun-stones"
+  },
+  {
+    "id": "tier-ioun-stones-pink-and-green-sphere",
+    "name": "Ioun Stones (Pink and green Sphere)",
+    "price": "8,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "+2 enhancement bonus to Charisma. See Ioun Stones for full rules.",
+    "parentId": "ioun-stones"
+  },
+  {
+    "id": "tier-ioun-stones-scarlet-and-blue-sphere",
+    "name": "Ioun Stones (Scarlet and blue Sphere)",
+    "price": "8,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "+2 enhancement bonus to Intelligence. See Ioun Stones for full rules.",
+    "parentId": "ioun-stones"
+  },
+  {
+    "id": "tier-ioun-stones-dark-blue-rhomboid",
+    "name": "Ioun Stones (Dark blue Rhomboid)",
+    "price": "10,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Alertness (as the feat). See Ioun Stones for full rules.",
+    "parentId": "ioun-stones"
+  },
+  {
+    "id": "tier-ioun-stones-vibrant-purple-prism",
+    "name": "Ioun Stones (Vibrant purple Prism)",
+    "price": "36,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Stores three levels of spells, as a ring of spell storing. See Ioun Stones for full rules.",
+    "parentId": "ioun-stones"
+  },
+  {
+    "id": "tier-ioun-stones-iridescent-spindle",
+    "name": "Ioun Stones (Iridescent Spindle)",
+    "price": "18,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Sustains creature without air. See Ioun Stones for full rules.",
+    "parentId": "ioun-stones"
+  },
+  {
+    "id": "tier-ioun-stones-pale-lavender-ellipsoid",
+    "name": "Ioun Stones (Pale lavender Ellipsoid)",
+    "price": "20,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Absorbs spells of 4th level or lower (20 spell levels total). See Ioun Stones for full rules.",
+    "parentId": "ioun-stones"
+  },
+  {
+    "id": "tier-ioun-stones-pearly-white-spindle",
+    "name": "Ioun Stones (Pearly white Spindle)",
+    "price": "20,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Regenerate 1 point of damage per hour. See Ioun Stones for full rules.",
+    "parentId": "ioun-stones"
+  },
+  {
+    "id": "tier-ioun-stones-pale-green-prism",
+    "name": "Ioun Stones (Pale green Prism)",
+    "price": "30,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "+1 competence bonus on attack rolls, saves, skill checks, and ability checks. See Ioun Stones for full rules.",
+    "parentId": "ioun-stones"
+  },
+  {
+    "id": "tier-ioun-stones-orange-prism",
+    "name": "Ioun Stones (Orange Prism)",
+    "price": "30,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "+1 caster level. See Ioun Stones for full rules.",
+    "parentId": "ioun-stones"
+  },
+  {
+    "id": "tier-ioun-stones-lavender-and-green-ellipsoid",
+    "name": "Ioun Stones (Lavender and green Ellipsoid)",
+    "price": "40,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Absorbs spells of 8th level or lower (50 spell levels total). See Ioun Stones for full rules.",
+    "parentId": "ioun-stones"
+  },
+  {
+    "id": "tier-necklace-of-fireballs-type-i",
+    "name": "Necklace of Fireballs (Type I)",
+    "price": "1,650 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Fireballs — 1 × 5d6, 2 × 3d6. See Necklace of Fireballs for full rules.",
+    "parentId": "necklace-of-fireballs"
+  },
+  {
+    "id": "tier-necklace-of-fireballs-type-ii",
+    "name": "Necklace of Fireballs (Type II)",
+    "price": "2,700 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Fireballs — 1 × 6d6, 2 × 4d6, 2 × 2d6. See Necklace of Fireballs for full rules.",
+    "parentId": "necklace-of-fireballs"
+  },
+  {
+    "id": "tier-necklace-of-fireballs-type-iii",
+    "name": "Necklace of Fireballs (Type III)",
+    "price": "4,350 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Fireballs — 1 × 7d6, 2 × 5d6, 4 × 3d6. See Necklace of Fireballs for full rules.",
+    "parentId": "necklace-of-fireballs"
+  },
+  {
+    "id": "tier-necklace-of-fireballs-type-iv",
+    "name": "Necklace of Fireballs (Type IV)",
+    "price": "5,400 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Fireballs — 1 × 8d6, 2 × 6d6, 2 × 4d6, 4 × 2d6. See Necklace of Fireballs for full rules.",
+    "parentId": "necklace-of-fireballs"
+  },
+  {
+    "id": "tier-necklace-of-fireballs-type-v",
+    "name": "Necklace of Fireballs (Type V)",
+    "price": "5,850 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Fireballs — 1 × 9d6, 2 × 7d6, 2 × 5d6, 2 × 3d6. See Necklace of Fireballs for full rules.",
+    "parentId": "necklace-of-fireballs"
+  },
+  {
+    "id": "tier-necklace-of-fireballs-type-vi",
+    "name": "Necklace of Fireballs (Type VI)",
+    "price": "8,100 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Fireballs — 1 × 10d6, 2 × 8d6, 2 × 6d6, 4 × 4d6. See Necklace of Fireballs for full rules.",
+    "parentId": "necklace-of-fireballs"
+  },
+  {
+    "id": "tier-necklace-of-fireballs-type-vii",
+    "name": "Necklace of Fireballs (Type VII)",
+    "price": "8,700 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "core",
+    "text": "Fireballs — 1 × 10d6, 2 × 9d6, 2 × 7d6, 2 × 5d6, 2 × 3d6. See Necklace of Fireballs for full rules.",
+    "parentId": "necklace-of-fireballs"
+  },
+  {
+    "id": "tier-cognizance-crystal-1-power-points",
+    "name": "Cognizance Crystal (1 power points)",
+    "price": "1,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Stores up to 1 power points. See Cognizance Crystal for full rules.",
+    "parentId": "cognizance-crystal"
+  },
+  {
+    "id": "tier-cognizance-crystal-3-power-points",
+    "name": "Cognizance Crystal (3 power points)",
+    "price": "4,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Stores up to 3 power points. See Cognizance Crystal for full rules.",
+    "parentId": "cognizance-crystal"
+  },
+  {
+    "id": "tier-cognizance-crystal-5-power-points",
+    "name": "Cognizance Crystal (5 power points)",
+    "price": "9,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Stores up to 5 power points. See Cognizance Crystal for full rules.",
+    "parentId": "cognizance-crystal"
+  },
+  {
+    "id": "tier-cognizance-crystal-7-power-points",
+    "name": "Cognizance Crystal (7 power points)",
+    "price": "16,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Stores up to 7 power points. See Cognizance Crystal for full rules.",
+    "parentId": "cognizance-crystal"
+  },
+  {
+    "id": "tier-cognizance-crystal-9-power-points",
+    "name": "Cognizance Crystal (9 power points)",
+    "price": "25,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Stores up to 9 power points. See Cognizance Crystal for full rules.",
+    "parentId": "cognizance-crystal"
+  },
+  {
+    "id": "tier-cognizance-crystal-11-power-points",
+    "name": "Cognizance Crystal (11 power points)",
+    "price": "36,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Stores up to 11 power points. See Cognizance Crystal for full rules.",
+    "parentId": "cognizance-crystal"
+  },
+  {
+    "id": "tier-cognizance-crystal-13-power-points",
+    "name": "Cognizance Crystal (13 power points)",
+    "price": "49,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Stores up to 13 power points. See Cognizance Crystal for full rules.",
+    "parentId": "cognizance-crystal"
+  },
+  {
+    "id": "tier-cognizance-crystal-15-power-points",
+    "name": "Cognizance Crystal (15 power points)",
+    "price": "64,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Stores up to 15 power points. See Cognizance Crystal for full rules.",
+    "parentId": "cognizance-crystal"
+  },
+  {
+    "id": "tier-cognizance-crystal-17-power-points",
+    "name": "Cognizance Crystal (17 power points)",
+    "price": "81,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Stores up to 17 power points. See Cognizance Crystal for full rules.",
+    "parentId": "cognizance-crystal"
+  },
+  {
+    "id": "tier-dorje-1st-level",
+    "name": "Dorje (1st level)",
+    "price": "750 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 1st level power. Adjust for manifester level and XP costs. See Dorje for full rules.",
+    "parentId": "dorje"
+  },
+  {
+    "id": "tier-dorje-2nd-level",
+    "name": "Dorje (2nd level)",
+    "price": "4,500 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 2nd level power. Adjust for manifester level and XP costs. See Dorje for full rules.",
+    "parentId": "dorje"
+  },
+  {
+    "id": "tier-dorje-3rd-level",
+    "name": "Dorje (3rd level)",
+    "price": "11,250 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 3rd level power. Adjust for manifester level and XP costs. See Dorje for full rules.",
+    "parentId": "dorje"
+  },
+  {
+    "id": "tier-dorje-4th-level",
+    "name": "Dorje (4th level)",
+    "price": "21,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 4th level power. Adjust for manifester level and XP costs. See Dorje for full rules.",
+    "parentId": "dorje"
+  },
+  {
+    "id": "tier-dorje-5th-level",
+    "name": "Dorje (5th level)",
+    "price": "33,750 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 5th level power. Adjust for manifester level and XP costs. See Dorje for full rules.",
+    "parentId": "dorje"
+  },
+  {
+    "id": "tier-dorje-6th-level",
+    "name": "Dorje (6th level)",
+    "price": "49,500 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 6th level power. Adjust for manifester level and XP costs. See Dorje for full rules.",
+    "parentId": "dorje"
+  },
+  {
+    "id": "tier-dorje-7th-level",
+    "name": "Dorje (7th level)",
+    "price": "68,250 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 7th level power. Adjust for manifester level and XP costs. See Dorje for full rules.",
+    "parentId": "dorje"
+  },
+  {
+    "id": "tier-dorje-8th-level",
+    "name": "Dorje (8th level)",
+    "price": "90,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 8th level power. Adjust for manifester level and XP costs. See Dorje for full rules.",
+    "parentId": "dorje"
+  },
+  {
+    "id": "tier-dorje-9th-level",
+    "name": "Dorje (9th level)",
+    "price": "114,750 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 9th level power. Adjust for manifester level and XP costs. See Dorje for full rules.",
+    "parentId": "dorje"
+  },
+  {
+    "id": "tier-psionic-tattoo-1st-level",
+    "name": "Psionic Tattoo (1st level)",
+    "price": "50 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 1st level power. Adjust for manifester level and XP costs. See Psionic Tattoo for full rules.",
+    "parentId": "psionic-tattoo"
+  },
+  {
+    "id": "tier-psionic-tattoo-2nd-level",
+    "name": "Psionic Tattoo (2nd level)",
+    "price": "300 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 2nd level power. Adjust for manifester level and XP costs. See Psionic Tattoo for full rules.",
+    "parentId": "psionic-tattoo"
+  },
+  {
+    "id": "tier-psionic-tattoo-3rd-level",
+    "name": "Psionic Tattoo (3rd level)",
+    "price": "750 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 3rd level power. Adjust for manifester level and XP costs. See Psionic Tattoo for full rules.",
+    "parentId": "psionic-tattoo"
+  },
+  {
+    "id": "tier-power-stone-1st-level",
+    "name": "Power Stone (1st level)",
+    "price": "25 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 1st level power. Adjust for manifester level and XP costs. See Power Stone for full rules.",
+    "parentId": "power-stone"
+  },
+  {
+    "id": "tier-power-stone-2nd-level",
+    "name": "Power Stone (2nd level)",
+    "price": "150 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 2nd level power. Adjust for manifester level and XP costs. See Power Stone for full rules.",
+    "parentId": "power-stone"
+  },
+  {
+    "id": "tier-power-stone-3rd-level",
+    "name": "Power Stone (3rd level)",
+    "price": "375 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 3rd level power. Adjust for manifester level and XP costs. See Power Stone for full rules.",
+    "parentId": "power-stone"
+  },
+  {
+    "id": "tier-power-stone-4th-level",
+    "name": "Power Stone (4th level)",
+    "price": "700 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 4th level power. Adjust for manifester level and XP costs. See Power Stone for full rules.",
+    "parentId": "power-stone"
+  },
+  {
+    "id": "tier-power-stone-5th-level",
+    "name": "Power Stone (5th level)",
+    "price": "1,125 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 5th level power. Adjust for manifester level and XP costs. See Power Stone for full rules.",
+    "parentId": "power-stone"
+  },
+  {
+    "id": "tier-power-stone-6th-level",
+    "name": "Power Stone (6th level)",
+    "price": "1,650 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 6th level power. Adjust for manifester level and XP costs. See Power Stone for full rules.",
+    "parentId": "power-stone"
+  },
+  {
+    "id": "tier-power-stone-7th-level",
+    "name": "Power Stone (7th level)",
+    "price": "2,275 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 7th level power. Adjust for manifester level and XP costs. See Power Stone for full rules.",
+    "parentId": "power-stone"
+  },
+  {
+    "id": "tier-power-stone-8th-level",
+    "name": "Power Stone (8th level)",
+    "price": "3,000 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 8th level power. Adjust for manifester level and XP costs. See Power Stone for full rules.",
+    "parentId": "power-stone"
+  },
+  {
+    "id": "tier-power-stone-9th-level",
+    "name": "Power Stone (9th level)",
+    "price": "3,825 gp",
+    "weight": "",
+    "kind": "wondrous",
+    "src": "psionic",
+    "text": "Base price for a 9th level power. Adjust for manifester level and XP costs. See Power Stone for full rules.",
+    "parentId": "power-stone"
+  }
+]) {
+    if (items.some(x=>x.id===tier.parentId)) items.push(tier);
+  }
   const ring = items.find(x=>x.id==='ring-of-protection');
   if (ring && !items.some(x=>x.variantOf===ring.id)) {
     const prices = [...ring.text.matchAll(/([\d,]+ gp) \(ring (\+\d+)\)/g)];
@@ -71,8 +725,63 @@ function itemVariants(items) {
       '\nSee the base entry for prerequisites and special rules.';
   }
 }
+// DMG base-price tables. Keep base records first for import matching.
+// Double weapons here have both ends upgraded equally. No arbitrary ability combinations.
+function equipmentTiers(type, rows) {
+  const armor = type === 'armor';
+  for (const base of rows.slice()) {
+    if (base.kind === 'extra' || base.referenceOnly || base.id.startsWith('campaign-') ||
+        base.name === 'Unarmed strike' || base.cost === 'special' || base.masterwork) continue;
+    const m = /^([\d,]+) (gp|sp|cp)$/.exec(base.cost);
+    if (!m && !['Quarterstaff','Club','Sling'].includes(base.name)) continue;
+    const gp = m ? Number(m[1].replace(/,/g,'')) / ({gp:1,sp:10,cp:100}[m[2]]) : 0;
+    const pack = /^(?:Arrows|Bolts|Bullets|Shuriken).*?\((\d+)\)/i.exec(base.name);
+    const ends = /quarterstaff|two-bladed|dire flail|gnome hooked|orc double|urgrosh/i.test(base.name) ? 2 : 1;
+    const units = pack ? Number(pack[1])/50 : ends;
+    for (let enh=0;enh<=5;enh++) {
+      const tier = enh ? '+'+enh : 'Masterwork';
+      const price = gp + units * (armor ? 150 + 1000*enh*enh : 300 + 2000*enh*enh);
+      const note = armor ? 'Includes the masterwork reduction to armor check penalty.' :
+        (pack ? 'Price for the whole pack.' : ends===2 ? 'Both ends upgraded.' : 'Includes masterwork quality.');
+      rows.push({...base, id:'gear-'+base.id+'-'+enh, baseName:base.name,
+        name:base.name+' '+tier, cost:price.toLocaleString('en-US')+' gp',
+        masterwork:true, enh, ...(armor ? {acp:Math.min(0,Number(base.acp)+1)} : {}),
+        text:[base.text,note,enh ? tier+' enhancement bonus to '+(armor?'AC.':'attack and damage.') :
+          armor?'':'+1 enhancement bonus to attack rolls.'].filter(Boolean).join(' ')});
+    }
+  }
+}
+// Shared by Gear and the reference browser. Preserve dataset IDs on every result.
+S.itemTypes = ['weapons','armor','goods','magicItems'];
+S.itemLabels = {weapons:'Weapon',armor:'Armor',goods:'Gear',magicItems:'Magic'};
+const tagCache = new WeakMap();
+S.itemTags = (k,e) => {
+  if (!S.itemTypes.includes(k)) return [];
+  if (tagCache.has(e)) return tagCache.get(e);
+  const tags = [S.itemLabels[k],e.kind,e.cat,e.group,e.hand,e.type,
+    e.sourceBook || e.src || 'Core',e.masterwork && 'Masterwork',e.enh && 'Magic',
+    (e.name.match(/\+\d+/)||[])[0],e.referenceOnly && 'Reference'];
+  if (/^(?:arrows|bolts|bullets|shuriken)\b/i.test(e.name)) tags.push('Ammo');
+  if (/^(?:bag of holding|portable hole|handy haversack|backpack|chest|sack)\b/i.test(e.name)) tags.push('Container');
+  if (/^(?:potion|oil|scroll)\b/i.test(e.name)) tags.push('Consumable');
+  const result = [...new Set(tags.filter(Boolean).map(t=>String(t).toLowerCase()))];
+  tagCache.set(e,result);
+  return result;
+};
+S.itemFilters = (selected,attr) => {
+  const choices = ['all','weapon','armor','shield','gear','magic','masterwork','ranged','ammo',
+    'consumable','wand','ring','container','poison','gem','art object','trade goods','core','epic','psionic'];
+  if (!choices.includes(selected)) choices.push(selected);
+  return '<div style="display:flex;flex-wrap:wrap;gap:4px;margin:8px 0">'+choices.map(t=>
+    '<button type="button" '+attr+'="'+window.UI.esc(t)+'" aria-pressed="'+(selected===t)+
+    '" class="btn '+(selected===t?'primary':'ghost')+'">'+window.UI.esc(t[0].toUpperCase()+t.slice(1))+'</button>').join('')+'</div>';
+};
 S.list = (name) => {
   const a=store()[name] || [];
+  if((name==='weapons'||name==='armor') && a.length && !normalized.has(a)){
+    equipmentTiers(name,a);
+    normalized.add(a);
+  }
   if(name==='goods' && a.length && !normalized.has(a)){
     const lock=a.find(i=>i.id==='lock'&&i.referenceOnly);
     if(lock) lock.text=a.filter(i=>i.name.startsWith('Lock, ')).map(i=>i.name+' — '+i.cost).join('; ');
