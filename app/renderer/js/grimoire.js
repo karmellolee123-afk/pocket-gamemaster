@@ -71,12 +71,19 @@
     if (menu && N().route() !== 'glance') lastMenu = N().route();
     campButton();
   }
-  /* Campfire button on the HUD, beside Rest */
+  /* Campfire button in the top bar (not on the combat bar: it's for between fights) */
   function campButton() {
-    const row = document.querySelector('#dock .rbtns'); if (!row || row.querySelector('[data-gm="camp"]')) return;
-    const b = document.createElement('button'); b.type = 'button'; b.dataset.gm = 'camp'; b.textContent = 'Campfire'; b.title = 'Rest, level up, travel, craft and pass time';
-    b.addEventListener('click', () => N()?.go('adventure'));
-    const rest = row.querySelector('[data-a="rest"]'); if (rest) { rest.replaceWith(b); } else row.appendChild(b);
+    const tb = document.querySelector('.topbar .tb-right'); if (!tb) return;
+    let b = tb.querySelector('[data-gm="camp"]');
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.dataset.gm = 'camp'; b.className = 'tb-camp';
+      b.innerHTML = icon('campfire') + '<span>Campfire</span>'; b.title = 'Campfire: rest, level up, travel, craft and pass time';
+      b.addEventListener('click', () => N()?.go('adventure'));
+      tb.insertBefore(b, tb.firstChild);
+    }
+    b.hidden = !(window.App && window.App.ch);
+    // the old spot on the combat bar goes away; Rest stays there for quick rests
+    const old = document.querySelector('#dock .rbtns [data-gm="camp"]'); if (old) old.remove();
   }
   const render = UI.render;
   UI.render = function () { const r = render.apply(this, arguments); try { chrome(); } catch (e) { console.warn('grimoire', e); } return r; };

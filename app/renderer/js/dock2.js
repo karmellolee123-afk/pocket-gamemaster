@@ -6,7 +6,7 @@
    - Hovering an ability lights up what it would spend (its resource bar and its action).
    - Action pips become labelled pills; attacks of opportunity collapse into one "AoO 1/1" pill (click to record one);
      the unlimited Free action is hidden. Hovering a pill highlights the slots that use that action.
-   - Dice live behind one "Dice" button. End fight, Time and Campfire sit behind "⋯" next to the main button.
+   - Dice live behind one "Dice" button. End fight, Time and Rest sit behind (Campfire is in the top bar) "⋯" next to the main button.
    - AC / Touch / Flat-footed and saves next to your portrait; race and class move into the portrait's tooltip.
    - "All actions": everything you can do, by action type, one click to use or put on the bar. */
 (() => {
@@ -71,7 +71,7 @@
   };
   const decorateRight = (dock) => {
     const rb = dock.querySelector('.rblock'); if (!rb || rb.querySelector('.dk-more')) return;
-    const more = document.createElement('button'); more.type = 'button'; more.className = 'dk-more'; more.dataset.dk = 'more'; more.setAttribute('aria-label', 'End fight, time, campfire'); more.title = 'End fight, pass time, campfire'; more.textContent = '⋯';
+    const more = document.createElement('button'); more.type = 'button'; more.className = 'dk-more'; more.dataset.dk = 'more'; more.setAttribute('aria-label', 'End fight, time, rest'); more.title = 'End fight, pass time, rest'; more.textContent = '⋯';
     const next = rb.querySelector('.next'); if (next) next.after(more); else rb.appendChild(more);
   };
   const decoratePortrait = (dock, ch, V) => {
@@ -141,7 +141,7 @@
     if (k === 'all') return DK.allActions(b);
     if (k === 'more') {
       const rb = dock.querySelector('.rbtns'); if (!rb) return;
-      const items = [...rb.querySelectorAll('button')].map((x) => ({ label: x.textContent.trim(), icon: x.dataset.a === 'end-enc' ? 'checkered-flag' : x.dataset.a === 'pass' ? 'hourglass' : 'campfire', note: x.disabled ? (x.dataset.a === 'end-enc' ? 'not in a fight' : 'not during a fight') : '', go: () => { if (!x.disabled) x.click(); } }));
+      const items = [...rb.querySelectorAll('button')].map((x) => ({ label: x.textContent.trim(), icon: x.dataset.a === 'end-enc' ? 'checkered-flag' : x.dataset.a === 'pass' ? 'hourglass' : x.dataset.a === 'rest' ? 'night-sleep' : 'campfire', note: x.disabled ? (x.dataset.a === 'end-enc' ? 'not in a fight' : 'not during a fight') : '', go: () => { if (!x.disabled) x.click(); } }));
       UI.menuPop('More', items, b); return;
     }
   }, true);

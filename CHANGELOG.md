@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.50
+
+- **Campfire moved to the top bar**, next to Editing and Inspiration, as its own button. It's for between fights, so it's off the combat bar. The **R** key still opens it.
+- The combat bar's **⋯** now holds End fight, Time and **Rest** (for a quick rest without opening the Campfire).
+
 ## 0.3.49
 
 The Abilities tab and the quick bar, rebuilt after a review with ChatGPT and Gemini. No Link module update needed.

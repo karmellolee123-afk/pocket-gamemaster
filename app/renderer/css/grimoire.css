@@ -764,3 +764,11 @@ body.cb-safe #app .dock.dk2 .hotbar .slot.cant-pay .cost.short { background: #b8
 #app .dock.dk2 .hotbar .slot .uses, #app .dock.dk2 .hotbar .slot .cost { top: .1em; bottom: auto; }
 @media (max-width: 1500px) { #app .dock.dk2 .rblock .next { min-width: 0; width: auto; padding-left: .9em; padding-right: .9em; font-size: .85em; } #app .dock.dk2 .rblock { max-width: 15em; } }
 @media (max-width: 1300px) { #app .dock.dk2 .rblock { max-width: 12em; } #app .dock.dk2 .rblock .next { font-size: .78em; } }
+
+/* Campfire in the top bar */
+.topbar .tb-camp{display:inline-flex;align-items:center;gap:.35em;height:2.1em;padding:0 .75em;border-radius:999px;border:1px solid rgba(230,150,70,.45);background:linear-gradient(180deg,rgba(120,60,20,.55),rgba(60,30,12,.55));color:#f3d2a2;font:inherit;font-size:.85em;cursor:pointer;margin-right:.35em}
+.topbar .tb-camp:hover{border-color:#f0a35a;color:#fff;box-shadow:0 0 10px rgba(240,140,60,.35)}
+.topbar .tb-camp svg,.topbar .tb-camp .ic{width:1.15em;height:1.15em;color:#f0a35a;fill:currentColor}
+#app>.topbar .tb-right>.tb-camp{display:inline-flex!important}
+#app>.topbar .tb-right>.tb-camp[hidden]{display:none!important}
+@media (max-width:1300px){.topbar .tb-camp span{display:none}.topbar .tb-camp{padding:0 .5em}}
