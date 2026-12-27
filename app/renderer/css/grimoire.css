@@ -823,3 +823,28 @@ body.cb-safe #app .dock.dk2 .hotbar .slot.cant-pay .cost.short { background: #b8
 .coins35 .coin-pm[data-coin-spend]{border-color:rgba(224,122,74,.35);background:rgba(224,122,74,.07)}
 .coins35 .coin-pm[data-coin-spend]:hover{background:rgba(224,122,74,.25);border-color:#e07a4a}
 .rw-coins{display:flex;flex-wrap:wrap;gap:6px}.rw-coins .coin .in.sm{width:64px}
+
+/* ---------- casino ---------- */
+.cas-modal .modal-b,.cas-modal{max-width:760px}
+.cas-head{display:flex;justify-content:space-between;gap:1em;align-items:flex-start;padding-bottom:.6em;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:.7em}
+.cas-head small{display:block;opacity:.7;font-size:.82em}
+.cas-purse{text-align:right}.cas-purse b{color:#f3d27a}
+.cas-games{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.5em}
+.cas-game{display:flex;gap:.6em;align-items:flex-start;text-align:left;padding:.7em;border-radius:8px;border:1px solid rgba(212,170,80,.3);background:rgba(212,170,80,.06);color:inherit;font:inherit;cursor:pointer}
+.cas-game:hover{border-color:#d4aa50;background:rgba(212,170,80,.14)}
+.cas-game svg{width:2em;height:2em;flex:none;color:#d4aa50;fill:currentColor}
+.cas-game small{display:block;opacity:.72;font-size:.8em;margin-top:.15em}
+.cas-gh{display:flex;align-items:center;gap:.5em;margin-bottom:.6em}.cas-gh svg{width:1.4em;height:1.4em;color:#d4aa50;fill:currentColor}.cas-gh small{opacity:.65;font-size:.8em}
+.cas-play{display:grid;gap:.6em}
+.cas-bet{display:inline-flex;align-items:center;gap:.4em}.cas-bet small{opacity:.6;font-size:.8em}.cas-bet .in.sm{width:90px}
+.cas-hand{display:flex;align-items:center;gap:.35em;flex-wrap:wrap}.cas-hand small{min-width:4.5em;opacity:.7}.cas-hand b{margin-left:.4em;font-size:1.2em;color:#f3d27a}
+.cas-card{display:inline-grid;place-items:center;width:2.4em;height:3.3em;border-radius:6px;background:#f6f1e6;color:#1a1a1a;font-weight:700;border:1px solid #bfb39a;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.cas-card.red{color:#b3261e}.cas-card.back{background:repeating-linear-gradient(45deg,#6b1d1d,#6b1d1d 4px,#8a2a2a 4px,#8a2a2a 8px);color:#e9d7ad;font-size:1.4em}
+.cas-card.pick{cursor:pointer;font:inherit;font-size:1.4em}.cas-card.pick:hover{transform:translateY(-3px);box-shadow:0 0 10px rgba(212,170,80,.6)}
+.cas-die{font-size:2em;line-height:1;color:#f6f1e6}.cas-die.back{color:#8a2a2a}
+.cas-pocket{display:inline-grid;place-items:center;width:2.6em;height:2.6em;border-radius:50%;font-weight:700;font-size:1.2em;color:#fff;border:2px solid #d4aa50}
+.cas-pocket.red{background:#b3261e}.cas-pocket.black{background:#1d1d1d}.cas-pocket.green{background:#1f7a3a}
+.cas-wbets{display:flex;flex-wrap:wrap;gap:.35em;align-items:center}.cas-wbets .w-red{border-color:#b3261e}.cas-wbets .w-black{border-color:#888}
+.cas-num{display:inline-flex;gap:.3em}.cas-num .in.sm{width:70px}
+.cas-out{font-weight:600}.cas-out.win{color:#8fd18f}.cas-out.lose{color:#f08a7a}
+.cas-log{list-style:none;padding:0;margin:0;display:grid;gap:.25em;font-size:.88em}.cas-log small{display:block;opacity:.6}.cas-log .win{color:#8fd18f}.cas-log .lose{color:#f08a7a}

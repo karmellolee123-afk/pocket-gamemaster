@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.54 (Link module 1.8.16)
+
+Games of chance, with your real coins.
+- **Campfire → Games of chance**: Twenty-One, Over/Under Seven, the Wheel, Liar's Dice (Sense Motive can read the dealer's bluff) and Three-Card Monte (the dealer may cheat; Spot can catch the switch and you can call him out).
+- Bets come out of your purse and winnings go back in; every bet can be undone and goes in the log. The table shows your purse and how you're doing tonight.
+- **Game Master → Casino**: open a table for the party with a name, minimum and maximum bet, which games, and how much the house favours itself (generous, standard, stingy). Close it any time, and choose whether players may still play at their own Campfire.
+- The DM sees every bet and result as it happens, with each player's running total.
+- The house setting is shown on every player's table and applies to everyone; the DM can't fix a single roll.
+- **Update the Pocket Gamemaster Link module to 1.8.16** in Foundry for the DM's table to reach players. Playing at your own Campfire works without it.
+
 ## 0.3.53
 
 Coins without the maths. No Link module update needed.
