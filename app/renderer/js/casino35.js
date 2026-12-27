@@ -34,9 +34,9 @@ C.cpText = (cp) => { const neg = cp < 0; cp = Math.abs(Math.round(cp)); const g 
 const purseCp = (ch) => { const c = (ch.d35 && ch.d35.gear.coins) || {}; return ['pp', 'gp', 'sp', 'cp'].reduce((t, k) => t + num(c[k]) * VAL[k], 0); };
 C.purseCp = purseCp;
 // take the bet out of the purse; returns the bet in copper, or 0 when it can't be placed
-C.bet = (game, gp) => {
+C.bet = (game, gp, shared) => {
   const a = App(), ch = a.ch; if (!ch || !ch.d35) { UI.toast({ text: 'Games of chance need a 3.5e character with coins', kind: 'warn' }); return 0; }
-  const t = C.table(); if (!C.canPlay()) { UI.toast({ text: 'The table is closed', sub: 'The DM has closed the games for now.', kind: 'warn' }); return 0; }
+  const t = shared || C.table(); if (!shared && !C.canPlay()) { UI.toast({ text: 'The table is closed', sub: 'The DM has closed the games for now.', kind: 'warn' }); return 0; }
   if (!t.games.includes(game)) { UI.toast({ text: 'Not at this table', sub: 'The DM hasn’t opened that game.', kind: 'warn' }); return 0; }
   const cp = C.toCp(gp);
   if (cp < C.toCp(t.min)) { UI.toast({ text: 'Minimum bet is ' + C.cpText(C.toCp(t.min)), kind: 'warn' }); return 0; }
@@ -112,6 +112,7 @@ const dieF = (n) => '<span class="cas-die">' + '⚀⚁⚂⚃⚄⚅'.charAt(n - 1
 C.html = () => {
   const ch = App().ch, t = C.table(), ed = C.EDGES[t.edge] || C.EDGES.standard, games = C.GAMES.filter((g) => t.games.includes(g.id));
   const head = '<div class="cas-head"><div><b>' + esc(t.name) + '</b><small>' + (t.open ? 'Opened by the DM' : 'No DM table open — playing on your own') + ' · ' + esc(ed.name) + (ed.f !== 1 ? ' (winnings ×' + ed.f + ')' : '') + '</small></div><div class="cas-purse">Purse <b>' + C.cpText(purseCp(ch)) + '</b>' + (ch.casino && ch.casino.hands ? '<small>Tonight ' + (ch.casino.net >= 0 ? '+' : '') + C.cpText(ch.casino.net) + ' over ' + ch.casino.hands + ' games</small>' : '') + '</div></div>';
+  if (!S.game && (C.live || C.hasStake())) return C.sharedView(C.live, false);
   if (!C.canPlay()) return head + '<p class="hint">The DM has closed the games. They’ll tell you when the table opens again.</p>';
   if (!S.game) return head + '<div class="cas-games">' + games.map((g) => '<button type="button" class="cas-game" data-cas-go="' + g.id + '">' + icon(g.icon) + '<span><b>' + esc(g.name) + '</b><small>' + esc(g.sub) + '</small></span></button>').join('') + '</div>' + (games.length ? '' : '<p class="hint">The DM hasn’t opened any games at this table.</p>');
   const g = C.GAMES.find((x) => x.id === S.game), st = S.st || {};
@@ -219,7 +220,7 @@ C.dmState = dmState;
 C.dmView = () => {
   const s = dmState(), t = s.table, F = window.Foundry, linked = F && F.connected;
   const totals = {}; for (const x of s.log) { const k = x.char || '?'; totals[k] = totals[k] || { net: 0, n: 0 }; totals[k].net += num(x.net); totals[k].n++; }
-  return '<div class="s35-grid"><section class="s35-card"><h3>Casino table</h3>' +
+  return '<div id="partyCasino" class="s35-card">' + C.sharedView(C.dealing, true) + '</div><div class="s35-grid"><section class="s35-card"><h3>Casino table</h3>' +
     '<label class="fld"><span>Name</span><input class="in" id="casDmName" value="' + esc(t.name) + '"></label>' +
     '<div class="grid3"><label class="fld"><span>Minimum bet (gp)</span><input class="in" id="casDmMin" type="number" min="0" step="0.1" value="' + t.min + '"></label><label class="fld"><span>Maximum bet (gp)</span><input class="in" id="casDmMax" type="number" min="0" value="' + t.max + '"></label>' +
     '<label class="fld"><span>The house</span><select class="in" id="casDmEdge">' + Object.entries(C.EDGES).map(([k, x]) => '<option value="' + k + '"' + (t.edge === k ? ' selected' : '') + '>' + esc(x.name) + (x.f !== 1 ? ' (winnings ×' + x.f + ')' : '') + '</option>').join('') + '</select></label></div>' +
@@ -248,6 +249,7 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest && e.target.closest('[data-cas-dm],[data-casino]'); if (!b) return;
   if (b.hasAttribute('data-casino')) { e.preventDefault(); return C.open(); }
   const k = b.dataset.casDm, s = dmState();
+  if (k === 'close' && C.dealing) C.control('close');
   if (k === 'open' || k === 'close') {
     readDm(s); s.table.open = k === 'open'; dmSave(s); C.setTable(s.table);
     const sent = await C.broadcast(s.table);
@@ -272,9 +274,9 @@ C.onResult = (p, from) => {
 const hook = () => {
   let ok = true;
   const T = window.Table35;
-  if (T && T.onGrant && !T.__cas) { const old = T.onGrant; T.onGrant = function (p, from) { if (p && p.casino) { C.onTable(p.casino); const rest = Object.assign({}, p); delete rest.casino; const left = Object.keys(rest).filter((k) => !['to', 'toName', 'charName', 'note'].includes(k) || (k === 'note' && rest.note)); if (!left.length) return true; return old.call(this, rest, from); } return old.apply(this, arguments); }; T.__cas = true; } else if (!T) ok = false;
+  if (T && T.onGrant && !T.__cas) { const old = T.onGrant; T.onGrant = function (p, from) { if (p && (p.casinoTable || p.casinoDice || p.casinoPayout)) return C.receive(p); if (p && p.casino) { C.onTable(p.casino); const rest = Object.assign({}, p); delete rest.casino; const left = Object.keys(rest).filter((k) => !['to', 'toName', 'charName', 'note'].includes(k) || (k === 'note' && rest.note)); if (!left.length) return true; return old.call(this, rest, from); } return old.apply(this, arguments); }; T.__cas = true; } else if (!T) ok = false;
   const DM = window.DM35;
-  if (DM && DM.fromPlayer && !DM.__cas) { const old = DM.fromPlayer; DM.fromPlayer = function (m) { const p = (m && m.payload) || {}; if (p.kind === 'casino-result') return C.onResult(p, m.fromName); return old.apply(this, arguments); }; DM.__cas = true; } else if (!DM) ok = false;
+  if (DM && DM.fromPlayer && !DM.__cas) { const old = DM.fromPlayer; DM.fromPlayer = function (m) { const p = (m && m.payload) || {}; if (p.kind === 'casino-move') return C.move(m); if (p.kind === 'casino-result') return C.onResult(p, m.fromName); return old.apply(this, arguments); }; DM.__cas = true; } else if (!DM) ok = false;
   if (DM && DM.VIEWS && !DM.VIEWS.casino) DM.VIEWS.casino = () => C.dmView();
   return ok;
 };

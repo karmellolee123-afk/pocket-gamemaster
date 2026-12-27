@@ -62,7 +62,10 @@ function onMessage(c, text) {
   }
   const active=[...clients].filter(x=>x.authed).at(-1);if(c!==active)return;
   if(msg?.type==='gm'&&msg.verified!==true)return;
-  if(msg?.type==='from-player')return;
+  if (msg?.type === 'from-player') {
+    if (!c.info.isGM || !msg.fromUserId || msg.payload?.kind !== 'casino-move') return;
+    msg.session34 = c.info.pgmSceneSession;
+  }
   if(msg?.type==='pgm-condition-request32'&&!c.info.isGM)return;
   if (msg && ['update-offer','update-offer2','publish-need','publish-blob-ok'].includes(msg.type)) return;
   if (msg && ['pgm-scene-roster','pgm-scene-result','pgm-token-result','pgm-token-placed'].includes(msg.type)) {

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.55 (Link module 1.8.17)
+
+Play together at the DM’s casino. Update the Foundry Link module, then go to Campfire → Games of chance to join.
+
+- Take turns against one dealer in Twenty-One, bet on the same Wheel spin or Over/Under Seven roll, or bluff your friends in Liar’s Dice. Only you can see your dice. The last player with dice wins the pot after any house cut.
+- Your bet comes out of your purse when you join. Stay linked until the DM pays out. If you miss a payment, use Check seat or payment while the DM’s app is still open.
+- DMs can open a shared table under Game Master → Casino, set the turn timer and pot cut, pause, skip turns or remove players. A timeout stands in Twenty-One and costs a die in Liar’s Dice. Closing the table returns unsettled bets.
+- All five solo games are still available when there’s no shared game.
+
 ## 0.3.54 (Link module 1.8.16)
 
 Games of chance, with your real coins.

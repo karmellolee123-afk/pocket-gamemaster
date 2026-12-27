@@ -14,6 +14,36 @@ if(plain(p.quest)&&text(p.quest.title,150)){o.quest={id:text(p.quest.id,60),titl
 if(plain(p.lootPile)&&text(p.lootPile.id,60)){o.lootPile={id:text(p.lootPile.id,60),title:text(p.lootPile.title,120),closed:!!p.lootPile.closed,items:Array.isArray(p.lootPile.items)?p.lootPile.items.slice(0,60).filter(x=>plain(x)&&text(x.name,150)).map(x=>({key:text(x.key,60),name:text(x.name,150),qty:integer(x.qty,10000)||1,desc:text(x.desc,600),claimedBy:text(x.claimedBy,80)})):[]};}
 // a casino table the DM opens (name, bet limits, which games, the house setting)
 if(plain(p.casino)){const cs=p.casino,edges=['generous','standard','stingy'],ids=['bj','ou','wheel','liar','monte'];o.casino={id:text(cs.id,60),open:!!cs.open,name:text(cs.name,80)||'The table',min:Math.max(0,Math.min(1e6,Number(cs.min)||0)),max:Math.max(0,Math.min(1e7,Number(cs.max)||0)),edge:edges.includes(cs.edge)?cs.edge:'standard',games:Array.isArray(cs.games)?cs.games.filter(g=>ids.includes(g)):ids,solo:cs.solo!==false};}
+// Build public snapshots field by field. Never forward the dealer's deck or seat secrets.
+const t = p.casinoTable;
+const money = n => integer(n, 5e10);
+const list = (a, n) => Array.isArray(a) ? a.slice(0, n) : [];
+const cards = a => list(a, 21).filter(c => plain(c) &&
+  ['A','2','3','4','5','6','7','8','9','10','J','Q','K'].includes(c.k) &&
+  ['♠','♥','♦','♣'].includes(c.s)).map(({k,s}) => ({k,s}));
+if (plain(t) && text(t.id,60) && ['bj','liar','ou','wheel'].includes(t.game) &&
+    ['betting','playing','settled','closed'].includes(t.phase)) {
+  o.casinoTable = {
+    id:text(t.id,60), game:t.game, phase:t.phase, round:integer(t.round), turn:text(t.turn,64),
+    seq:integer(t.seq), paused:t.paused===true, deadline:integer(t.deadline,Number.MAX_SAFE_INTEGER),
+    min:integer(t.min,1e9), max:integer(t.max,1e9), cut:integer(t.cut,10),
+    edge:['generous','stingy'].includes(t.edge)?t.edge:'standard',
+    seats:list(t.seats,12).filter(plain).map(s=>({
+      userId:text(s.userId,64), name:text(s.name,80), bet:integer(s.bet,1e9),
+      status:text(s.status,30), cards:cards(s.cards), remaining:integer(s.remaining,5),
+      result:text(s.result,100)
+    })),
+    dealer:{cards:cards(t.dealer?.cards)}, pot:money(t.pot),
+    log:list(t.log,24).map(l=>text(l,180)), bid:plain(t.bid)?{q:integer(t.bid.q,60),f:integer(t.bid.f,6)}:null
+  };
+}
+for (const key of ['casinoDice','casinoPayout']) {
+  const v=p[key];
+  if (!plain(v) || !text(v.id,60) || !text(v.ticket,60) || !text(v.userId,64)) continue;
+  const base={id:text(v.id,60),ticket:text(v.ticket,60),userId:text(v.userId,64),round:integer(v.round)};
+  if (key==='casinoDice' && text(v.box,400)) o[key]={...base,box:text(v.box,400)};
+  if (key==='casinoPayout' && money(v.amount)===v.amount) o[key]={...base,amount:v.amount,refund:v.refund===true};
+}
 if(Number.isFinite(p.inspiration))o.inspiration=Math.max(-20,Math.min(20,Math.trunc(p.inspiration)));
 if(p.note)o.note=text(p.note,4000);if(p.xp)o.xp=integer(p.xp);if(p.level===true)o.level=true;if(plain(p.coins)){o.coins={};for(const k of ['pp','gp','sp','cp'])if(integer(p.coins[k]))o.coins[k]=p.coins[k];}if(Array.isArray(p.items)){o.items=p.items.slice(0,30).filter(x=>plain(x)&&text(x.name,150)).map(x=>{const i={name:text(x.name,150),desc:text(x.desc,6000),qty:integer(x.qty,10000)||1,weight:Number.isFinite(x.weight)&&x.weight>=0?Math.min(x.weight,1e6):0};for(const k of ['srd','srdId','kind','slot','base','category'])if(typeof x[k]==='string')i[k]=text(x[k],150);for(const k of ['price','cost'])if(Number.isFinite(x[k])&&x[k]>=0)i[k]=Math.min(x[k],1e8);if(typeof x.value==='string')i.value=text(x.value,100);if(x.homebrew===true)i.homebrew=true;return i;});}if(plain(p.rest)&&['rest','dawn'].includes(p.rest.kind))o.rest={kind:p.rest.kind,hours:Math.min(24,integer(p.rest.hours)||8)};if(plain(p.unlock)){o.unlock={id:text(p.unlock.id,150),name:text(p.unlock.name,150),choice:text(p.unlock.choice,150),text:text(p.unlock.text,4000)};}if(plain(p.boon)&&text(p.boon.name,150))o.boon={name:text(p.boon.name,150),text:text(p.boon.text,4000),oaths:Array.isArray(p.boon.oaths)?p.boon.oaths.slice(0,10).map(x=>text(x,400)):[]};if(plain(p.adjust)&&['str','dex','con','int','wis','cha'].includes(p.adjust.ability)&&Number.isSafeInteger(p.adjust.score)&&p.adjust.score>=1&&p.adjust.score<=1000&&text(p.adjust.character,150))o.adjust={ability:p.adjust.ability,score:p.adjust.score,character:text(p.adjust.character,150)};if(plain(p.condition32)&&text(p.condition32.character,150)&&/^[a-z][a-z_-]{0,79}$/.test(p.condition32.condition||'')&&!['dead','fatal_exhaustion'].includes(p.condition32.condition)&&typeof p.condition32.approved==='boolean')o.condition32={character:text(p.condition32.character,150),condition:p.condition32.condition,approved:p.condition32.approved};if(plain(p.downtime)&&integer(p.downtime.days,3650))o.downtime={days:integer(p.downtime.days,3650),travel:p.downtime.travel===true};return Object.keys(o).length?o:null;}
 export function publicSheet(s){if(!plain(s))return null;const o={name:text(s.name,150),img:text(s.img,400),level:integer(s.level,1000)||null};for(const k of ['hp','max','temp','ac'])if(Number.isFinite(s[k]))o[k]=Math.max(-1e9,Math.min(1e9,s[k]));o.conditions=Array.isArray(s.conditions)?s.conditions.slice(0,50).map(x=>text(x,80)):[];o.pools=Array.isArray(s.pools)?s.pools.slice(0,20).filter(plain).map(x=>({name:text(x.name,60),abbr:text(x.abbr,12),cur:Number.isFinite(x.cur)?Math.max(-1e9,Math.min(1e9,x.cur)):0,max:Number.isFinite(x.max)?Math.max(0,Math.min(1e9,x.max)):0,color:/^#[0-9a-f]{3,8}$/i.test(String(x.color||''))?x.color:''})):[];if(plain(s.skills)){o.skills={};for(const [k,v] of Object.entries(s.skills).slice(0,16))if(Number.isFinite(v))o.skills[text(k,40)]=Math.max(-999,Math.min(999,Math.round(v)));}return o;}
