@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.57 (Link module 1.8.19)
+
+- Game Master → Shops lets you set up recurring merchants and assign crafting commissions. Update the Foundry Link module and Pocket on both sides.
+- Open Gear → Inventory when a shopkeeper is visible. Check the coin rules, quantity and remaining purse before buying. Trained characters can appraise purchases for hidden discoveries.
+- Select multiple items and move them to one bag in a single step. Enhancement tiers now show the selected bonus and price.
+- Journal holds your session log and tools. The separate Session button and Table tab are gone. Clover Cove has darker lettering, and all five layouts have direct field shortcuts.
+- Open Journal → Guide for a walkthrough.
+
 ## 0.3.56 (Link module 1.8.18)
 
 - Choose Ink Riot, Clover Cove, Vault Terminal, Arcane Codex or Starwatch from the palette next to Session. Each character remembers its layout. Choose Gilded Tavern to return to the original menu.
