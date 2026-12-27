@@ -66,10 +66,11 @@ IT.srdItem = (type, e) => {
   if (e.manual || e.referenceOnly) {
     it.approvedAutomation=true;
     it.mods=[];
-    it.desc=[e.text, e.stats, e.sourceBook || e.sourceCode, 'Manual item. Check the source before applying effects.'].filter(Boolean).join(' · ');
+    it.desc=[e.text, e.stats, e.sourceBook || e.sourceCode, e.group==='Index only' && e.reference, 'Manual item. Check the source before applying effects.'].filter(Boolean).join(' · ');
     if (e.ammo) it.ammo=true;
     return it;
   }
+  if (e.catalog && !e.manual) it.desc=e.text||'';
   if (e.material) { it.desc=e.text; if(e.dmgMisc)it.dmgMisc=e.dmgMisc; }
   if (e.parentId || type==='goods' || e.kind==='extra') it.desc=e.text||'';
   if(type !== 'weapons') return it;
@@ -84,7 +85,9 @@ IT.srdItem = (type, e) => {
 IT.classify = (it) => {
   const name = lc(it.name), kind = lc((it.srdKind || '') + ' ' + (it.kindHint || '')), text = name + ' ' + lc(it.desc).slice(0, 300);
   let path = null;
-  if (it.ammo) path = ['Ammunition', (TREE.find((t) => t[0] === 'Ammunition' && t[2].test(name)) || [0, 'Other ammunition'])[1]];
+  if (kind.startsWith('dorje ')) path=['Charged items','Dorjes'];
+  else if (/^(power stone|psionic tattoo) /.test(kind)) path=['Consumables','Psionic'];
+  else if (it.ammo) path = ['Ammunition', (TREE.find((t) => t[0] === 'Ammunition' && t[2].test(name)) || [0, 'Other ammunition'])[1]];
   else if (it.container) path = ['Containers', 'Containers'];
   else if (it.armor) path = ['Armor', it.armor.kind === 'shield' ? 'Shields' : it.armor.kind === 'heavy' ? 'Heavy armor' : it.armor.kind === 'medium' ? 'Medium armor' : 'Light armor'];
   else if (/\bartifact\b/.test(kind)) path = ['Magic items', 'Artifacts'];

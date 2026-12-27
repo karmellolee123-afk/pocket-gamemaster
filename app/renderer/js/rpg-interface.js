@@ -111,7 +111,7 @@ UI.views.settings=()=>'<div class="rpg-page"><div class="rpg-intro"><span class=
 // The new default landing screen is the character overview.
 if(!A.ch&&UI.state.tab==='battle') UI.state.tab='home';
 if(A.ch){A.render();}
-function applySearch(){const q=String(UI.state.invQuery||'').trim().toLowerCase();for(const el of document.querySelectorAll('#board .b-inv [data-rpg-itemname]'))el.classList.toggle('rpg-inv-hidden',!!q&&!el.dataset.rpgItemname.toLowerCase().includes(q));const result=document.querySelector('#rpgInventoryCount');if(result){const all=[...document.querySelectorAll('#board .b-inv [data-rpg-itemname]')];result.textContent=q?all.filter(x=>!x.classList.contains('rpg-inv-hidden')).length+' matching visible items':'';}}
+function applySearch(){const q=String(UI.state.invQuery||'').trim().toLowerCase();for(const el of document.querySelectorAll('#board .b-inv [data-rpg-itemname]'))el.classList.toggle('rpg-inv-hidden',!!q&&!q.split(/\s+/).every(term=>(el.dataset.rpgItemname+' '+(el.dataset.itemTags||'')).toLowerCase().includes(term)));const result=document.querySelector('#rpgInventoryCount');if(result){const all=[...document.querySelectorAll('#board .b-inv [data-rpg-itemname]')];result.textContent=q?all.filter(x=>!x.classList.contains('rpg-inv-hidden')).length+' matching visible items':'';}}
 document.addEventListener('input',e=>{if(e.target.id==='rpgInventorySearch'){UI.state.invQuery=e.target.value;applySearch();}});
 window.RPGNav={nav,go,route,links,visible,group};
 const previousAfter=UI.afterBoard;UI.afterBoard=t=>{if(previousAfter)previousAfter(t);if(t==='body')applySearch();};

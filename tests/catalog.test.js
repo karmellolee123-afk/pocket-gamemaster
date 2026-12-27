@@ -34,6 +34,11 @@ test('All items exposes unique equipment tiers with working sheet values and tag
   const manual=I.srdItem('weapons',S.get('weapons','index-equipment-ankus-rh'));
   assert.match(manual.desc,/2d4/);
   assert.ok(!manual.weapon);
+  const all=S.itemTypes.flatMap(k=>Array.from(S.list(k)));
+  assert.equal(new Set(all.map(e=>e.name.trim().toLowerCase())).size,all.length);
+  const index=all.filter(e=>e.group==='Index only');
+  assert.ok(index.length && index.every(e=>e.manual && !e.price && !e.cost && e.reference));
+  assert.ok(S.itemTags('magicItems',index.at(-1)).includes('index only'));
   await w.Body35.addItem();
   const input=w.document.querySelector('input[aria-label="Search all items"]');
   assert.ok(input);

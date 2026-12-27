@@ -213,7 +213,7 @@ function changeSlot(d,item,target){
 
 B.slotOf = (it) => {
   const s = it.slot || '';
-  if (s.startsWith('custom-')) return s;
+  if (typeof s==='string' && s.startsWith('custom-')) return s;
   if (s === 'ring') { const rings = (window.App.ch.d35.gear.items || []).filter((x) => x.equipped && x.slot === 'ring'); return rings.indexOf(it) === 1 ? 'ring2' : 'ring1'; }
   if (s === 'hand' || (it.weapon && !s)) return it.weapon && it.weapon.ranged && !it.weapon.thrown ? 'ranged' : it.hand === 'off' ? 'off' : 'main';
   if (s === 'offhand' || (it.armor && it.armor.kind === 'shield')) return 'off';
@@ -280,7 +280,7 @@ function inventory(ch, V) {
   h += '<div class="coins35">' + ['pp', 'gp', 'sp', 'cp'].map((c) => '<span class="coin-box"><label class="coin ' + c + '"><span>' + c + '</span><input class="in sm" type="text" inputmode="numeric" value="' + num(d.gear.coins[c]) + '" data-b35p="gear.coins.' + c + '" data-coin="' + c + '" title="Type a number, or +200 to add / −50 to spend"></label><button type="button" class="coin-pm" data-coin-add="' + c + '" title="Add ' + c + '" aria-label="Add ' + c + '">＋</button><button type="button" class="coin-pm" data-coin-spend="' + c + '" title="Spend ' + c + '" aria-label="Spend ' + c + '">−</button></span>').join('') +
     (window.UX35 ? window.UX35.coinButtons() : '') + '<label class="coin-in">in <select class="in sm" data-b35="coins-in"><option value="">your purse</option>' + d.gear.items.filter((x) => x.container).map((x) => '<option value="' + esc(x.id) + '"' + (cIn === x ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></label><small class="hint">' + (cIn && (cIn.container || {}).extradim ? 'Weightless in ' + esc(cIn.name) : D.coinWeight(d.gear.coins) + ' lb (50 coins = 1 lb)') + '</small>' +
     (Object.values(d.gear.bankCoins || {}).some((x) => num(x)) ? '<small class="hint">Banked: ' + ['pp', 'gp', 'sp', 'cp'].filter((c) => num(d.gear.bankCoins[c])).map((c) => num(d.gear.bankCoins[c]).toLocaleString() + ' ' + c).join(', ') + '</small>' : '') + '</div>';
-  h += '<div class="rpg-inv-search"><label for="rpgInventorySearch">Find an item</label><input type="search" class="in" id="rpgInventorySearch" placeholder="Search carried, stored and laid-out items…" value="' + esc(UI.state.invQuery || '') + '"><small id="rpgInventoryCount" aria-live="polite"></small></div>';
+  h += '<div class="rpg-inv-search"><label for="rpgInventorySearch">Find an item</label><input type="search" class="in" id="rpgInventorySearch" placeholder="Search inventory by name or tag" value="' + esc(UI.state.invQuery || '') + '"><small id="rpgInventoryCount" aria-live="polite"></small></div>';
   const IT = window.Items35, catF = UI.state.invCat || '';
   if (IT) { const counts = {}; for (const it of d.gear.items) { const c = IT.classify(it).path[0]; counts[c] = (counts[c] || 0) + 1; }
     h += '<div class="inv-cats"><button type="button" class="chip' + (!catF ? ' on' : '') + '" data-b35="invcat" data-v="">All</button>' + IT.CATEGORIES.filter((c) => counts[c]).map((c) => '<button type="button" class="chip' + (catF === c ? ' on' : '') + '" data-b35="invcat" data-v="' + esc(c) + '">' + esc(c) + ' <small>' + counts[c] + '</small></button>').join('') + '</div>'; }
@@ -291,8 +291,8 @@ function inventory(ch, V) {
     const box = cid && cid !== 'board' && cid !== 'dropped' ? d.gear.items.find((x) => x.id === cid) : null;
     const cap = box && box.container ? num(box.container.cap) : 0, used = box ? boxWeight(d, box) : 0;
     let s = '<div class="inv-sec' + (opts.cls ? ' ' + opts.cls : '') + '" data-drop35="' + (cid || 'root') + '"><div class="inv-h">' + (box ? itemPic(box, 'sm') : icon(opts.icon || 'knapsack')) + '<b>' + esc(title) + '</b>' + (box && box.container ? '<small>' + used + (cap ? ' / ' + cap : '') + ' lb' + (box.container.extradim ? ' · weightless inside' : '') + '</small>' + (cap ? '<span class="capbar"><i style="width:' + Math.min(100, (used / cap) * 100) + '%"></i></span>' : '') : opts.sub ? '<small>' + esc(opts.sub) + '</small>' : '') + '</div>';
-    if (mode === 'grid') s += '<div class="inv-grid">' + list.map((it) => '<button type="button" class="inv-tile' + (B.canEquip(it) ? ' can-equip' : '') + (it.junk ? ' junk' : '') + '" data-rpg-itemname="' + esc(it.name) + '" draggable="true" data-drag35="' + esc(it.id) + '" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it) + '</button>').join('') + (list.length ? '' : '<span class="inv-empty">' + (opts.empty || 'Drag items here') + '</span>') + '</div>';
-    else s += '<ul class="inv-list">' + list.map((it) => '<li data-rpg-itemname="' + esc(it.name) + '" draggable="true" data-drag35="' + esc(it.id) + '" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it, 'sm') + '<span class="nm" style="color:' + rarityColor(it) + '">' + esc(it.name) + tagLine(it) + '</span><span>' + (num(it.qty) > 1 ? '×' + num(it.qty) : '') + '</span><span>' + (Math.round(num(it.weight) * (it.qty == null ? 1 : num(it.qty)) * 100) / 100) + ' lb</span></li>').join('') + (list.length ? '' : '<li class="inv-empty">' + (opts.empty || 'Drag items here') + '</li>') + '</ul>';
+    if (mode === 'grid') s += '<div class="inv-grid">' + list.map((it) => '<button type="button" class="inv-tile' + (B.canEquip(it) ? ' can-equip' : '') + (it.junk ? ' junk' : '') + '" data-rpg-itemname="' + esc(it.name) + '" data-item-tags="' + esc(window.Items35.classify(it).tags.join(' ')) + '" draggable="true" data-drag35="' + esc(it.id) + '" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it) + '</button>').join('') + (list.length ? '' : '<span class="inv-empty">' + (opts.empty || 'Drag items here') + '</span>') + '</div>';
+    else s += '<ul class="inv-list">' + list.map((it) => '<li data-rpg-itemname="' + esc(it.name) + '" data-item-tags="' + esc(window.Items35.classify(it).tags.join(' ')) + '" draggable="true" data-drag35="' + esc(it.id) + '" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it, 'sm') + '<span class="nm" style="color:' + rarityColor(it) + '">' + esc(it.name) + tagLine(it) + '</span><span>' + (num(it.qty) > 1 ? '×' + num(it.qty) : '') + '</span><span>' + (Math.round(num(it.weight) * (it.qty == null ? 1 : num(it.qty)) * 100) / 100) + ' lb</span></li>').join('') + (list.length ? '' : '<li class="inv-empty">' + (opts.empty || 'Drag items here') + '</li>') + '</ul>';
     return s + '</div>';
   };
   h += section('On you', null, contents(d, null), { icon: 'knapsack', sub: 'Carried loose or in your hands' });
@@ -345,7 +345,8 @@ B.equip = (id, slotId) => edit((d) => {
   const it = d.gear.items.find((x) => x.id === id); if (!it) return;
   if (slotId) {
     const map = { main: 'hand', off: it.armor && it.armor.kind === 'shield' ? 'offhand' : 'hand', ranged: 'hand', ring1: 'ring', ring2: 'ring' };
-    if(!changeSlot(d,it,map[slotId] || slotId))return; if (slotId === 'off' && it.weapon) it.hand = 'off'; if (slotId === 'main') it.hand = 'main';
+    if(!changeSlot(d,it,map[slotId] || slotId))return;
+    if (slotId === 'off' && it.weapon) it.hand = 'off'; if (slotId === 'main') it.hand = 'main';
     for (const o of D.equipped(d)) if (o !== it && B.slotOf(o) === slotId) { o.equipped = false; o.in = null; }
   }
   it.equipped = true; it.board = false; it.stored = false; it.dropped = false;
@@ -510,7 +511,11 @@ B.itemEditor = (id) => {
     o.mods = o.bonusText ? window.FX35.parseMods(o.bonusText) : (it.bonusText ? null : (it.mods || null));
     if (!o.weapon) { if (o.armor) o.enh = Number(g('ieAe').value) || 0; else delete o.enh; }
     UI.closeModal();
-    edit((dd) => { const x = dd.gear.items.find((y) => y.id === it.id); if (x) { if(x.equipped && !changeSlot(dd,x,o.slot))return; Object.assign(x, o); } else dd.gear.items.push(Object.assign({ id: it.id }, o)); });
+    edit((dd) => { const x = dd.gear.items.find((y) => y.id === it.id); if (x) { if (x.slot!==o.slot) {
+        if (x.equipped && !changeSlot(dd,x,o.slot))return;
+        if (!x.equipped && o.slot.startsWith('custom-') && !String(x.slot).startsWith('custom-')) x.previousSlot=x.slot||'';
+        if (!o.slot.startsWith('custom-')) delete x.previousSlot;
+      } Object.assign(x, o); } else dd.gear.items.push(Object.assign({ id: it.id }, o)); });
   };
 };
 B.addItem = async () => {
@@ -547,7 +552,20 @@ B.addItem = async () => {
       if(!b || b.disabled)return;
       if(b.dataset.step){page+=Number(b.dataset.step);draw();return;}
       const row=visible[b.dataset.choose];
-      if(row){UI.closeModal();B.addFromSRD(row.type,row.e);}
+      if(!row)return;
+      if(row.type==='weapons' && row.e.manual && row.e.dmgM && row.e.crit && row.e.type){
+        list.innerHTML='<button class="btn" data-back>Back</button><h3>'+esc(row.e.name)+'</h3><p>'+
+          esc(row.e.stats)+' · Check the source for handedness and special rules.</p>'+
+          [['light','Light weapon'],['one','One-handed'],['two','Two-handed'],['','Store without setup']]
+            .map(([hand,label])=>'<button class="btn" data-hand="'+hand+'">'+label+'</button>').join('');
+        list.onclick=event=>{
+          if(event.target.closest('[data-back]'))return draw();
+          const hand=event.target.closest('[data-hand]');
+          if(hand){UI.closeModal();B.addFromSRD(row.type,{...row.e,chosenHand:hand.dataset.hand});}
+        };
+        return;
+      }
+      UI.closeModal();B.addFromSRD(row.type,row.e);
     };
   }
   modal.querySelector('#makeItem').onclick=()=>{UI.closeModal();B.itemEditor(null);};
@@ -563,7 +581,14 @@ B.addFromSRD = async (type, chosen) => {
   if (!e) return;
   edit((d) => {
     const it = Object.assign({id:E.uid('i')},window.Items35.srdItem(type,e));
-    if (e.manual || e.referenceOnly) { d.gear.items.push(it); return; }
+    if (e.manual || e.referenceOnly) {
+      if(e.dmgM && e.crit && e.type && type==='weapons' && e.chosenHand){
+        it.weapon={base:e.name,dmg:e.dmgM,crit:e.crit,type:e.type,
+          light:e.chosenHand==='light',twoHanded:e.chosenHand==='two'};
+      }
+      d.gear.items.push(it); return;
+    }
+    if (e.powerId) it.desc=e.text;
     if (e.powerId && e.kind!=='dorje') it.use={text:e.text};
     const casts = window.Items35.castsOf(e.name); if (casts && type === 'magicItems') it.casts = casts;
     if (type === 'armor' && e.kind !== 'extra') { const k = /shield/i.test(e.name + (e.kind || '')) ? 'shield' : /heavy/i.test(e.kind || '') ? 'heavy' : /medium/i.test(e.kind || '') ? 'medium' : 'light'; it.armor = { kind: k, bonus: D.firstInt(e.bonus) || 0, maxDex: e.maxDex || '', acp: D.firstInt(e.acp) || 0, asf: e.asf || '' }; }
@@ -621,7 +646,7 @@ B.boardInner = (ch) => {
   const d = ch.d35; if (!d) return '';
   const laid = d.gear.items.filter((x) => x.board && !x.equipped);
   const usable = d.gear.items.filter((x) => (x.use || x.charges) && !x.dropped && !x.stored).slice(0, 10);
-  return '<div class="board35" data-drop35="board"><div class="inv-grid">' + laid.map((it) => '<button type="button" class="inv-tile' + (B.canEquip(it) ? ' can-equip' : '') + (it.junk ? ' junk' : '') + '" data-rpg-itemname="' + esc(it.name) + '" draggable="true" data-drag35="' + esc(it.id) + '" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it) + '</button>').join('') + (laid.length ? '' : '<span class="inv-empty">Drag items here from the Body tab to lay them out</span>') + '</div>' +
+  return '<div class="board35" data-drop35="board"><div class="inv-grid">' + laid.map((it) => '<button type="button" class="inv-tile' + (B.canEquip(it) ? ' can-equip' : '') + (it.junk ? ' junk' : '') + '" data-rpg-itemname="' + esc(it.name) + '" data-item-tags="' + esc(window.Items35.classify(it).tags.join(' ')) + '" draggable="true" data-drag35="' + esc(it.id) + '" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it) + '</button>').join('') + (laid.length ? '' : '<span class="inv-empty">Drag items here from the Body tab to lay them out</span>') + '</div>' +
     (usable.length ? '<div class="sec-title" style="margin-top:10px">Quick use</div><div class="inv-grid">' + usable.map((it) => '<button type="button" class="inv-tile" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it) + '</button>').join('') + '</div>' : '') + '</div>';
 };
 B.boardPanel = (ch) => {
@@ -629,7 +654,7 @@ B.boardPanel = (ch) => {
   const laid = d.gear.items.filter((x) => x.board && !x.equipped);
   const usable = d.gear.items.filter((x) => (x.use || x.charges) && !x.dropped && !x.stored).slice(0, 8);
   if (!laid.length && !usable.length) return '';
-  return '<section class="panel board35" data-drop35="board"><h2>' + icon('table') + 'Board<small>laid out · still carried</small></h2><div class="inv-grid">' + laid.map((it) => '<button type="button" class="inv-tile' + (B.canEquip(it) ? ' can-equip' : '') + (it.junk ? ' junk' : '') + '" data-rpg-itemname="' + esc(it.name) + '" draggable="true" data-drag35="' + esc(it.id) + '" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it) + '</button>').join('') + '</div>' +
+  return '<section class="panel board35" data-drop35="board"><h2>' + icon('table') + 'Board<small>laid out · still carried</small></h2><div class="inv-grid">' + laid.map((it) => '<button type="button" class="inv-tile' + (B.canEquip(it) ? ' can-equip' : '') + (it.junk ? ' junk' : '') + '" data-rpg-itemname="' + esc(it.name) + '" data-item-tags="' + esc(window.Items35.classify(it).tags.join(' ')) + '" draggable="true" data-drag35="' + esc(it.id) + '" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it) + '</button>').join('') + '</div>' +
     (usable.length ? '<div class="sub">Quick use</div><div class="inv-grid">' + usable.map((it) => '<button type="button" class="inv-tile" data-tip="item:' + esc(it.id) + '" data-b35="item" data-v="' + esc(it.id) + '">' + itemPic(it) + '</button>').join('') + '</div>' : '') + '</section>';
 };
 if (UI.views) UI.views.body = (ch, V) => B.view(ch, V);
