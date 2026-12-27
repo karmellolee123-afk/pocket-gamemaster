@@ -7,7 +7,7 @@ const esc = UI.esc, icon = UI.icon, glyph = UI.glyph;
 const S35 = (window.Sheet35 = {});
 const sgn = (v) => (v >= 0 ? '+' : '−') + Math.abs(Math.round(v * 100) / 100);
 const num = E.num;
-const SUBS = [['overview', 'Overview', 'scroll-unfurled'], ['table', 'Table', 'table'], ['classes', 'Progression', 'crown'], ['combat', 'Combat', 'crossed-swords'], ['skills', 'Skills', 'skills'], ['feats', 'Feats & features', 'upgrade'], ['spells', 'Spells', 'spell-book'], ['story', 'Background', 'quill-ink']];
+const SUBS = [['overview', 'Overview', 'scroll-unfurled'], ['classes', 'Progression', 'crown'], ['combat', 'Combat', 'crossed-swords'], ['skills', 'Skills', 'skills'], ['feats', 'Feats & features', 'upgrade'], ['spells', 'Spells', 'spell-book'], ['story', 'Background', 'quill-ink']];
 S35.SUBS = SUBS;
 const ROLLABLE = (id) => /^(fort|ref|will|init|sk_.+|str|dex|con|int|wis|cha|grapple|melee|ranged|finesse)$/.test(id);
 
@@ -66,14 +66,14 @@ S35.hotBtn = hotBtn;
 /* ---------- the view ---------- */
 S35.view = (ch, V) => {
   D.ensure(ch.d35);
+  if (UI.state.s35 === 'table') UI.state.s35 = 'overview';
   const sub = UI.state.s35 || 'overview';
   let h = '<div class="s35"><nav class="s35-nav">' + SUBS.map(([k, n, ic]) => '<button type="button" class="' + (k === sub ? 'on' : '') + '" data-s35="sub" data-v="' + k + '">' + icon(ic) + '<span>' + esc(n) + '</span></button>').join('') + '</nav><div class="s35-body">';
   // the old Field's boxes (vitals, attacks, effects, conditions, tactics, gamemaster…), still draggable and resizable
   // effects and conditions stay reachable as normal Sheet boxes
   // rations and water live with the rest of what you carry (Gear → Inventory)
   if (sub === 'overview') h += inPlay(ch, V)+(window.Condition32?.sheet(ch)||'')+(window.Foundry?.bindingHtml34?.(ch)||'');
-  if (sub !== 'table') h += (VIEWS[sub] || VIEWS.overview)(ch, V);
-  if (sub === 'table' && window.Tabletop) h += window.Tabletop.html(ch);
+  h += (VIEWS[sub] || VIEWS.overview)(ch, V);
   h += '</div></div>';
   return h;
 };

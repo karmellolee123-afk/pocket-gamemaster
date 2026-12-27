@@ -173,7 +173,7 @@
     if(!host())return h+'<p>Connect to Foundry as GM to manage this world’s merchants.</p></section>';
     const t=read();
     return h+'<p>Match the exact token name. Returning NPCs keep their stock across scenes.</p>'+
-      '<button class="btn primary" data-session-open="Shop">Manage shops</button> <button class="btn" data-session-open="Jobs">Craft commissions</button>'+
+      '<button class="btn primary" data-session-open="Shop">Manage shops</button> <button class="btn" data-session-open="Guide">Guide</button> <button class="btn" data-session-open="Jobs">Craft commissions</button>'+
       (t.merchants||[]).map(m=>'<p><b>'+UI.esc(m.name)+'</b> · '+rules[m.coin]+' · '+
         (!m.open?'Closed':openShop(t,m.name)?'On scene':'Away')+' · '+
         t.stock.filter(i=>i.merchant===m.name).reduce((n,i)=>n+i.qty,0)+' units</p>').join('')+
@@ -443,7 +443,7 @@
         c.d35.gear.items.push({
           id: E.uid('i'),
           name: pending.name,
-          ...(pending.merchant?{shopTicket:pending.ticket,shopLedger:pending.id,shopScope:scope()}:{}),
+          ...(pending.merchant?{rarity:pending.rarity,shopTicket:pending.ticket,shopLedger:pending.id,shopScope:scope()}:{}),
           qty: pending.qty || 1,
           wt: pending.wt || '',
           cost: pending.cost || '',
@@ -793,11 +793,11 @@
         op: k,
         item: v,
         name: item?.name,
-        ...(seller?{merchant:seller.name,coin:seller.coin,qty:quantity,scene:F.map.sceneId,before,after}:{}),
+        ...(seller?{merchant:seller.name,rarity:item.rarity,coin:seller.coin,qty:quantity,scene:F.map.sceneId,before,after}:{}),
         amount,
         desc: item?.desc,
         wt: String(item?.wt || item?.weight || ''),
-        cost: String(item?.cost || ''),
+        cost: String(item?.cost || (seller ? cp(item.price) : '')),
       };
       if (k === 'store') {
         c.partyPending.original = E.clone(item);

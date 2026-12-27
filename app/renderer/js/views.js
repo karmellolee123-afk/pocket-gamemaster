@@ -271,7 +271,7 @@ views.find = (ch, V) => {
 /* ---------- notes ---------- */
 views.notes = (ch) => {
   let h = '<div class="notes"><div class="row" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">' +
-    [['Journal','Session log'],['Party','Party ledger'],['Jobs','Craft commissions'],['Field','Combat tools'],['History','History'],['Overview','More tools']]
+    [['Journal','Session log'],['Party','Party ledger'],['Jobs','Craft commissions'],['Field','Combat tools'],['History','History'],['Overview','More tools'],['Guide','Guide']]
       .map(([page,label]) => '<button class="btn sm" data-session-open="'+page+'">'+label+'</button>').join('') + '</div>';
   for (const n of ch.notes) {
     h += '<section class="panel"><h2><input class="in" data-note-title="' + esc(n.id) + '" value="' + esc(n.title) + '" aria-label="Note title" style="font:700 15px var(--font-head);color:var(--gold2);background:none;border-color:transparent;padding:2px 4px;min-height:32px"><span class="grow"></span><button type="button" class="mini-btn danger" data-a="note-rm" data-id="' + esc(n.id) + '" aria-label="Delete note">' + glyph('trash') + '</button></h2>' +

@@ -440,7 +440,7 @@ B.itemEditor = (id) => {
   const px = m2.querySelector('#iePicX'); if (px) px.onclick = () => { pic = ''; };
   m2.querySelector('#ieGo').onclick = () => {
     const g = (k) => m2.querySelector('#' + k), ck = (k) => g(k).checked;
-    const o = { name: g('ieN').value.trim() || 'Item', qty: Number(g('ieQ').value) || 0, weight: Number(g('ieW').value) || 0, slot: g('ieS').value, rarity: g('ieR').value, value: g('ieV').value.trim(), desc: g('ieD').value, img: pic, bonusText: g('ieB').value.trim(), enh: Number(g('ieWe').value) || 0 };
+    const o = { name: Items35.numeric(g('ieN').value.trim()) || 'Item', qty: Number(g('ieQ').value) || 0, weight: Number(g('ieW').value) || 0, slot: g('ieS').value, rarity: g('ieR').value, value: g('ieV').value.trim(), desc: g('ieD').value, img: pic, bonusText: g('ieB').value.trim(), enh: Number(g('ieWe').value) || 0 };
     o.weapon = ck('ieWp') ? Object.assign({}, w, { base: w.base || o.name, dmg: g('ieWd').value.trim() || '1d6', crit: g('ieWc').value.trim() || '×2', type: g('ieWt').value.trim(), light: g('ieWk').value === 'light', twoHanded: g('ieWk').value === 'two', ranged: g('ieWk').value === 'ranged', double: ck('ieWdb'), thrown: ck('ieWth'), monk: ck('ieWm') }) : null;
     o.armor = g('ieAk').value ? { kind: g('ieAk').value, bonus: Number(g('ieAb').value) || 0, maxDex: g('ieAd').value.trim(), acp: Number(g('ieAc').value) || 0, asf: g('ieAs').value.trim() } : null;
     o.container = ck('ieC') ? { cap: Number(g('ieCc').value) || 0, extradim: ck('ieCx') } : null;

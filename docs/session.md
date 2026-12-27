@@ -1,6 +1,6 @@
 # Session tools
 
-Open **Session** next to Menu or from Campfire. Press **Ctrl+Shift+K** to search or **Esc** to close. Ctrl+K still opens the command bar. Pocket leaves Foundry's own interface alone.
+Open **Journal → More tools**. See the [shops, appraisal, inventory and crafting guide](shops-and-crafting.md). Press **Ctrl+Shift+K** to search or **Esc** to close. Ctrl+K still opens the command bar. Pocket leaves Foundry's own interface alone.
 
 ## On this computer
 
@@ -25,13 +25,13 @@ Only entries marked for local AI memory enter the additional campaign context. T
 
 Use the desktop and Foundry module from the same revision on every computer. The published 1.8.17 module predates the party ledger. Keep the same host, world and linked character throughout a transaction.
 
-1. The GM opens **Session → Party → Send ledger**. Resend when someone joins late. The GM's desktop stores the ledger locally per Foundry URL, world and GM user. Character exports do not include this ledger.
+1. The GM opens **Journal → Party ledger → Send ledger**. Resend when someone joins late. The GM's desktop stores the ledger locally per Foundry URL, world and GM user. Character exports do not include this ledger.
 2. Start a vote with two to eight comma-separated answers. A player may change their vote until the GM closes it. The display shows counts. Foundry peer messages use user flags, so votes should be treated as public.
 3. Add stock with quantity, price and optional reservation. Set a zero price for loot. Regional pricing scales the entered price. Scheduled restocks use elapsed Foundry game days. A loot vote gives Need priority over Greed and picks randomly among tied players. The winner has a reservation and must still claim the item.
 4. Deposit coins and allocate equal shares for active players. The GM keeps rounding remainders in the treasury. Players collect their own shares. Store stack moves an eligible stack of plain supplies to the public vault. Claims take one unit at a time. Use item trading for magical, equipped, charged or complex items.
 5. If a reply is interrupted, return to the same character and world and choose **Check receipt**. This resends the original ticket. Keep the GM's local data intact. Shared transfers clear sheet undo history. The ledger assumes trusted players and cannot verify an independently modified local purse.
 
-The GM's location toggles apply to the new Session shortcuts after sending the ledger. They do not block the original standalone tools. Casino games have their own controls and settlement logic.
+The GM's location toggles apply to the Journal shortcuts after sending the ledger. They do not block the original standalone tools. Casino games have their own controls and settlement logic.
 
 ## Verification before distribution
 
@@ -39,12 +39,12 @@ Use two linked players and a GM in a test world. Check votes, private reservatio
 
 ## Choosing an interface
 
-With a character open, click the palette beside Session or choose **Settings → Appearance → Choose layout**. Selection applies immediately and saves with the character. Gilded Tavern restores the original layout. **All skins & fonts** includes the earlier skins. Existing custom accent and font overrides still apply.
+With a character open, click the palette near Menu or choose **Settings → Appearance → Choose layout**. Selection applies immediately and saves with the character. Gilded Tavern restores the original layout. **All skins & fonts** includes the earlier skins. Existing custom accent and font overrides still apply.
 
 Press **Esc** on the field to open the chosen menu. Use the arrows to highlight a destination and **Enter** to open it. **Esc** or **Resume** returns to the field. Field shortcuts open a destination directly. The Game Master entry follows the same permissions as the regular menu.
 
 - Ink Riot uses an angled command list and a gear illustration. The equipment names under the drawing come from the sheet. The drawing is decorative.
-- Clover Cove uses a pocket phone, a village backdrop and round inventory slots. Use the Session icon to open your notes.
+- Clover Cove uses a pocket phone, a village backdrop and round inventory slots. Use Journal to open your notes.
 - Vault Terminal has numbered commands. Press a number with the menu open to choose that row. Inventory grid mode displays a manifest.
 - Arcane Codex places chapters and previews on facing pages. Ribbon shortcuts sit above the sheet.
 - Starwatch puts commands on the right and a radar display on the left.

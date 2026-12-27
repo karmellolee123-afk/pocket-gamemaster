@@ -3,7 +3,7 @@
 const UI=window.UI, A=window.App, E=window.Engine, esc=UI.esc, icon=UI.icon;
 const $=s=>document.querySelector(s);
 const nav=[
- {id:'path',name:'Character',hint:'Sheet, skills & growth',icon:'upgrade',desc:'Your path: who you are and how you grow.',links:[['sheet:overview','Sheet'],['sheet:table','Table'],['sheet:classes','Progression'],['sheet:skills','Skills'],['sheet:story','Background'],['home','Overview','merged:sheet:overview'],['path','Crest','dup']]},
+ {id:'path',name:'Character',hint:'Sheet, skills & growth',icon:'upgrade',desc:'Your path: who you are and how you grow.',links:[['sheet:overview','Sheet'],['sheet:classes','Progression'],['sheet:skills','Skills'],['sheet:story','Background'],['home','Overview','merged:sheet:overview'],['path','Crest','dup']]},
  {id:'arts',name:'Abilities',hint:'Feats, powers & spells',icon:'spell-book',desc:'Your arts: feats, techniques, class powers and spells.',links:[['sheet:feats','Feats & abilities'],['sheet:spells','Spells'],['abilities','Ability editor','merged:sheet:feats']]},
  // Gear: what you wear (the paper doll) and everything you carry (bags, coins, weight), side by side
  {id:'arms',name:'Gear',hint:'Equipped & inventory',icon:'checked-shield',desc:'Your arms and satchel: what you wear and wield, what you carry and your coin.',links:[['body:gear','Equipped'],['body:bag','Inventory']]},
@@ -28,7 +28,7 @@ const lit=(g,r)=>{const m=g.links.find(x=>x[0]===r&&merged(x));return m?String(m
 function links(g){return g.links.filter(shown).filter(([r])=>A.ch?.d35||!r.startsWith('sheet:')||r==='sheet:overview');}
 function route(){const t=UI.state.tab;if(t==='body')return 'body:'+(UI.state.bodyView==='bag'?'bag':'gear');if(t==='dm')return 'dm:'+(nav.find(g=>g.id==='dm').links.some(([r])=>r==='dm:'+UI.state.dmSub)?UI.state.dmSub:'encounter');if(t==='sheet')return A.ch?.d35?'sheet:'+(UI.state.s35||'overview'):'sheet:overview';return t;}
 function group(){return allowed().find(g=>g.links.some(([r])=>r===route()))||nav[0];}
-function go(r){if(r==='chronicle')r='notes';const [t,sub]=r.split(':');if(t==='dm'&&!dmAccess())return;if(route()===r){if(t==='srd'&&window.MascotRework?.active())window.SRDCompendium?.shelves();return;}if(t==='srd')window.SRDCompendium?.shelves(false);UI.closePop?.();UI.state.tab=t;if(t==='dm')UI.state.dmSub=sub||'encounter';else if(t==='body')UI.state.bodyView=sub==='bag'?'bag':'gear';else if(sub)UI.state.s35=sub;$('#board').scrollTop=0;A.render();}
+function go(r){if(r==='chronicle')r='notes';if(r==='sheet:table')r='sheet:overview';const [t,sub]=r.split(':');if(t==='dm'&&!dmAccess())return;if(route()===r){if(t==='srd'&&window.MascotRework?.active())window.SRDCompendium?.shelves();return;}if(t==='srd')window.SRDCompendium?.shelves(false);UI.closePop?.();UI.state.tab=t;if(t==='dm')UI.state.dmSub=sub||'encounter';else if(t==='body')UI.state.bodyView=sub==='bag'?'bag':'gear';else if(sub)UI.state.s35=sub;$('#board').scrollTop=0;A.render();}
 const brand=document.createElement('span');brand.className='rpg-brand';brand.textContent='POCKET GAMEMASTER';$('#rosterBtn').before(brand);
 // Legacy buttons keep their IDs for existing handlers, but are never displayed in the top bar.
 const saveStatus=document.createElement('span');saveStatus.id='rpgSaveStatus';saveStatus.setAttribute('role','status');saveStatus.setAttribute('aria-live','polite');$('#saveDot').after(saveStatus);

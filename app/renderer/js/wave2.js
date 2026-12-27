@@ -149,19 +149,76 @@
   W.sel = new Set(); W.selecting = false;
   const bulkBar = () => {
     let bar = document.getElementById('bulkBar');
+    if (W.selecting && (UI.state.tab!=='body' || W.owner!==App().ch?.id)) { W.selecting=false; W.sel.clear(); }
     if (!W.selecting) { if (bar) bar.remove(); document.body.classList.remove('bag-selecting'); return; }
     document.body.classList.add('bag-selecting');
     if (!bar) { bar = document.createElement('div'); bar.id = 'bulkBar'; document.body.appendChild(bar); }
     const n = W.sel.size;
-    bar.innerHTML = '<b>' + n + ' selected</b>' + [['chest', 'Camp chest'], ['junk', 'Mark junk'], ['drop', 'Drop'], ['tag', 'Tag…'], ['delete', 'Delete']].map(([k, l]) => '<button type="button" class="btn sm' + (k === 'delete' ? ' danger' : '') + '" data-bulk="' + k + '"' + (n ? '' : ' disabled') + '>' + l + '</button>').join('') + '<span class="grow"></span><button type="button" class="btn sm" data-bulk="all">Select all</button><button type="button" class="btn sm primary" data-bulk="done">Done</button>';
+    bar.innerHTML = '<b>' + n + ' selected</b>' + [['move', 'Move…'], ['chest', 'Camp chest'], ['junk', 'Mark junk'], ['drop', 'Drop'], ['tag', 'Tag…'], ['delete', 'Delete']].map(([k, l]) => '<button type="button" class="btn sm' + (k === 'delete' ? ' danger' : '') + '" data-bulk="' + k + '"' + (n ? '' : ' disabled') + '>' + l + '</button>').join('') + '<span class="grow"></span><button type="button" class="btn sm" data-bulk="all">Select all</button><button type="button" class="btn sm primary" data-bulk="done">Done</button>';
     document.querySelectorAll('[data-drag35]').forEach((el) => el.classList.toggle('bulk-on', W.sel.has(el.dataset.drag35)));
+  };
+  // Plan the whole move on a copy. A selected bag carries its selected contents with it.
+  W.moveMany = (ids, dest) => {
+    const A = App(), source = A.ch.d35.gear.items;
+    const selected = new Set(ids);
+    const items = source.map(it => ({...it}));
+    const byId = new Map(items.map(it => [it.id, it]));
+    const loose = dest === 'root' || dest === 'board';
+    const box = byId.get(dest);
+    if (!selected.size || [...selected].some(id=>!byId.has(id))) throw Error('Select items still in this inventory.');
+    if (!loose && (!box?.container || box.stored || box.dropped)) throw Error('Choose a carried container.');
+    function parents(it) {
+      const seen = new Set();
+      while (it?.in) {
+        if (seen.has(it.in)) throw Error('A bag cannot contain itself.');
+        seen.add(it.in);
+        it=byId.get(it.in);
+      }
+      return [...seen];
+    }
+    if (!loose && [dest,...parents(box)].some(id=>selected.has(id))) throw Error('A bag cannot contain itself.');
+    const moved=[];
+    for (const id of selected) {
+      const it=byId.get(id);
+      if (parents(it).some(parent=>selected.has(parent))) continue;
+      moved.push(it);
+    }
+    for (const it of moved) Object.assign(it,{in:loose?null:dest,equipped:false,stored:false,dropped:false,board:dest==='board'});
+    if (!loose) for (const id of [dest,...parents(box)]) {
+      const bag=byId.get(id), cap=num(bag?.container?.cap);
+      if (!cap) continue;
+      const weight=items.filter(it=>parents(it).includes(id)).reduce((sum,it)=>
+        sum+num(it.weight ?? parseFloat(it.wt)) * num(it.qty ?? 1),0);
+      if (weight>cap+1e-8) throw Error(bag.name+' would hold '+weight.toFixed(2)+' lb (limit '+cap+' lb).');
+    }
+    A.act('Moved '+selected.size+' items to '+(loose?dest==='root'?'inventory':'board':box.name), (ev,c)=>{
+      for(const it of moved) Object.assign(c.d35.gear.items.find(x=>x.id===it.id),it);
+    });
   };
   W.bulk = async (k) => {
     const A = App(), ch = A.ch; if (!ch || !ch.d35) return;
     const ids = [...W.sel]; const items = () => ch.d35.gear.items.filter((i) => ids.includes(i.id));
-    if (k === 'all') { document.querySelectorAll('[data-drag35]').forEach((el) => W.sel.add(el.dataset.drag35)); return bulkBar(); }
+    if (k === 'all') { document.querySelectorAll('.b-inv [data-drag35]').forEach((el) => { if(el.getClientRects().length)W.sel.add(el.dataset.drag35); }); return bulkBar(); }
     if (k === 'done') { W.selecting = false; W.sel.clear(); A.render(); return bulkBar(); }
     if (!ids.length) return;
+    if (k === 'move') {
+      const bags=ch.d35.gear.items.filter(i=>i.container&&!i.dropped&&!i.stored&&!ids.includes(i.id));
+      const modal=UI.modal({title:'Move '+ids.length+' items',icon:'swap-bag',
+        body:'<p>'+items().map(i=>esc(i.name)).join(', ')+'</p><label>Destination<select class="in" id="moveDest">'+
+          '<option value="root">Loose inventory</option><option value="board">Board</option>'+
+          bags.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join('')+
+          '</select></label><p role="alert"></p>',
+        footer:'<button class="btn" data-close>Cancel</button><button class="btn primary" id="moveConfirm">Move</button>'});
+      modal.querySelector('#moveConfirm').onclick=()=>{
+        try {
+          if(App().ch!==ch)throw Error('Reopen the original character.');
+          W.moveMany(ids,modal.querySelector('#moveDest').value);
+          UI.closeModal(); W.sel.clear(); W.selecting=false; bulkBar();
+          document.querySelectorAll('.bulk-on').forEach(el=>el.classList.remove('bulk-on'));
+        }catch(err){modal.querySelector('[role=alert]').textContent=err.message;}
+      };
+      return;
+    }
     if (k === 'tag') { const t = await UI.prompt('Tag ' + ids.length + ' items', 'A word to group them by, like "loot" or "for Neil". Leave empty to clear tags.', ''); if (t == null) return; A.act('Tagged ' + ids.length + ' items', () => { for (const it of items()) { if (String(t).trim()) it.tag = String(t).trim().slice(0, 30); else delete it.tag; } }); }
     else if (k === 'delete') { if (!(await UI.confirm('Delete ' + ids.length + ' items?', items().map((i) => i.name).join(', ') + '. Undo can bring them back.', 'Delete', true))) return; A.act('Deleted ' + ids.length + ' items', () => { ch.d35.gear.items = ch.d35.gear.items.filter((i) => !ids.includes(i.id) && !ids.includes(i.in)); }); }
     else A.act({ chest: 'Moved ' + ids.length + ' items to the camp chest', junk: 'Marked ' + ids.length + ' items as junk', drop: 'Dropped ' + ids.length + ' items' }[k], () => {
@@ -174,7 +231,7 @@
   };
   document.addEventListener('click', (e) => {
     const t = e.target.closest && e.target.closest('[data-bulk],[data-w2-select]');
-    if (t) { e.preventDefault(); if (t.hasAttribute('data-w2-select')) { W.selecting = !W.selecting; W.sel.clear(); return bulkBar(); } return W.bulk(t.dataset.bulk); }
+    if (t) { e.preventDefault(); if (t.hasAttribute('data-w2-select')) { W.owner = App().ch?.id; W.selecting = !W.selecting; W.sel.clear(); return bulkBar(); } return W.bulk(t.dataset.bulk); }
     if (!W.selecting) return;
     const tile = e.target.closest && e.target.closest('[data-drag35]'); if (!tile) return;
     e.preventDefault(); e.stopImmediatePropagation();

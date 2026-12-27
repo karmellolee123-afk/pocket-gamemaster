@@ -30,8 +30,50 @@ S.load = (...names) => Promise.all(names.flat().filter((n) => TYPES.includes(n))
 S.loadCore = () => S.load('feats', 'spells', 'classes', 'races', 'skills', 'weapons', 'armor', 'magicItems', 'conditions', 'domains', 'powers');
 S.ready = (name) => !!store()[name];
 const normalized = new WeakSet();
+// Preserve stable IDs and parent entries, but show only the chosen tier's effect and cost.
+function itemVariants(items) {
+  const ring = items.find(x=>x.id==='ring-of-protection');
+  if (ring && !items.some(x=>x.variantOf===ring.id)) {
+    const prices = [...ring.text.matchAll(/([\d,]+ gp) \(ring (\+\d+)\)/g)];
+    if (prices.length===5) {
+      ring.price=prices.map(m=>m[0]).join(', ');
+      for (const [,price,variant] of prices) items.push({...ring,
+        id:'variant-ring-of-protection-'+variant.slice(1),variantOf:ring.id,variant,price,
+        name:ring.name+' ('+variant+')',automation:'Reference variant. Apply effects manually.'});
+    }
+  }
+  for (const e of items) {
+    if(e.price)e.price=e.price.replace(/(\d) \((\+\d+)\)/g,'$1 gp ($2)');
+    if(!e.variantOf)continue;
+    if(e.variantOf==='ring-of-wizardry'){
+      const n=['I','II','III','IV'].indexOf(e.variant)+1;
+      if(n){
+        e.name='Ring of Wizardry ('+n+')';
+        e.text='Doubles daily arcane spell slots of spell level '+n+'. Bonus spells from ability scores or specialization are unaffected. Price '+e.price+'.';
+      }
+      continue;
+    }
+    if(!/^\+\d+$/.test(e.variant))continue;
+    const id=e.variantOf.replace('-epic-','-');
+    const ability = {health:'Constitution',strength:'Strength',charisma:'Charisma',dexterity:'Dexterity',
+      intellect:'Intelligence',wisdom:'Wisdom','bodily-health':'Constitution','gainful-exercise':'Strength',
+      'quickness-in-action':'Dexterity','clear-thought':'Intelligence','leadership-and-influence':'Charisma',understanding:'Wisdom'};
+    const stat=ability[id.split('-of-')[1]?.replace('giant-','')];
+    const book=/^(manual|tome)-/.test(id);
+    const effect = id.includes('natural-armor')?'enhancement bonus to natural armor':
+      id.startsWith('bracers-of-armor')?'armor bonus to AC when both bracers are worn':
+      id.includes('resistance')?'resistance bonus on saving throws':
+      id.includes('protection')?'deflection bonus to AC':
+      id.includes('mighty-fists')?'enhancement bonus on attack and damage rolls with natural weapons and unarmed strikes':
+      stat?(book?'inherent':'enhancement')+' bonus to '+stat:'';
+    if(!effect)continue;
+    e.text=e.variant+' '+effect+'. Price '+e.price+'.'+(book?' Read for 48 hours over at least six days. The magic is then expended.':'')+
+      '\nSee the base entry for prerequisites and special rules.';
+  }
+}
 S.list = (name) => {
   const a=store()[name] || [];
+  if(name==='magicItems' && a.length && !normalized.has(a)){itemVariants(a);normalized.add(a);}
   if(name==='rules' && !normalized.has(a)){const ids=new Set(a.map(e=>e.id)),seen=new Set();for(const e of a){if(seen.has(e.id)){e.sourceId=e.id;let i=2;while(ids.has(e.sourceId+'--'+i))i++;e.id=e.sourceId+'--'+i;ids.add(e.id);}seen.add(e.id);}normalized.add(a);}
   return a;
 };

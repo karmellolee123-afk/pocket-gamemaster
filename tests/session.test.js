@@ -55,6 +55,11 @@ test('session workspace, AI boundaries, party votes and durable receipts', async
   const A = a.App,
     d = a.document;
   assert.equal(d.querySelector('.session-launch'), null);
+  a.RPGNav.go('sheet:table');
+  assert.equal(a.RPGNav.route(),'sheet:overview');
+  assert.equal(d.querySelector('[data-rpg-route="sheet:table"]'),null);
+  assert.equal(a.Items35.numeric('Sword +IV'),'Sword +4');
+  assert.equal(a.Items35.numeric('Bag of Holding Type II'),'Bag of Holding Type II');
   a.RPGNav.go('chronicle');
   assert.equal(a.RPGNav.route(), 'notes');
   d.querySelector('[data-session-open="Overview"]').click();
@@ -216,6 +221,16 @@ test('session workspace, AI boundaries, party votes and durable receipts', async
   await dm.SessionTable.request(work);
   await dm.SessionTable.request(work);
   assert.equal(ledger.jobs[0].done,1);
+  const bag={id:'testbag',name:'Pouch',container:{cap:3}};
+  const items=A.ch.d35.gear.items;
+  items.push(bag,{id:'testa',name:'A',weight:2},{id:'testb',name:'B',weight:2});
+  const ids=['testa','testb'];
+  assert.throws(()=>a.Wave2.moveMany(ids,bag.id),/limit/);
+  assert.ok(items.slice(-2).every(i=>!i.in));
+  bag.container.cap=4;
+  a.Wave2.moveMany(ids,bag.id);
+  assert.ok(A.ch.d35.gear.items.slice(-2).every(i=>i.in===bag.id));
+  assert.throws(()=>a.Wave2.moveMany([bag.id],bag.id),/itself/);
   assert.match(
     a.SessionBook.summarize([{ text: 'Took 4 damage' }, { text: 'Took 7 of 9 cold' }], []),
     /Damage taken · 11/,
