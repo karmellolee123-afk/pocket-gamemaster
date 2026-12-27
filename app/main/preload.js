@@ -38,6 +38,8 @@ contextBridge.exposeInMainWorld('pg', {
   store: {
     list: () => ipcRenderer.invoke('store:list'),
     recovered: () => ipcRenderer.invoke('store:recovered'),
+    history: id => ipcRenderer.invoke('store:history',id),
+    version: (id,day) => ipcRenderer.invoke('store:version',id,day),
     backup: (id) => ipcRenderer.invoke('store:backup', id),
     save: (id, json) => ipcRenderer.invoke('store:save', id, json),
     remove: (id) => ipcRenderer.invoke('store:remove', id),

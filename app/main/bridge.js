@@ -63,7 +63,7 @@ function onMessage(c, text) {
   const active=[...clients].filter(x=>x.authed).at(-1);if(c!==active)return;
   if(msg?.type==='gm'&&msg.verified!==true)return;
   if (msg?.type === 'from-player') {
-    if (!c.info.isGM || !msg.fromUserId || msg.payload?.kind !== 'casino-move') return;
+    if (!c.info.isGM || !msg.fromUserId || !['casino-move','party-request'].includes(msg.payload?.kind)) return;
     msg.session34 = c.info.pgmSceneSession;
   }
   if(msg?.type==='pgm-condition-request32'&&!c.info.isGM)return;

@@ -55,7 +55,7 @@ App.newCharacter35 = (o) => {
   UI.state.tab = 'sheet'; UI.state.s35 = 'overview'; App.render();
   UI.toast({ text: c.name + ' created', kind: 'gold', icon: 'crown', sub: 'Add feats, skills and gear on the Sheet. Everything adds up by itself.' });
 };
-App.duplicateChar = (id) => { const c = E.clone(chars.get(id)); c.id = E.uid('c'); c.name += ' (copy)'; c.sample = false; c.createdAt = c.updatedAt = Date.now(); App.addChar(c); };
+App.duplicateChar = (id) => { const c = E.clone(chars.get(id)); delete c.partyPending; c.id = E.uid('c'); c.name += ' (copy)'; c.sample = false; c.createdAt = c.updatedAt = Date.now(); App.addChar(c); };
 const deleting34=new Set();
 App.deleteChar = async (id) => {
   const c=chars.get(id); if(!c||deleting34.has(id))return false;

@@ -1,0 +1,519 @@
+// One ledger per Foundry world and GM. Requests are replayable, settlements are not.
+(() => {
+  'use strict';
+  const T = (window.SessionTable = {}),
+    F = window.Foundry,
+    E = window.Engine,
+    A = window.App;
+  const uid = () => E.uid('ledger') + E.uid('t');
+  const scope = () => JSON.stringify([F.status.url, F.status.world, F.status.userId34]);
+  const key = () => 'party-v1-' + scope();
+  const mine = () => F.status.userId34;
+  const host = () => F.connected && F.status.isGM;
+  const cp = (n) => Casino35.cpText(n);
+  // Only plain, loose supplies can be represented by this schema. Magical gear,
+  // charged items, worn equipment and containers stay on the full trading path.
+  const supplies = () =>
+    A.ch.d35?.gear.items.filter(
+      (i) =>
+        i.name &&
+        i.name.length <= 80 &&
+        Number.isInteger(i.qty || 1) &&
+        (i.qty || 1) > 0 &&
+        (i.qty || 1) <= 10000 &&
+        Object.keys(i).every(
+          (k) => ['id', 'qty', 'name', 'cost', 'wt', 'weight', 'desc', 'history'].includes(k) || !i[k],
+        ) &&
+        String(i.desc || '').length <= 500 &&
+        String(i.cost || '').length <= 40 &&
+        String(i.wt || i.weight || '').length <= 40,
+    ) || [];
+  const validMoney = (n) => Number.isSafeInteger(n) && n > 0 && n <= 1e8;
+  const save = (t) => localStorage.setItem(key(), JSON.stringify(t));
+  function read() {
+    const raw = localStorage.getItem(key());
+    if (raw) return JSON.parse(raw);
+    const t = {
+      id: uid(),
+      revision: 0,
+      stock: [],
+      log: [],
+      balance: 0,
+      poll: null,
+      closed: [],
+      receipts: {},
+      shares: {},
+    };
+    save(t);
+    return t;
+  }
+  let remote, remoteScope;
+  const current = () => (host() ? read() : remoteScope === scope() ? remote : null);
+  T.closed = () => (F.connected ? current()?.closed || [] : []);
+  let outbox = Promise.resolve();
+  function send(payload, to = 'all') {
+    // Each command replaces the same Foundry user flag. Serialize and scope it.
+    const origin = scope();
+    outbox = outbox
+      .then(async () => {
+        if (!host() || scope() !== origin) return;
+        const result = await F.sendGM(payload, to);
+        if (!result?.ok) throw Error('Link failure');
+      })
+      .catch(() => UI.toast({ text: 'Delivery failed. Reopen Party and retry.', kind: 'warn' }));
+    return outbox;
+  }
+  T.restock = (t, time) => {
+    if (!Number.isFinite(time)) return false;
+    let changed = false;
+    for (const item of t.stock) {
+      if (item.period && time >= item.due) {
+        item.qty = item.initial;
+        item.due += item.period * (1 + Math.floor((time - item.due) / item.period));
+        changed = true;
+      }
+    }
+    return changed;
+  };
+  T.onTime = (time) => {
+    try {
+      if (!host() || !localStorage.getItem(key())) return;
+      const t = read();
+      if (T.restock(t, time)) publish(t);
+    } catch (e) {
+      UI.toast({ text: 'Party ledger unavailable', sub: e.message, kind: 'warn' });
+    }
+  };
+  function publish(t) {
+    t.revision++;
+    t.log = t.log.slice(-20);
+    save(t);
+    SessionBook.refresh();
+    const { id, revision, balance, log, closed } = t;
+    const stock = t.stock.map(({ id, name, price, qty, reserved, desc, cost, wt }) => ({
+      id,
+      name,
+      price,
+      qty,
+      reserved,
+      desc,
+      cost,
+      wt,
+    }));
+    const poll = t.poll ? { ...t.poll } : null;
+    if (poll) delete poll.votes;
+    return send({ partyLedger: { id, revision, balance, stock, log, closed, poll, shares: t.shares } });
+  }
+  T.request = async (m) => {
+    if (!host() || !localStorage.getItem(key())) return;
+    const userId = m.fromUserId,
+      p = m.payload;
+    if (!userId || typeof p !== 'object' || !p || p.kind !== 'party-request') return;
+    const t = read();
+    if (p.id !== t.id) return;
+    if (p.op === 'vote') {
+      const poll = t.poll;
+      if (!poll || poll.closed || poll.id !== p.poll || !Number.isInteger(p.choice) || !poll.choices[p.choice])
+        return;
+      poll.votes['u-' + userId] = p.choice;
+      poll.choices.forEach((c, i) => (c.count = Object.values(poll.votes).filter((v) => v === i).length));
+      return publish(t);
+    }
+    if (
+      !['purchase', 'deposit', 'collect', 'store'].includes(p.op) ||
+      (!validMoney(p.amount) && p.amount !== 0) ||
+      typeof p.ticket !== 'string' ||
+      !/^ledger[\w-]{3,50}$/.test(p.ticket)
+    )
+      return;
+    const k = userId + ':' + p.ticket;
+    let receipt = t.receipts[k];
+    if (!receipt) {
+      let accepted = false;
+      const item = t.stock.find((x) => x.id === p.item);
+      let label;
+      if (
+        p.op === 'purchase' &&
+        item &&
+        item.qty > 0 &&
+        !(t.poll?.item === item.id && !t.poll.closed) &&
+        item.price === p.amount &&
+        (!item.reserved || item.reserved === userId)
+      ) {
+        item.qty--;
+        accepted = true;
+        label = 'took ' + item.name + ' · ' + cp(item.price);
+      } else if (
+        p.op === 'store' &&
+        p.amount === 0 &&
+        t.stock.length < 50 &&
+        typeof p.name === 'string' &&
+        p.name.trim() &&
+        p.name.length <= 80 &&
+        Number.isInteger(p.qty) &&
+        p.qty > 0 &&
+        p.qty <= 10000
+      ) {
+        const text = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
+        t.stock.push({
+          id: uid(),
+          name: p.name,
+          qty: p.qty,
+          price: 0,
+          reserved: '',
+          desc: text(p.desc, 500),
+          wt: text(p.wt, 40),
+          cost: text(p.cost, 40),
+        });
+        accepted = true;
+        label = 'stored ' + p.name + ' × ' + p.qty;
+      } else if (p.op === 'deposit' && validMoney(p.amount) && t.balance + p.amount <= 1e9) {
+        t.balance += p.amount;
+        accepted = true;
+        label = 'deposited ' + cp(p.amount);
+      } else if (p.op === 'collect' && validMoney(p.amount) && t.shares['u-' + userId] === p.amount) {
+        delete t.shares['u-' + userId];
+        accepted = true;
+        label = 'collected ' + cp(p.amount);
+      }
+      if (accepted) t.log.push(String(m.fromUser || userId).slice(0, 60) + ' ' + label);
+      receipt = t.receipts[k] = { userId, ticket: p.ticket, accepted };
+      save(t);
+    }
+    const delivery = send({ partyReceipt: receipt }, userId);
+    const update = publish(t);
+    await Promise.all([delivery, update]);
+  };
+  T.receive = (p) => {
+    if (F.status.isGM) return;
+    const t = p.partyLedger;
+    if (t && (remoteScope !== scope() || remote?.id !== t.id || remote.revision < t.revision)) {
+      remote = t;
+      remoteScope = scope();
+      SessionBook.refresh();
+    }
+    const r = p.partyReceipt,
+      pending = A.ch?.partyPending;
+    if (
+      !r ||
+      !pending ||
+      pending.scope !== scope() ||
+      pending.char !== A.ch.id ||
+      r.ticket !== pending.ticket ||
+      r.userId !== mine()
+    )
+      return;
+    A.act('Party receipt', (ev, c) => {
+      delete c.partyPending;
+      const payout = pending.op === 'collect' ? r.accepted : !r.accepted;
+      if (payout && pending.amount) UX35.addCoins(c.d35.gear.coins, Casino35.cpCoins(pending.amount));
+      if (r.accepted && pending.op === 'purchase')
+        c.d35.gear.items.push({
+          id: E.uid('i'),
+          name: pending.name,
+          qty: 1,
+          wt: pending.wt || '',
+          cost: pending.cost || '',
+          desc: pending.desc || 'Party stock',
+          equipped: false,
+        });
+      if (!r.accepted && pending.op === 'store') c.d35.gear.items.push(pending.original);
+      E.log(
+        c,
+        (r.accepted ? 'Completed ' : 'Declined ') +
+          pending.op +
+          ' · ' +
+          (pending.name || '') +
+          ' ' +
+          cp(pending.amount),
+        'gold',
+      );
+    });
+    A.clearUndo();
+    SessionBook.refresh();
+  };
+  const sendPlayer = (p) =>
+    F.send({ type: 'to-gm-result', fromName: A.ch.name, payload: { kind: 'party-request', ...p } });
+  async function retry(warn) {
+    const p = A.ch.partyPending;
+    if (!p || p.scope !== scope() || p.char !== A.ch.id)
+      return warn('Return to the original character and world.');
+    if (!(await A.flushAll()) || A.ch.partyPending !== p || p.scope !== scope())
+      return warn('Check the save status before retrying.');
+    const { id, ticket, op, item, amount, name, qty, desc, wt, cost } = p;
+    if (!(await sendPlayer({ id, ticket, op, item, amount, name, qty, desc, wt, cost })))
+      warn('Link unavailable. Your request is saved.');
+  }
+  T.view = ({ btn, line, card, field, esc, dm }) => {
+    const button = (k, label, v = '') => btn('party-' + k, label, v);
+    if (!F.connected)
+      return card(
+        'Party ledger',
+        '<p>Link Foundry to share votes, stock and treasure. Your journal and rules work offline.</p>' +
+          btn('launch', 'Connect', 'foundry'),
+      );
+    if (host() && !dm()) return 'Enable Game Master mode to manage the ledger.';
+    const t = current();
+    if (A.ch.partyPending?.char === A.ch.id && !host())
+      return card(
+        'Pending transaction',
+        '<p>' +
+          esc(A.ch.partyPending.name || A.ch.partyPending.op) +
+          ' · ' +
+          cp(A.ch.partyPending.amount) +
+          '</p>' +
+          button('retry', 'Check receipt'),
+      );
+    if (!t) return card('Waiting for the DM', 'Ask the DM to open Session → Party and send the ledger.');
+    const poll = t.poll;
+    const people = F.party.filter((x) => x.active && !x.isGM && x.userId);
+    return (
+      '<div class="row strip">' +
+      (host() ? button('publish', 'Send ledger') : '') +
+      button('refresh', 'Refresh') +
+      '<small>Shared transfers are final and clear sheet undo history. Stock creates simple inventory entries.</small></div><div class="grid">' +
+      card(
+        'Party vote',
+        (poll
+          ? '<p>' +
+            esc(poll.question) +
+            '</p>' +
+            poll.choices
+              .map((c, i) =>
+                line(esc(c.label) + ' · ' + c.count, host() || poll.closed ? '' : button('vote', 'Vote', i)),
+              )
+              .join('') +
+            (poll.closed ? 'Closed' : host() ? button('end', 'Close vote') : '')
+          : 'No active vote.') +
+          (host() && (!poll || poll.closed)
+            ? field('question', 'Question') +
+              field('options', 'Choices separated by commas') +
+              button('poll', 'Start vote')
+            : ''),
+      ) +
+      card(
+        'Treasury · ' + cp(t.balance),
+        host()
+          ? '<p>Split equally among ' +
+              people.length +
+              ' active players. Remainders stay here.</p>' +
+              button('split', 'Allocate shares')
+          : field('deposit', 'Deposit in gp', '', 'number') +
+              button('deposit', 'Deposit') +
+              (t.shares?.['u-' + mine()] ? button('collect', 'Collect ' + cp(t.shares['u-' + mine()])) : ''),
+      ) +
+      card(
+        'Merchant & vault',
+        t.stock
+          .map((i) =>
+            line(
+              esc(i.name) + ' × ' + i.qty + ' · ' + cp(i.price) + (i.reserved ? ' · reserved' : ''),
+              host()
+                ? '<div>' +
+                    (i.initial ? button('restock', 'Restock', i.id) : '') +
+                    (i.reserved
+                      ? button('release', 'Unreserve', i.id)
+                      : !i.price && i.qty
+                        ? button('contest', 'Vote', i.id)
+                        : '') +
+                    (i.initial || !i.qty ? button('remove', 'Remove', i.id) : '') +
+                    '</div>'
+                : t.poll?.item === i.id && !t.poll.closed
+                  ? 'Voting'
+                  : i.qty && (!i.reserved || i.reserved === mine())
+                    ? button('purchase', i.price ? 'Buy' : 'Claim', i.id)
+                    : '',
+            ),
+          )
+          .join('') +
+          (host()
+            ? field('item', 'Item name') +
+              field('cost', 'Price in gp · zero for loot', 0, 'number') +
+              field('qty', 'Quantity', 1, 'number') +
+              field('days', 'Restock after this many game days (0 for manual)', 0, 'number') +
+              field('rate', 'Regional price (%)', 100, 'number') +
+              '<label>Reserve for<select id="reserve"><option value="">Anyone</option>' +
+              people
+                .map((x) => '<option value="' + esc(x.userId) + '">' + esc(x.name || x.user) + '</option>')
+                .join('') +
+              '</select></label>' +
+              button('stock', 'Add stock')
+            : ''),
+      ) +
+      (!host() && supplies().length
+        ? card(
+            'Store supplies',
+            '<small>Moves a whole stack into the public vault. Use regular trades for gear with effects.</small>' +
+              supplies()
+                .map((i) => line(esc(i.name) + ' × ' + (i.qty || 1), button('store', 'Store stack', i.id)))
+                .join(''),
+          )
+        : '') +
+      card(
+        'Receipts',
+        t.log
+          .slice()
+          .reverse()
+          .map((l) => line(esc(l)))
+          .join('') || 'No transactions yet.',
+      ) +
+      '</div>'
+    );
+  };
+  T.action = async (k, v, { val, warn, draw }) => {
+    if (!F.connected) return warn('Connect to Foundry first.');
+    if (k === 'refresh') return draw();
+    const t = current();
+    if (host()) {
+      if (!RPGNav.visible().some((g) => g.id === 'dm')) return;
+      if (k === 'poll') {
+        if (t.poll && !t.poll.closed) return warn('Close the previous vote first.');
+        const labels = [
+          ...new Set(
+            val('options')
+              .split(',')
+              .map((x) => x.trim().slice(0, 60))
+              .filter(Boolean),
+          ),
+        ];
+        if (!val('question') || labels.length < 2 || labels.length > 8)
+          return warn('Enter a question and 2–8 choices.');
+        t.poll = {
+          id: uid(),
+          question: val('question'),
+          choices: labels.map((label) => ({ label, count: 0 })),
+          votes: {},
+          closed: false,
+        };
+      }
+      if (k === 'contest') {
+        const item = t.stock.find((i) => i.id === v);
+        if (!item || item.price || !item.qty || item.reserved || (t.poll && !t.poll.closed))
+          return warn('Finish any open vote first.');
+        t.poll = {
+          id: uid(),
+          item: v,
+          question: 'Who needs ' + item.name + '?',
+          choices: ['Need', 'Greed', 'Pass'].map((label) => ({ label, count: 0 })),
+          votes: {},
+          closed: false,
+        };
+      }
+      if (k === 'end' && t.poll && !t.poll.closed) {
+        t.poll.closed = true;
+        const item = t.stock.find((i) => i.id === t.poll.item);
+        if (item) {
+          const votes = Object.entries(t.poll.votes);
+          const priority = votes.some(([, n]) => n === 0) ? 0 : 1;
+          const eligible = votes.filter(([, n]) => n === priority);
+          if (eligible.length) {
+            item.reserved = eligible[Math.floor(Math.random() * eligible.length)][0].slice(2);
+            const player = F.party.find((x) => x.userId === item.reserved);
+            t.log.push(item.name + ' reserved for ' + (player?.name || player?.user || item.reserved));
+          }
+        }
+      }
+      if (k === 'release') {
+        const item = t.stock.find((i) => i.id === v);
+        if (item) item.reserved = '';
+      }
+      if (k === 'remove') {
+        if (t.poll?.item === v && !t.poll.closed) return warn('Close the vote first.');
+        t.stock = t.stock.filter((x) => x.id !== v);
+      }
+      if (k === 'stock') {
+        const name = val('item').slice(0, 80),
+          price = Math.round(+val('cost') * Number(val('rate') || 100)),
+          qty = +val('qty');
+        if (
+          !name ||
+          !val('cost') ||
+          (!validMoney(price) && price !== 0) ||
+          !Number.isInteger(qty) ||
+          qty < 1 ||
+          qty > 10000 ||
+          t.stock.length >= 50
+        )
+          return warn('Check name, price, quantity and the 50 item limit.');
+        const days = Number(val('days')),
+          time = window.WorldTime35.worldTime;
+        if (!Number.isInteger(days) || days < 0 || days > 365 || (days && !Number.isFinite(time)))
+          return warn('Use 0–365 days. Scheduled stock needs Foundry world time.');
+        if (+val('cost') < 0 || Number(val('rate') || 100) <= 0) return warn('Check cost and price percentage.');
+        t.stock.push({
+          id: uid(),
+          name,
+          price,
+          qty,
+          reserved: val('reserve'),
+          initial: qty,
+          period: days * 86400,
+          due: time + days * 86400,
+        });
+      }
+      if (k === 'restock') {
+        const item = t.stock.find((i) => i.id === v);
+        if (item?.initial) item.qty = item.initial;
+      }
+      if (k === 'split') {
+        const ids = [...new Set(F.party.filter((x) => x.active && !x.isGM && x.userId).map((x) => x.userId))];
+        const part = Math.floor(t.balance / ids.length);
+        if (!ids.length || !validMoney(part) || ids.some((id) => (t.shares['u-' + id] || 0) + part > 1e8))
+          return warn('Check active players and available funds. Maximum outstanding share is 1 million gp.');
+        for (const id of ids) t.shares['u-' + id] = (t.shares['u-' + id] || 0) + part;
+        t.balance -= part * ids.length;
+        t.log.push('Allocated ' + cp(part) + ' each to ' + ids.length + ' players.');
+      }
+      t.closed = A.ch.sessionBook?.closed || [];
+      const result = publish(t);
+      draw();
+      return result;
+    }
+    if (!F.canSync34()) return warn('Open your linked sheet first.');
+    if (k === 'retry') return retry(warn);
+    if (!t) return;
+    if (k === 'vote') return sendPlayer({ op: k, id: t.id, poll: t.poll.id, choice: +v });
+    if (
+      !A.ch.d35 ||
+      A.ch.partyPending?.char === A.ch.id ||
+      !['deposit', 'purchase', 'collect', 'store'].includes(k)
+    )
+      return;
+    const item = k === 'store' ? supplies().find((x) => x.id === v) : t.stock.find((x) => x.id === v);
+    if (k === 'store' && !item) return;
+    const amount =
+      k === 'store'
+        ? 0
+        : k === 'purchase'
+          ? item?.price
+          : k === 'collect'
+            ? t.shares['u-' + mine()]
+            : Math.round(+val('deposit') * 100);
+    if (!validMoney(amount) && !(amount === 0 && item)) return warn('Check the amount.');
+    if (k !== 'collect' && amount > Casino35.purseCp(A.ch)) return warn('Not enough coins.');
+    A.act('Pending party transaction', (ev, c) => {
+      if (k !== 'collect' && !UX35.spendCoins(c.d35.gear.coins, Casino35.cpCoins(amount))) return;
+      c.partyPending = {
+        scope: scope(),
+        char: c.id,
+        id: t.id,
+        ticket: uid(),
+        op: k,
+        item: v,
+        name: item?.name,
+        amount,
+        desc: item?.desc,
+        wt: String(item?.wt || item?.weight || ''),
+        cost: String(item?.cost || ''),
+      };
+      if (k === 'store') {
+        c.partyPending.original = E.clone(item);
+        c.partyPending.qty = item.qty || 1;
+        c.d35.gear.items = c.d35.gear.items.filter((x) => x !== item);
+      }
+    });
+    A.clearUndo();
+    draw();
+    return retry(warn);
+  };
+})();

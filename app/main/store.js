@@ -40,7 +40,15 @@ function listCharacters() {
     const text = readOr(p);
     if (validChar(text)) { out.push(text); continue; }
     // missing, unreadable or damaged: use the backup copy if it is good, and keep the damaged file aside so nothing is lost
-    const b = readOr(bak), good = validChar(b);
+    const id = f.slice(0,-5);
+    let b = readOr(bak);
+    if (!validChar(b)) {
+      for (const day of history(id)) {
+        b = readVersion(id,day);
+        if (b) break;
+      }
+    }
+    const good = validChar(b);
     if (good) {
       if (text != null) { try { fs.copyFileSync(p, p.replace(/\.json$/, '.damaged-' + Date.now() + '.json')); } catch (e) { /* ignore */ } }
       try { writeAtomic(p, b); } catch (e) { /* the backup still loads this time */ }
@@ -56,13 +64,43 @@ function listCharacters() {
 function takeRecoveries() { const r = recoveries; recoveries = []; return r; }
 function readBackup(id) { id = safeId(id); if (!id) return null; const b = readOr(path.join(charDir, id + '.bak.json')); return validChar(b) ? b : null; }
 
+// Keep at most seven daily versions per character outside the live roster.
+function historyDir(id) {
+  return path.join(charDir, 'History', safeId(id));
+}
+function history(id) {
+  if (!safeId(id) || !fs.existsSync(historyDir(id))) return [];
+  return fs.readdirSync(historyDir(id)).filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f))
+    .sort().reverse().map(f => f.slice(0,10));
+}
+function readVersion(id, day) {
+  if (!history(id).includes(day)) return null;
+  const text = readOr(path.join(historyDir(id), day + '.json'));
+  return safeId(validChar(text)?.id) === safeId(id) ? text : null;
+}
+function archive(id, previous) {
+  const day = new Date().toISOString().slice(0,10);
+  const file = path.join(historyDir(id), day + '.json');
+  if (fs.existsSync(file)) return;
+  fs.mkdirSync(historyDir(id), {recursive:true});
+  writeAtomic(file, previous);
+  for (const expired of history(id).slice(7)) fs.unlinkSync(path.join(historyDir(id),expired+'.json'));
+}
+
 function saveCharacter(id, json) {
   id = safeId(id); if (!id) throw new Error('bad id');
   if (typeof json !== 'string' || json.length > 40 * 1024 * 1024) throw new Error('bad data');
-  JSON.parse(json); // never write something that isn't valid JSON
+  if (safeId(validChar(json)?.id) !== id) throw new Error('Character ID does not match the destination');
   const file = path.join(charDir, id + '.json');
   // keep the previous version as the backup, but never let a damaged file replace a good backup
-  if (fs.existsSync(file) && validChar(readOr(file))) { try { fs.copyFileSync(file, path.join(charDir, id + '.bak.json')); } catch (e) { /* ignore */ } }
+  const previous = readOr(file);
+  if (previous === json) return true;
+  if (safeId(validChar(previous)?.id) === id) {
+    try { writeAtomic(path.join(charDir, id + '.bak.json'), previous); }
+    catch (e) { console.warn('Backup unavailable', e.message); }
+    try { archive(id, previous); }
+    catch (e) { console.warn('Daily archive unavailable', e.message); }
+  }
   writeAtomic(file, json);
   return true;
 }
@@ -70,6 +108,7 @@ function saveCharacter(id, json) {
 function removeCharacter(id) {
   id = safeId(id); if (!id) return false;
   fs.mkdirSync(trashDir, { recursive: true });
+  if (fs.existsSync(historyDir(id))) fs.renameSync(historyDir(id),path.join(trashDir,Date.now()+'-'+id+'-history'));
   for (const name of [id + '.json', id + '.bak.json']) {
     const p = path.join(charDir, name);
     if (fs.existsSync(p)) fs.renameSync(p, path.join(trashDir, Date.now() + '-' + name));
@@ -86,4 +125,4 @@ function setSettings(patch) {
   return settings;
 }
 
-module.exports = { init, dataDir, listCharacters, saveCharacter, removeCharacter, getSettings, setSettings, takeRecoveries, readBackup, validChar };
+module.exports = { history, readVersion, init, dataDir, listCharacters, saveCharacter, removeCharacter, getSettings, setSettings, takeRecoveries, readBackup, validChar };

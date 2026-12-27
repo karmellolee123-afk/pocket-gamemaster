@@ -315,7 +315,10 @@
       const gp = j.reduce((n, i) => n + (price(i) || 0) * (num(i.qty) || 1) / 2, 0);
       const unpriced = j.filter((i) => price(i) == null).map((i) => i.name);
       if (!await UI.confirm('Sell ' + j.length + ' junk item' + (j.length === 1 ? '' : 's') + ' for ' + coins(gp) + '?', j.map((i) => (num(i.qty) > 1 ? i.qty + '× ' : '') + i.name).join(', ') + '. Half of each price (3.5 selling rule).' + (unpriced.length ? ' No known price, so they sell for nothing: ' + unpriced.join(', ') + '.' : ''), 'Sell')) return;
+      if(a.ch!==ch || j.some(i=>!ch.d35.gear.items.includes(i)||i.equipped||i.giving))return;
       a.act('Sold junk for ' + coins(gp), () => {
+        ch.buybacks=[{items:window.Engine.clone(j),cp:Math.round(gp*100)},...(ch.buybacks||[])].slice(0,10);
+        window.Engine.log(ch,'Sold '+j.map(i=>i.name).join(', ')+' for '+coins(gp),'gold');
         const ids = new Set(j.map((i) => i.id)); ch.d35.gear.items = ch.d35.gear.items.filter((i) => !ids.has(i.id));
         const c = ch.d35.gear.coins, cp = Math.round(gp * 100); c.gp = num(c.gp) + Math.floor(cp / 100); c.sp = num(c.sp) + Math.floor((cp % 100) / 10); c.cp = num(c.cp) + cp % 10;
       });

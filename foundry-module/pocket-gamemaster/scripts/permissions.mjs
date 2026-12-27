@@ -6,6 +6,25 @@ const integer=(v,max=100000000)=>Number.isSafeInteger(v)&&v>=0&&v<=max?v:0;
 export function policy(v){const o={...DEFAULTS};for(const k of Object.keys(o))if(typeof v?.[k]==='boolean')o[k]=v[k];return o;}
 export function house(v){if(!plain(v))return null;const o={};for(const k of ['maxHp','fullRest','progressiveExhaustion','autoFastHealing'])if(typeof v[k]==='boolean')o[k]=v[k];if([-10,0,'-con'].includes(v.deathAt))o.deathAt=v.deathAt;for(const k of ['startingLevel','startingGold'])if(Number.isSafeInteger(v[k])&&v[k]>=0)o[k]=integer(v[k]);o.variants={};o.stacking={};for(const [k,x] of Object.entries(v.variants||{}).slice(0,80))if(/^[a-zA-Z0-9_-]{1,50}$/.test(k)&&!['__proto__','constructor','prototype'].includes(k)&&typeof x==='boolean')o.variants[k]=x;for(const [k,x] of Object.entries(v.stacking||{}).slice(0,80))if(/^[a-zA-Z0-9_-]{1,50}$/.test(k)&&!['__proto__','constructor','prototype'].includes(k)&&typeof x==='boolean')o.stacking[k]=x;return o;}
 export function grant(p){if(!plain(p)||p.houseRules)return null;const o={};
+// Public party ledger. Receipts go to the requesting player only.
+const ledger=p.partyLedger;
+const shortList=(a,n)=>Array.isArray(a)?a.slice(0,n):[];
+if(plain(ledger)&&text(ledger.id,60)){
+  const poll=ledger.poll;
+  o.partyLedger={
+    shares:Object.fromEntries(Object.entries(plain(ledger.shares)?ledger.shares:{}).filter(([k])=>/^u-[a-zA-Z0-9_-]{1,64}$/.test(k)).slice(0,100).map(([k,v])=>[k,integer(v,1e8)])),
+    id:text(ledger.id,60), revision:integer(ledger.revision),balance:integer(ledger.balance,1e9),
+    poll:plain(poll)&&text(poll.id,60)?{id:text(poll.id,60),item:text(poll.item,60),question:text(poll.question,140),
+      closed:poll.closed===true,choices:shortList(poll.choices,8).filter(plain).map(c=>({label:text(c.label,60),count:integer(c.count,1000)}))}:null,
+    stock:shortList(ledger.stock,50).filter(plain).map(i=>({id:text(i.id,60),name:text(i.name,80),
+      desc:text(i.desc,500),cost:text(i.cost,40),wt:text(i.wt,40),price:integer(i.price,1e8),qty:integer(i.qty,10000),reserved:text(i.reserved,64)})),
+    log:shortList(ledger.log,20).map(l=>text(l,180)),closed:shortList(ledger.closed,16).map(l=>text(l,32))
+  };
+}
+const receipt=p.partyReceipt;
+if(plain(receipt)&&text(receipt.ticket,60)&&text(receipt.userId,64)){
+  o.partyReceipt={ticket:text(receipt.ticket,60),userId:text(receipt.userId,64),accepted:receipt.accepted===true};
+}
 // a check the DM asks for: secret (the player never sees it) or a group check everyone rolls in their own app
 const ck=p.check||p.secretCheck;if(plain(ck)&&text(ck.stat,60)){o.check={id:text(ck.id,60)||String(Date.now()),stat:text(ck.stat,60),label:text(ck.label,80),secret:!!(ck.secret||p.secretCheck),dc:integer(ck.dc,99)||null};}
 // a quest the DM hands the party
