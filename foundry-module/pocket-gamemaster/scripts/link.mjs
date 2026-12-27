@@ -62,6 +62,8 @@ Hooks.once('ready', () => {
   // the map list: who's on the scene (players: names, pictures, conditions; the GM also gets HP and AC)
   for (const h of ['canvasReady','createToken','updateToken','deleteToken','targetToken','createActiveEffect','deleteActiveEffect']) Hooks.on(h, queueMap);
   Hooks.on('updateActor', queueMap);
+  Hooks.on('sightRefresh', queueMap);
+  Hooks.on('canvasTearDown', () => toApp({type:'map',sceneId:'',tokens:[]}));
   // conditions the DM puts on (or takes off) your character
   for (const h of ['createActiveEffect','deleteActiveEffect','updateActiveEffect','updateActor','refreshToken']) Hooks.on(h, queueStatuses);
   Hooks.on('canvasReady', queueStatuses);
@@ -283,7 +285,7 @@ function sendMap(){
     const abs=src=>{try{return src?new URL(src,window.location.origin).href:'';}catch(e){return '';}};
     const mine=new Set([...(game.user.targets||[])].map(t=>t.id));
     const isPC=t=>!!t.actor&&game.users.some(u=>!u.isGM&&(u.character?.id===t.actorId||(t.actor.type==='character'&&t.actor.testUserPermission?.(u,'OWNER'))));
-    const tokens=scene.tokens.filter(t=>game.user.isGM||(!t.hidden&&t.object?.visible!==false)).slice(0,80).map(t=>{
+    const tokens=scene.tokens.filter(t=>game.user.isGM||(!t.hidden&&t.object?.visible===true)).slice(0,80).map(t=>{
       const a=t.actor,statuses=[...(a?.statuses||[])].map(String).slice(0,20);
       const gs=canvas?.grid?.size||scene.grid?.size||100;const o={id:t.id,name:String(t.name||'').slice(0,120),img:abs(t.texture?.src||a?.img||''),statuses,pc:isPC(t),disposition:t.disposition,targeted:mine.has(t.id),hidden:!!t.hidden,gx:Math.round((Number(t.x)||0)/gs),gy:Math.round((Number(t.y)||0)/gs),gw:Math.max(1,Math.round(Number(t.width)||1)),gh:Math.max(1,Math.round(Number(t.height)||1)),mine:!game.user.isGM&&!!a?.isOwner};
       if(game.user.isGM){const hp=foundry.utils.getProperty(a||{},'system.attributes.hp')||{};const ac=foundry.utils.getProperty(a||{},'system.attributes.ac');const numeric=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v):null;o.hp=numeric(hp.value);o.max=numeric(hp.max);o.ac=numeric(ac?.normal?.total??ac?.normal?.value??ac?.value??(typeof ac==='number'?ac:null));}

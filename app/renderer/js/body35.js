@@ -400,6 +400,7 @@ B.injuryEditor = (jid) => {
 B.itemMenu = (id, anchor) => {
   const d = window.App.ch.d35, it = findItem(id); if (!it) return;
   const items = [];
+  if (window.SessionTable?.canAppraise(it)) items.push({label:'Appraise',icon:'magnifying-glass',go:()=>SessionTable.appraise(id)});
   if (it.use || it.charges) items.push({ label: 'Use', icon: 'potion-ball', go: () => B.useItem(id) });
   const slot = B.slotOf(it) || (it.weapon ? 'main' : '');
   if (it.equipped) items.push({ label: 'Take off', icon: 'cancel', go: () => B.unequip(id) }); else if (B.canEquip(it)) items.push({ label: 'Equip (or double-click)', icon: 'checked-shield', go: () => B.equip(id, B.equipSlotFor(it)) });

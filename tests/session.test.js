@@ -54,7 +54,10 @@ test('session workspace, AI boundaries, party votes and durable receipts', async
     a = await setup('a');
   const A = a.App,
     d = a.document;
-  d.querySelector('.session-launch').click();
+  assert.equal(d.querySelector('.session-launch'), null);
+  a.RPGNav.go('chronicle');
+  assert.equal(a.RPGNav.route(), 'notes');
+  d.querySelector('[data-session-open="Overview"]').click();
   assert.match(d.querySelector('#session').textContent, /Recent events/);
   d.querySelector('[data-op=new]').click();
   d.querySelector('#title').value = 'Raven';
@@ -83,6 +86,10 @@ test('session workspace, AI boundaries, party votes and durable receipts', async
     const clean = grant(structuredClone(p));
     if (clean.partyLedger) {
       ledger = clean.partyLedger;
+      a.SessionTable.receive(clean);
+    }
+    if (clean.appraisal) {
+      assert.equal(to,'a');
       a.SessionTable.receive(clean);
     }
     if (clean.partyReceipt) {
@@ -159,6 +166,56 @@ test('session workspace, AI boundaries, party votes and durable receipts', async
   assert.ok(a.SessionBook.buyback(0));
   assert.equal(a.SessionBook.buyback(0), false);
   assert.equal(coins(), before - 161);
+  const shops=a.SessionTable;
+  const onePlat={pp:1,gp:0,sp:0,cp:0};
+  assert.equal(shops.quote(onePlat,1,'cp'),null);
+  assert.equal(shops.quote(onePlat,1001,'any'),null);
+  assert.equal(shops.quote(onePlat,75,'any').gp,9);
+  assert.equal(shops.quote(onePlat,75,'any').cp,5);
+  assert.equal(shops.quote({cp:15},15,'cp').cp,0);
+  assert.equal(shops.shopLabel(),'No shops available');
+  const scene=()=>({sceneId:'camp',tokens:[{name:'Nara',pc:false,hidden:false}]});
+  a.Foundry.map=scene();
+  dm.Foundry.map=scene();
+  await act(dm,'merchant','',{merchant:'Nara',coin:'any'});
+  await act(dm,'ware','',{seller:'Nara',item:'Opal +II',cost:'0.25',qty:'3',dc:'5',secret:'Frost rune',rarity:'Rare'});
+  assert.equal(shops.shopLabel(),'Nara’s Shop');
+  assert.equal(ledger.wares[0].name,'Opal +2');
+  assert.ok(!JSON.stringify(ledger).includes('Frost rune'));
+  assert.equal(ledger.wares[0].dc,undefined);
+  const id=ledger.wares[0].id;
+  a.Foundry.map.tokens[0].hidden=true;
+  assert.equal(shops.shopLabel(),'No shops available');
+  a.Foundry.map=scene();
+  A.ch.d35.gear.coins={...onePlat};
+  const purchase=()=>act(a,'purchase',id,{['count-'+id]:'2'});
+  dm.Foundry.map.tokens=[];
+  await purchase();
+  assert.equal(coins(),1000);
+  assert.equal(A.ch.d35.gear.coins.pp,1);
+  dm.Foundry.map=scene();
+  await act(dm,'publish');
+  await purchase();
+  assert.equal(coins(),950);
+  assert.equal(ledger.wares[0].qty,1);
+  const gem=A.ch.d35.gear.items.at(-1);
+  assert.equal(gem.qty,2);
+  A.ch.d35.skills.appraise={ranks:0};
+  assert.equal(shops.canAppraise(gem),false);
+  A.ch.d35.skills.appraise.ranks=1;
+  dm.Foundry.party[0].skills={Appraise:10,'Craft (Smithing)':10};
+  await shops.appraise(gem.id);
+  assert.equal(A.ch.d35.gear.items.at(-1).appraisal,'Frost rune');
+  assert.equal(shops.canAppraise(A.ch.d35.gear.items.at(-1)),false);
+  await act(dm,'commission','',{jobname:'Forge',jobdc:'5',steps:'2',crafter:JSON.stringify(['a','Craft (Smithing)'])});
+  const job=ledger.jobs[0];
+  assert.equal(job.dc,undefined);
+  const work={fromUserId:'a',payload:{kind:'party-request',id:ledger.id,op:'craft',job:job.id,turn:0}};
+  await dm.SessionTable.request({...work,fromUserId:'b'});
+  assert.equal(ledger.jobs[0].done,0);
+  await dm.SessionTable.request(work);
+  await dm.SessionTable.request(work);
+  assert.equal(ledger.jobs[0].done,1);
   assert.match(
     a.SessionBook.summarize([{ text: 'Took 4 damage' }, { text: 'Took 7 of 9 cold' }], []),
     /Damage taken · 11/,
@@ -222,7 +279,8 @@ test('interface switcher preserves overrides, follows visible routes and restore
       assert.equal(menu.querySelectorAll('[data-destination=' + group.id + ']').length, 1);
     }
   }
-  d.querySelector('.session-launch').click();
+  w.RPGNav.go('notes');
+  d.querySelector('[data-session-open="Journal"]').click();
   assert.ok(d.querySelector('#session').open);
   d.querySelector('#session').close();
   assert.deepEqual(app.errors, []);

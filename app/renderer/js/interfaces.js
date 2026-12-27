@@ -9,7 +9,7 @@
   palette.setAttribute('aria-label', palette.title);
   palette.dataset.interfacePicker = '';
   palette.innerHTML = UI.icon('palette');
-  document.querySelector('.session-launch').after(palette);
+  document.querySelector('.rpg-brand').after(palette);
 
   const nav = document.createElement('nav');
   nav.id = 'interface-routes';
@@ -134,7 +134,7 @@
       hint: 'Rest, travel and craft',
     });
     if (style === 'clover') {
-      groups.push({ id: 'book', name: 'Session', icon: 'scroll-unfurled' });
+      groups.push({ id: 'history', name: 'History', icon: 'scroll-unfurled' });
       if (groups.length < 9) groups.push({ id: 'find', name: 'Find', icon: 'magnifying-glass' });
     }
     const health = App.V?.pools?.[window.Engine.healthPool(App.ch)?.id];
@@ -186,7 +186,7 @@
       '</div><aside>' +
       art +
       '</aside><footer><button data-return>Back to field</button>' +
-      (style === 'clover' ? '' : '<button data-book>Session</button>') +
+      (style === 'clover' ? '' : '<button data-book>Find</button>') +
       '<button data-look>Layout</button></footer></section>';
     panel.showModal();
     const previous = lastSection.get(App.ch);
@@ -215,11 +215,11 @@
     if (button.dataset.destination && App.ch) lastSection.set(App.ch, button.dataset.destination);
     const group = RPGNav.visible().find((g) => g.id === button.dataset.destination);
     if (button.dataset.destination === 'camp') RPGNav.go('adventure');
-    else if (button.dataset.destination === 'book') window.SessionBook.open();
+    else if (button.dataset.destination === 'history') window.SessionBook.open('History');
     else if (button.dataset.destination === 'find') window.SessionBook.open('Find');
     else if (group) RPGNav.go(RPGNav.links(group)[0][0]);
     else if (button.hasAttribute('data-look')) picker();
-    else if (button.hasAttribute('data-book')) document.querySelector('.session-launch').click();
+    else if (button.hasAttribute('data-book')) window.SessionBook.open('Find');
   };
   panel.onkeydown = (e) => {
     e.stopPropagation();

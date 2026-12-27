@@ -6,6 +6,12 @@
 (function () {
 'use strict';
 const IT = (window.Items35 = {});
+// Only convert explicit enhancement tokens. Spell levels and bag types are separate rules.
+IT.numeric = value => String(value || '').replace(/\+\s*([IVXⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+)(?![\w])/g,(raw,roman)=>{
+  const ranks=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX'];
+  const rank=ranks.indexOf(roman.normalize('NFKC'));
+  return rank<0?raw:'+'+(rank+1);
+});
 // Extradimensional containers (SRD): bag of holding I–IV 250/500/1,000/1,500 lb; handy haversack 20 + 20 + 80 = 120 lb;
 // portable hole effectively unlimited.
 IT.holdingCap = (name) => { const n = String(name || ''); return /portable hole/i.test(n) ? 9999 : /haversack/i.test(n) ? 120 : /type iv/i.test(n) ? 1500 : /type iii/i.test(n) ? 1000 : /type ii/i.test(n) ? 500 : 250; };

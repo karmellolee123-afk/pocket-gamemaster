@@ -50,6 +50,200 @@
   let remote, remoteScope;
   const current = () => (host() ? read() : remoteScope === scope() ? remote : null);
   T.closed = () => (F.connected ? current()?.closed || [] : []);
+  // The DM's world ledger owns stock, sales and private discoveries.
+  const units = { pp:1000, gp:100, sp:10, cp:1 };
+  const rules = { any:'All coins · change given', pp:'Platinum only', gp:'Gold only', sp:'Silver only', cp:'Copper only' };
+  const normalize = name => String(name || '').trim().normalize('NFC').toLowerCase();
+  const merchantFor = (t,name) => t.merchants?.find(m => normalize(m.name) === normalize(name));
+  const present = name => !!F.connected && !!F.map?.sceneId &&
+    F.map.tokens.some(x => !x.pc && !x.hidden && normalize(x.name) === normalize(name));
+  const openShop = (t,name) => !!merchantFor(t,name)?.open && present(name) && !t.closed?.includes('Marketplace');
+  const purse = c => Object.keys(units).map(k => (c[k] || 0)+' '+k).join(' · ');
+  const priceText = (amount,rule) => rule==='any'?cp(amount):(amount/units[rule])+' '+rule;
+  T.quote = (coins,amount,rule='any') => {
+    if (!Object.hasOwn(rules,rule) || (!validMoney(amount) && amount !== 0)) return null;
+    const next = {};
+    for (const k of Object.keys(units)) {
+      const n = coins[k] ?? 0;
+      if (!Number.isSafeInteger(n) || n < 0) return null;
+      next[k]=n;
+    }
+    if (rule !== 'any') {
+      const count=amount/units[rule];
+      if (!Number.isInteger(count) || next[rule]<count) return null;
+      next[rule]-=count;
+      return next;
+    }
+    let due=amount;
+    for (const [k,value] of Object.entries(units)) {
+      const used=Math.min(next[k],Math.floor(due/value));
+      due-=used*value;
+      next[k]-=used;
+    }
+    if (due) {
+      const coin=Object.keys(units).reverse().find(k=>next[k] && units[k]>due);
+      if (!coin) return null;
+      next[coin]--;
+      UX35.addCoins(next,Casino35.cpCoins(units[coin]-due));
+    }
+    return next;
+  };
+  const visibleShops = t => (t?.merchants || []).filter(m=>openShop(t,m.name));
+  T.shopLabel = () => {
+    if (!F.connected) return 'No shops available';
+    const shops=visibleShops(current());
+    return shops.length===1 ? shops[0].name+'’s Shop' : shops.length ? 'Shops ('+shops.length+')' : 'No shops available';
+  };
+  function redrawShop(){
+    document.querySelectorAll('[data-w3-shop]').forEach(b=>{b.textContent=T.shopLabel();});
+  }
+  let lastMap='';
+  T.mapChanged = () => {
+    const sig=JSON.stringify([scope(),F.status.session34,F.map?.sceneId,F.map?.tokens?.filter(x=>!x.pc&&!x.hidden).map(x=>x.name)]);
+    if(sig===lastMap)return;
+    lastMap=sig;
+    if (!F.connected) { remote=null; remoteScope=null; }
+    redrawShop();
+    SessionBook.refresh();
+    if (!F.connected || !A.ch) return;
+    if (host()) {
+      if(localStorage.getItem(key()) && read().merchants?.length) publish(read());
+    } else if (!current()) sendPlayer({op:'shops'}).catch(()=>{});
+  };
+  const skillReady = () => Number(A.ch?.d35?.skills?.appraise?.ranks)>=1;
+  T.canAppraise = item => !!(F.connected && !host() && F.canSync34() && skillReady() &&
+    item?.shopTicket && item.shopScope===scope() && !item.appraisal);
+  T.appraise = async id => {
+    const item=A.ch?.d35?.gear.items.find(x=>x.id===id);
+    if (!T.canAppraise(item))return false;
+    return sendPlayer({op:'appraise',id:item.shopLedger,ticket:item.shopTicket});
+  };
+  function appraisal(t,userId,p){
+    if (typeof p.ticket!=='string') return;
+    const sale=t.sales?.[userId+':'+p.ticket];
+    if (!sale) return;
+    const bonus=F.party.find(x=>x.active&&x.userId===userId)?.skills?.Appraise;
+    const answer={userId,ticket:p.ticket,id:t.id};
+    if (!Number.isInteger(bonus) || Math.abs(bonus)>999)
+      return send({appraisal:{...answer,untrained:true}},userId);
+    if (!sale.result) {
+      sale.roll=1+Math.floor(Math.random()*20);
+      sale.bonus=bonus;
+      sale.result=sale.secret && sale.roll+bonus>=sale.dc ? sale.secret : 'No hidden properties identified.';
+      save(t);
+    }
+    return send({appraisal:{...answer,result:sale.result}},userId);
+  }
+  function receiveAppraisal(a){
+    if(a.userId!==mine() || !skillReady())return;
+    if(a.untrained)return UI.toast({text:'Sync your Appraise skill with the DM first.'});
+    const item=A.ch?.d35?.gear.items.find(i=>i.shopScope===scope()&&i.shopTicket===a.ticket&&i.shopLedger===a.id);
+    if(!item || !a.result || item.appraisal)return;
+    A.act('Appraised '+item.name,(ev,ch)=>{
+      const it=ch.d35.gear.items.find(i=>i.id===item.id);
+      it.appraisal=a.result;
+      it.desc=[it.desc,'Appraisal: '+a.result].filter(Boolean).join('\n');
+      E.log(ch,it.name+' · '+a.result,'gold');
+    });
+    UI.toast({text:'Appraisal · '+item.name,sub:a.result});
+  }
+  T.jobsView=({btn,line,card,field,esc,dm})=>{
+    if(!F.connected)return card('Craft commissions','Link Foundry to receive commissions.');
+    if(host()&&!dm())return '';
+    const t=current();
+    if(!t)return btn('party-shops','Check for assignments');
+    const members=F.party.filter(x=>x.active&&!x.isGM&&x.userId);
+    const choices=members.flatMap(x=>Object.keys(x.skills||{}).filter(k=>/^Craft(?: |$)/.test(k))
+      .map(k=>'<option value="'+esc(JSON.stringify([x.userId,k]))+'">'+esc((x.name||x.user)+' · '+k)+'</option>'));
+    const jobs=(t.jobs||[]).filter(j=>host()||j.player===mine());
+    return (host()?card('Assign a commission',choices.length?
+      '<label>Crafter and skill<select id="crafter">'+choices.join('')+'</select></label>'+
+      field('jobname','Item or task')+field('brief','Materials, deadline and reward')+
+      field('jobdc','Hidden DC',15,'number')+field('steps','Successful stages required',1,'number')+
+      btn('party-commission','Assign job'):'No trained crafters linked. Add a full rank in a Craft skill and sync.'):'')+
+      card('Commissions',jobs.map(j=>line('<b>'+esc(j.name)+'</b> · '+esc(j.skill)+' · '+j.done+'/'+j.steps+
+        (host()?' · '+esc(F.party.find(x=>x.userId===j.player)?.name||j.player)+' · DC '+j.dc:'')+
+        '<p>'+esc(j.brief)+'</p>'+esc(j.last||''), (j.done===j.steps?'Complete':j.paused?
+          (host()?btn('party-resume','Allow retry',j.id):'Waiting for DM'):host()?'Assigned':
+          btn('party-work','Attempt stage',j.id))+(host()?btn('party-archive','Archive',j.id):''))).join('')||
+        'No commissions yet.')+'<p>Each stage is a DM roll. Agree on materials and rewards separately.</p>';
+  };
+  T.dmShops = () => {
+    const h='<section class="s35-card"><h3>NPC shops</h3>';
+    if(!host())return h+'<p>Connect to Foundry as GM to manage this world’s merchants.</p></section>';
+    const t=read();
+    return h+'<p>Match the exact token name. Returning NPCs keep their stock across scenes.</p>'+
+      '<button class="btn primary" data-session-open="Shop">Manage shops</button> <button class="btn" data-session-open="Jobs">Craft commissions</button>'+
+      (t.merchants||[]).map(m=>'<p><b>'+UI.esc(m.name)+'</b> · '+rules[m.coin]+' · '+
+        (!m.open?'Closed':openShop(t,m.name)?'On scene':'Away')+' · '+
+        t.stock.filter(i=>i.merchant===m.name).reduce((n,i)=>n+i.qty,0)+' units</p>').join('')+
+      '<h3>Recent sales</h3>'+Object.values(t.sales||{}).slice(-15).reverse().map(s=>
+        '<p>'+UI.esc(s.merchant+' · '+s.buyer+' · '+s.qty+' × '+s.name+' · '+cp(s.amount))+
+        (s.roll?' · Appraise '+s.roll+' + '+s.bonus+' vs DC '+s.dc:'')+'</p>').join('')+'</section>';
+  };
+  T.shopView = ({btn,line,card,field,esc,dm})=>{
+    const button=(k,label,id='')=>btn('party-'+k,label,id);
+    if(!F.connected)return card('No shops available','Link Foundry and visit a merchant on the map.');
+    if(host()&&!dm())return card('Shops','Enable Game Master mode to manage stock.');
+    const t=current();
+    if (!host() && A.ch.partyPending?.char===A.ch.id)
+      return card('Waiting for the DM',esc(A.ch.partyPending.name||'Transfer')+' '+button('retry','Check receipt'));
+    if(!t)return card('No shops available',button('shops','Check again'));
+    const merchants=host()?t.merchants||[]:visibleShops(t);
+    const shopCards=merchants.map(m=>{
+      const items=t.stock.filter(i=>i.merchant===m.name);
+      const contents='<p>'+esc(m.greeting||'')+'</p><b>'+rules[m.coin]+'</b>'+
+        (host()?button('toggle-shop',m.open?'Close shop':'Reopen',m.name):'')+
+        items.map(i=>{
+          const summary='<b>'+esc(i.name)+'</b> · '+esc(i.rarity)+' · '+priceText(i.price,m.coin)+
+            ' · '+i.qty+' left<br>'+esc(i.desc||'');
+          if(host())return line(summary+(i.secret?'<br>DM only · DC '+i.dc+' · '+esc(i.secret):''),
+            button('restock','Restock',i.id)+button('remove','Remove',i.id));
+          if(!i.qty)return line(summary,'Sold out');
+          return '<div data-offer="'+esc(i.id)+'">'+line(summary,
+            '<label>Quantity<input type="number" min="1" max="'+i.qty+'" value="1" id="count-'+esc(i.id)+'"></label>'+
+            button('purchase','Buy',i.id))+'<small data-price></small></div>';
+        }).join('');
+      return card(m.name+'’s Shop',contents+(items.length?'':'<p>No stock yet.</p>'));
+    }).join('');
+    if(!host()) return (shopCards?'<p>Your purse · '+purse(A.ch.d35?.gear.coins||{})+'</p>'+shopCards:
+      card('No shops available','Visit an open merchant on the map. '+button('shops','Check again')));
+    const options=list=>list.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+    return '<div class="grid">'+card('Merchant settings',
+      '<label>NPC token name<input id="merchant" maxlength="120" list="shop-names"></label>'+
+      '<datalist id="shop-names">'+options([...new Set([...merchants.map(m=>m.name),...(F.map?.tokens||[]).filter(x=>!x.pc).map(x=>x.name)])])+'</datalist>'+
+      field('greeting','Greeting')+'<label>Accepted coins<select id="coin">'+Object.entries(rules).map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('')+
+      '</select></label><small>Use the same name to update an existing shop. Single-coin prices must be payable exactly.</small>'+button('merchant','Save merchant'))+
+      (merchants.length?card('Add merchandise','<label>Shop<select id="seller">'+options(merchants.map(m=>m.name))+'</select></label>'+
+        field('item','Item name')+field('desc','Public description')+
+        '<label>Rarity<select id="rarity">'+options(['Common','Uncommon','Rare','Very rare','Legendary'])+'</select></label>'+
+        field('cost','Price in gp · 0.01 gp = 1 cp','0','number')+field('qty','Stock',1,'number')+
+        field('days','Restock interval in game days · 0 for manual',0,'number')+
+        field('secret','Private discovery or enchantment')+field('dc','Hidden Appraise DC',15,'number')+
+        button('ware','Add item')):'')+'</div>'+shopCards;
+  };
+  T.updateQuotes = dialog=>{
+    if(host()||!F.connected)return;
+    const t=current();
+    for(const el of dialog.querySelectorAll('[data-offer]')){
+      const i=t?.stock.find(x=>x.id===el.dataset.offer);
+      const n=Number(el.querySelector('input').value);
+      const m=i&&merchantFor(t,i.merchant);
+      const total=n*i?.price;
+      const next=m && openShop(t,m.name) && Number.isInteger(n) && n>=1 && n<=i.qty && A.ch?.d35 &&
+        T.quote(A.ch.d35.gear.coins,total,m.coin);
+      el.querySelector('button').disabled=!next;
+      el.querySelector('[data-price]').textContent=next?
+        'Total '+priceText(total,m.coin)+' · After purchase: '+purse(next):
+        !Number.isInteger(n)||n<1||n>i?.qty?'Check quantity.':'Not enough accepted coins or shop unavailable.';
+    }
+  };
+  T.fillMerchant = dialog=>{
+    if(!host())return;
+    const m=merchantFor(read(),dialog.querySelector('#merchant').value);
+    dialog.querySelector('#coin').value=m?.coin||'any';
+    dialog.querySelector('#greeting').value=m?.greeting||'';
+  };
   let outbox = Promise.resolve();
   function send(payload, to = 'all') {
     // Each command replaces the same Foundry user flag. Serialize and scope it.
@@ -90,7 +284,8 @@
     save(t);
     SessionBook.refresh();
     const { id, revision, balance, log, closed } = t;
-    const stock = t.stock.map(({ id, name, price, qty, reserved, desc, cost, wt }) => ({
+    redrawShop();
+    const stock = t.stock.filter(i=>!i.merchant).map(({ id, name, price, qty, reserved, desc, cost, wt }) => ({
       id,
       name,
       price,
@@ -102,7 +297,12 @@
     }));
     const poll = t.poll ? { ...t.poll } : null;
     if (poll) delete poll.votes;
-    return send({ partyLedger: { id, revision, balance, stock, log, closed, poll, shares: t.shares } });
+    const jobs=(t.jobs||[]).map(({id,name,player,skill,done,steps,turn,paused,brief,last})=>
+      ({id,name,player,skill,done,steps,turn,paused,brief,last}));
+    const merchants=visibleShops(t).map(({name,coin,greeting})=>({name,coin,greeting}));
+    const wares=t.stock.filter(i=>i.merchant && openShop(t,i.merchant)).map(
+      ({id,name,merchant,qty,price,rarity,desc})=>({id,name,merchant,qty,price,rarity,desc}));
+    return send({ partyLedger: { id, revision, balance, jobs, merchants, wares, stock, log, closed, poll, shares: t.shares } });
   }
   T.request = async (m) => {
     if (!host() || !localStorage.getItem(key())) return;
@@ -110,7 +310,21 @@
       p = m.payload;
     if (!userId || typeof p !== 'object' || !p || p.kind !== 'party-request') return;
     const t = read();
+    if(p.op==='shops')return publish(t);
     if (p.id !== t.id) return;
+    if(p.op==='craft'){
+      const job=t.jobs?.find(j=>j.id===p.job && j.player===userId);
+      if(!job || job.paused || job.done>=job.steps || p.turn!==job.turn)return;
+      const bonus=F.party.find(x=>x.userId===userId&&x.active)?.skills?.[job.skill];
+      if(!Number.isInteger(bonus)||Math.abs(bonus)>999)return;
+      const roll=Math.floor(Math.random()*20)+1;
+      job.turn++;
+      if(roll+bonus>=job.dc)job.done++;
+      else job.paused=true;
+      job.last='Rolled '+roll+' + '+bonus+' = '+(roll+bonus)+(job.paused?' · retry requires DM approval':' · success');
+      return publish(t);
+    }
+    if (p.op==='appraise')return appraisal(t,userId,p);
     if (p.op === 'vote') {
       const poll = t.poll;
       if (!poll || poll.closed || poll.id !== p.poll || !Number.isInteger(p.choice) || !poll.choices[p.choice])
@@ -131,16 +345,25 @@
     if (!receipt) {
       let accepted = false;
       const item = t.stock.find((x) => x.id === p.item);
+      const qty=item?.merchant?p.qty:1;
+      const seller=item?.merchant && merchantFor(t,item.merchant);
       let label;
       if (
         p.op === 'purchase' &&
         item &&
-        item.qty > 0 &&
+        Number.isInteger(qty) && qty>0 && qty<=item.qty &&
+        (!item.merchant || (seller && openShop(t,item.merchant) && p.coin===seller.coin &&
+          p.scene===F.map?.sceneId && p.merchant===item.merchant)) &&
         !(t.poll?.item === item.id && !t.poll.closed) &&
-        item.price === p.amount &&
+        item.price * qty === p.amount &&
         (!item.reserved || item.reserved === userId)
       ) {
-        item.qty--;
+        item.qty-=qty;
+        if(seller){
+          t.sales ||= {};
+          t.sales[k]={name:item.name,merchant:item.merchant,qty,amount:p.amount,
+            buyer:String(m.fromUser||userId).slice(0,60),secret:item.secret,dc:item.dc};
+        }
         accepted = true;
         label = 'took ' + item.name + ' · ' + cp(item.price);
       } else if (
@@ -176,7 +399,7 @@
         accepted = true;
         label = 'collected ' + cp(p.amount);
       }
-      if (accepted) t.log.push(String(m.fromUser || userId).slice(0, 60) + ' ' + label);
+      if (accepted && !(p.op==="purchase" && seller)) t.log.push(String(m.fromUser || userId).slice(0, 60) + ' ' + label);
       receipt = t.receipts[k] = { userId, ticket: p.ticket, accepted };
       save(t);
     }
@@ -186,10 +409,13 @@
   };
   T.receive = (p) => {
     if (F.status.isGM) return;
+    if(p.appraisal)return receiveAppraisal(p.appraisal);
     const t = p.partyLedger;
     if (t && (remoteScope !== scope() || remote?.id !== t.id || remote.revision < t.revision)) {
-      remote = t;
+      remote = {...t,stock:[...t.stock,...(t.wares||[])],
+        merchants:(t.merchants||[]).map(m=>({...m,open:true}))};
       remoteScope = scope();
+      redrawShop();
       SessionBook.refresh();
     }
     const r = p.partyReceipt,
@@ -206,12 +432,19 @@
     A.act('Party receipt', (ev, c) => {
       delete c.partyPending;
       const payout = pending.op === 'collect' ? r.accepted : !r.accepted;
-      if (payout && pending.amount) UX35.addCoins(c.d35.gear.coins, Casino35.cpCoins(pending.amount));
+      if (payout && pending.amount) {
+        const coins=c.d35.gear.coins;
+        if(pending.before && Object.keys(units).every(k=>coins[k]===pending.after[k]))
+          Object.assign(coins,pending.before);
+        else UX35.addCoins(coins,pending.coin && pending.coin!=='any' ?
+          {[pending.coin]:pending.amount/units[pending.coin]}:Casino35.cpCoins(pending.amount));
+      }
       if (r.accepted && pending.op === 'purchase')
         c.d35.gear.items.push({
           id: E.uid('i'),
           name: pending.name,
-          qty: 1,
+          ...(pending.merchant?{shopTicket:pending.ticket,shopLedger:pending.id,shopScope:scope()}:{}),
+          qty: pending.qty || 1,
           wt: pending.wt || '',
           cost: pending.cost || '',
           desc: pending.desc || 'Party stock',
@@ -240,8 +473,8 @@
       return warn('Return to the original character and world.');
     if (!(await A.flushAll()) || A.ch.partyPending !== p || p.scope !== scope())
       return warn('Check the save status before retrying.');
-    const { id, ticket, op, item, amount, name, qty, desc, wt, cost } = p;
-    if (!(await sendPlayer({ id, ticket, op, item, amount, name, qty, desc, wt, cost })))
+    const { id, ticket, op, item, amount, name, qty, desc, wt, cost, merchant, coin, scene } = p;
+    if (!(await sendPlayer({ id, ticket, op, item, amount, name, qty, desc, wt, cost, merchant, coin, scene })))
       warn('Link unavailable. Your request is saved.');
   }
   T.view = ({ btn, line, card, field, esc, dm }) => {
@@ -264,7 +497,7 @@
           '</p>' +
           button('retry', 'Check receipt'),
       );
-    if (!t) return card('Waiting for the DM', 'Ask the DM to open Session → Party and send the ledger.');
+    if (!t) return card('Waiting for the DM', 'Ask the DM to open Journal → Party ledger and send the ledger.');
     const poll = t.poll;
     const people = F.party.filter((x) => x.active && !x.isGM && x.userId);
     return (
@@ -303,8 +536,8 @@
               (t.shares?.['u-' + mine()] ? button('collect', 'Collect ' + cp(t.shares['u-' + mine()])) : ''),
       ) +
       card(
-        'Merchant & vault',
-        t.stock
+        'Party vault',
+        t.stock.filter(i=>!i.merchant)
           .map((i) =>
             line(
               esc(i.name) + ' × ' + i.qty + ' · ' + cp(i.price) + (i.reserved ? ' · reserved' : ''),
@@ -363,6 +596,7 @@
   T.action = async (k, v, { val, warn, draw }) => {
     if (!F.connected) return warn('Connect to Foundry first.');
     if (k === 'refresh') return draw();
+    if(k==='shops'&&!host())return sendPlayer({op:'shops'});
     const t = current();
     if (host()) {
       if (!RPGNav.visible().some((g) => g.id === 'dm')) return;
@@ -421,8 +655,44 @@
         if (t.poll?.item === v && !t.poll.closed) return warn('Close the vote first.');
         t.stock = t.stock.filter((x) => x.id !== v);
       }
-      if (k === 'stock') {
-        const name = val('item').slice(0, 80),
+      if(k==='commission'){
+        const name=val('jobname').slice(0,100),dc=Number(val('jobdc')),steps=Number(val('steps'));
+        const [player,skill]=JSON.parse(val('crafter')||'[]');
+        const member=F.party.find(x=>x.active&&x.userId===player);
+        if(!name||!/^Craft(?: |$)/.test(skill)||!Number.isInteger(member?.skills?.[skill])||
+           !Number.isInteger(dc)||dc<1||dc>99||!Number.isInteger(steps)||steps<1||steps>10)
+          return warn('Choose a trained crafter, a job, DC 1–99 and 1–10 stages.');
+        t.jobs ||= [];
+        if(t.jobs.length>=40)return warn('Archive an old job first.');
+        t.jobs.push({id:uid(),name,player,skill,dc,steps,turn:0,done:0,brief:val('brief').slice(0,400)});
+      }
+      if(k==='archive')t.jobs=(t.jobs||[]).filter(j=>j.id!==v);
+      if(k==='resume'){
+        const job=t.jobs?.find(j=>j.id===v);
+        if(job?.paused){job.paused=false;job.turn++;}
+      }
+      if(k==='merchant'){
+        t.merchants ||= [];
+        const name=val('merchant').trim(), coin=val('coin');
+        if(!name || name.length>120 || !Object.hasOwn(rules,coin))return warn('Choose a token name and payment rule.');
+        let shop=merchantFor(t,name);
+        if(!shop){
+          if(t.merchants.length>=50)return warn('Limit of 50 merchants per world.');
+          shop={name,open:true};
+          t.merchants.push(shop);
+        }
+        if(t.stock.some(i=>i.merchant===shop.name && i.price%(units[coin]||1)))
+          return warn('Some prices cannot be paid exactly with that coin. Adjust stock first.');
+        shop.coin=coin;
+        shop.greeting=val('greeting').slice(0,180);
+      }
+      if(k==='toggle-shop'){
+        const shop=merchantFor(t,v);
+        if(!shop)return;
+        shop.open=!shop.open;
+      }
+      if (k === 'stock' || k==='ware') {
+        const name = Items35.numeric(val('item')).slice(0, 80),
           price = Math.round(+val('cost') * Number(val('rate') || 100)),
           qty = +val('qty');
         if (
@@ -440,8 +710,16 @@
         if (!Number.isInteger(days) || days < 0 || days > 365 || (days && !Number.isFinite(time)))
           return warn('Use 0–365 days. Scheduled stock needs Foundry world time.');
         if (+val('cost') < 0 || Number(val('rate') || 100) <= 0) return warn('Check cost and price percentage.');
+        const shop=k==='ware'?merchantFor(t,val('seller')):null;
+        const dc=Number(val('dc'));
+        if(k==='ware'&&(!shop || price%(units[shop.coin]||1)))
+          return warn('Choose a shop and a price payable in accepted coins.');
+        if(shop && val('secret') && (!Number.isInteger(dc)||dc<1||dc>99))
+          return warn('Use an Appraise DC from 1 to 99.');
         t.stock.push({
           id: uid(),
+          ...(shop?{merchant:shop.name,desc:val('desc').slice(0,500),rarity:val('rarity').slice(0,20),
+            secret:val('secret').slice(0,800),dc}:{}),
           name,
           price,
           qty,
@@ -472,6 +750,12 @@
     if (!F.canSync34()) return warn('Open your linked sheet first.');
     if (k === 'retry') return retry(warn);
     if (!t) return;
+    if(k==='work'){
+      const j=t.jobs?.find(j=>j.id===v && j.player===mine());
+      if(!j||j.paused||j.done>=j.steps||!Number.isInteger(F.partySkills(A.ch)?.[j.skill]))
+        return warn('A trained, linked crafter is required.');
+      return sendPlayer({op:'craft',id:t.id,job:j.id,turn:j.turn});
+    }
     if (k === 'vote') return sendPlayer({ op: k, id: t.id, poll: t.poll.id, choice: +v });
     if (
       !A.ch.d35 ||
@@ -481,18 +765,26 @@
       return;
     const item = k === 'store' ? supplies().find((x) => x.id === v) : t.stock.find((x) => x.id === v);
     if (k === 'store' && !item) return;
+    const seller=k==='purchase' && item?.merchant && merchantFor(t,item.merchant);
+    const quantity=seller?Number(val('count-'+v)):1;
+    if(k==='purchase' && item?.merchant && (!seller || !openShop(t,seller.name) ||
+      !Number.isInteger(quantity) || quantity<1 || quantity>item.qty)) return warn('Shop or quantity unavailable.');
     const amount =
       k === 'store'
         ? 0
         : k === 'purchase'
-          ? item?.price
+          ? item?.price * quantity
           : k === 'collect'
             ? t.shares['u-' + mine()]
             : Math.round(+val('deposit') * 100);
     if (!validMoney(amount) && !(amount === 0 && item)) return warn('Check the amount.');
     if (k !== 'collect' && amount > Casino35.purseCp(A.ch)) return warn('Not enough coins.');
+    const before=Object.fromEntries(Object.keys(units).map(k=>[k,A.ch.d35.gear.coins[k]||0]));
+    const after=seller && T.quote(before,amount,seller.coin);
+    if(seller&&!after)return warn('Not enough accepted coins. '+rules[seller.coin]);
     A.act('Pending party transaction', (ev, c) => {
-      if (k !== 'collect' && !UX35.spendCoins(c.d35.gear.coins, Casino35.cpCoins(amount))) return;
+      if(seller)Object.assign(c.d35.gear.coins,after);
+      else if (k !== 'collect' && !UX35.spendCoins(c.d35.gear.coins, Casino35.cpCoins(amount))) return;
       c.partyPending = {
         scope: scope(),
         char: c.id,
@@ -501,6 +793,7 @@
         op: k,
         item: v,
         name: item?.name,
+        ...(seller?{merchant:seller.name,coin:seller.coin,qty:quantity,scene:F.map.sceneId,before,after}:{}),
         amount,
         desc: item?.desc,
         wt: String(item?.wt || item?.weight || ''),

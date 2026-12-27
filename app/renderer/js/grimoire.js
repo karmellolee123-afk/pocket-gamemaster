@@ -141,7 +141,7 @@
     return '<div class="gm-page gm-fire"><header class="gm-head"><span class="gm-kicker">Campfire</span><h1>Rest a while</h1><p>' + (W && W.label ? 'It is ' + esc(W.label) + '. ' : '') + (ch.d35 ? 'Food: ' + rations + ' ration' + (rations === 1 ? '' : 's') + ' · water: ' + water + ' skin charge' + (water === 1 ? '' : 's') + '.' : 'Everything between fights.') + '</p></header><div class="gm-fire-list">' +
       (ch.combat && ch.combat.inCombat ? opt('data-gm-endfight', 'checkered-flag', 'End the fight', 'Per-fight powers come back, pick up ammunition') : '') +
       rests + (dm ? opt('data-a="party-rest"', 'campfire', 'Call a party rest', 'Every linked player gets a card to rest') : '') +
-      opt('data-session-open', 'scroll-unfurled', 'Session', 'Find tools, keep notes and review the session') +
+      opt('data-session-open="Campfire"', 'campfire', 'Locations', 'Services and local notes') +
       opt('data-a="buff-routines"', 'magic-swirl', 'Buff routines', routines ? routines + ' saved: turn a whole list on at once' : 'Save the buffs you always cast') +
       (ch.d35 ? opt('data-a="loadouts"', 'checked-shield', 'Loadouts', loadouts ? loadouts + ' saved gear sets' : 'Save and switch gear sets') : '') +
       (ch.d35 ? opt('data-s35="levelup"', 'upgrade', 'Level up', 'Pick a class, hit points, skills and feats') : '') +

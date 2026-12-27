@@ -77,7 +77,9 @@
   /* ---------- shopping cart ---------- */
   X.priceOf = (x) => { const m = /([\d,.]+)\s*(pp|gp|sp|cp)/i.exec(String(x.cost || x.price || '')); return m ? Number(m[1].replace(/,/g, '')) * ({ pp: 10, gp: 1, sp: 0.1, cp: 0.01 })[m[2].toLowerCase()] : null; };
   X.cartTotal = (cart) => cart.reduce((n, c) => n + c.price * c.qty, 0);
-  X.shop = async () => {
+  X.shop = () => window.SessionBook.open('Shop');
+  // Keep the original catalogue available to legacy integrations, outside Gear.
+  X.rulebookShop = async () => {
     const A = App(), ch = A.ch; if (!ch || !ch.d35) return;
     const S = window.SRD; await Promise.all(['goods', 'weapons', 'armor'].map((k) => S.load(k).catch(() => null)));
     const stock = []; for (const k of ['goods', 'weapons', 'armor']) for (const x of S.list(k) || []) { const p = X.priceOf(x); if (p != null && p > 0) stock.push({ k, x, p }); }
@@ -251,7 +253,7 @@
 
   /* ---------- buttons into existing bars ---------- */
   const addButtons = () => {
-    const U = window.UX35; if (U && U.sortBar && !U.__w3Shop) { const old = U.sortBar; U.sortBar = function () { const h = old.apply(this, arguments); return /data-w3-shop/.test(h) ? h : h + '<button type="button" class="btn sm" data-w3-shop title="Buy gear from the rulebook with a cart">Shop</button>'; }; U.__w3Shop = true; }
+    const U = window.UX35; if (U && U.sortBar && !U.__w3Shop) { const old = U.sortBar; U.sortBar = function () { const h = old.apply(this, arguments); return /data-w3-shop/.test(h) ? h : h + '<button type="button" class="btn sm" data-w3-shop>' + esc(window.SessionTable?.shopLabel() || 'No shops available') + '</button>'; }; U.__w3Shop = true; }
   };
   const hook = () => {
     if (!UI.render || UI.render.__w3) return;

@@ -16,14 +16,7 @@
   if (!dialog.close) dialog.close = () => { dialog.open = false; dialog.onclose?.(); };
   dialog.setAttribute('aria-labelledby', 'sessionTitle');
   document.getElementById('app').append(dialog);
-  const launch = document.createElement('button');
-  launch.className = 'session-launch';
-  launch.title = 'Session (Ctrl+Shift+K)';
-  launch.setAttribute('aria-label', 'Session');
-  launch.innerHTML = UI.icon('scroll-unfurled') + '<span>Session</span>';
-  const brand = document.querySelector('.rpg-brand');
-  brand.textContent = '';
-  brand.after(launch);
+  document.querySelector('.rpg-brand').textContent = '';
   const $ = (q) => dialog.querySelector(q);
   const val = (id) => $('#' + id)?.value.trim() || '';
   const btn = (k, t, v = '', active = false) =>
@@ -59,7 +52,7 @@
   const warn = (t) => {
     $('[role=status]').textContent = t;
   };
-  const tabs = ['Overview', 'Find', 'Journal', 'Field', 'Campfire', 'Party', 'History'];
+  const tabs = ['Overview', 'Find', 'Journal', 'Field', 'Campfire', 'Party', 'Jobs', 'History'];
   let owner,
     page,
     graph,
@@ -83,7 +76,7 @@
           ['craft', 'Crafting workshop', () => Crafting35.open()],
           ...(SessionTable.closed().includes('Marketplace')
             ? []
-            : [['shop', 'Shop for equipment', () => Wave3.shop()]]),
+            : [['shop', 'Nearby shops', () => Wave3.shop()]]),
           ...(SessionTable.closed().includes('Casino')
             ? []
             : [['casino', 'Games of chance', () => Casino35.open()]]),
@@ -917,13 +910,15 @@
       esc(A.ch.name) +
       ' · ' +
       esc(F.connected ? 'Foundry linked' : 'Offline') +
-      '</small><h2 id="sessionTitle">Session</h2></div>' +
+      '</small><h2 id="sessionTitle">' + (page === 'Shop' ? esc(SessionTable.shopLabel()) : 'Journal') + '</h2></div>' +
       btn('close', 'Close ×') +
       '</header>' +
-      '<nav aria-label="Session pages">' +
+      '<nav aria-label="Journal tools">' +
       tabs.map((t) => btn('tab', ({Journal:'Session log', Field:'Combat tools', Campfire:'Locations'})[t] || t, t)).join('') +
       '</nav><div role="status"></div><main></main>';
-    $('[data-key="' + page + '"]').setAttribute('aria-current', 'true');
+    $('nav').hidden = page === 'Shop';
+    if (page === 'Shop') $('nav').style.display = 'none';
+    $('[data-key="' + page + '"]')?.setAttribute('aria-current', 'true');
     const pages = {
       Overview: overview,
       Journal: journal,
@@ -946,6 +941,8 @@
         '<label><input type="checkbox" id="optional" ' +
         (A.settings.uaFeats ? 'checked' : '') +
         '> Include variant rules</label></div><div id="results"></div>',
+      Jobs: () => SessionTable.jobsView({btn,line,card,field,esc,dm}),
+      Shop: () => SessionTable.shopView({ btn, line, card, field, esc, dm }),
       Party: () => SessionTable.view({ btn, line, card, field, esc, dm }),
       History: () =>
         card(
@@ -954,6 +951,7 @@
         ) + card('Character log', A.ch.log.map((l) => line(esc(l.text), date(l.t))).join('')),
     };
     show(pages[page]());
+    if(page==='Shop')SessionTable.updateQuotes(dialog);
     if (page === 'Find') find().catch((e) => warn(e.message));
     if (page === 'History') history().catch((e) => warn(e.message));
   }
@@ -965,7 +963,7 @@
     if (k === 'tab') return draw(v);
     if (k === 'use' && A.V.feats[v]?.ok) {
       dialog.close();
-      return A.useFeature(v, launch);
+      return A.useFeature(v, document.getElementById("gmMenuBtn"));
     }
     if (k === 'launch') {
       const f = features().find(([id]) => id === v);
@@ -1157,14 +1155,16 @@
     draw(tab);
   };
   S.refresh = () => {
-    if (!valid() || page !== 'Party') return;
+    if (!valid() || !['Party','Shop','Jobs'].includes(page)) return;
+    if (page==='Shop'&&!F.status.isGM)return draw();
     if ([...dialog.querySelectorAll('input')].some((el) => el.value !== el.defaultValue))
       return warn('The ledger changed. Finish this edit or refresh.');
     draw();
   };
-  launch.onclick = () => S.open();
   document.addEventListener('click', (e) => {
-    if (e.target.closest?.('[data-session-open]')) S.open();
+    const link = e.target.closest?.('[data-session-open]');
+    if(link?.closest('.modal')) UI.closeModal();
+    if (link) S.open(link.dataset.sessionOpen || 'Overview');
   });
   window.addEventListener(
     'keydown',
@@ -1202,6 +1202,8 @@
       });
   };
   dialog.oninput = (e) => {
+    if(e.target.id==='merchant')SessionTable.fillMerchant(dialog);
+    if(page==='Shop')SessionTable.updateQuotes(dialog);
     if (['query', 'shelf', 'optional'].includes(e.target.id)) search();
     if (e.target.id === 'filter') $('#timeline').innerHTML = timeline(val('filter'));
     if (e.target.id === 'armor') $('#odds').innerHTML = odds();

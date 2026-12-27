@@ -6,7 +6,7 @@
 const E = window.Engine, UI = window.UI, PG = window.PG;
 const esc = UI.esc, icon = UI.icon, glyph = UI.glyph;
 const DM = (window.DM35 = {});
-const SUBS = [['party', 'Party', 'three-friends'], ['calendar','Calendar','sands-of-time'], ['requests','Requests','scroll-unfurled'], ['encounter', 'Encounter', 'crossed-swords'], ['monsters', 'Monsters', 'dragon-head'], ['rewards', 'Rewards', 'chest'], ['casino', 'Casino', 'rolling-dices'], ['house', 'House rules', 'scroll-unfurled'], ['permissions','Permissions','eye-shield'], ['secrets', 'Secrets', 'eye-shield'], ['tokens','Tokens','dragon-head']];
+const SUBS = [['party', 'Party', 'three-friends'], ['calendar','Calendar','sands-of-time'], ['requests','Requests','scroll-unfurled'], ['encounter', 'Encounter', 'crossed-swords'], ['monsters', 'Monsters', 'dragon-head'], ['rewards', 'Rewards', 'chest'], ['shops','Shops','shop'], ['casino', 'Casino', 'rolling-dices'], ['house', 'House rules', 'scroll-unfurled'], ['permissions','Permissions','eye-shield'], ['secrets', 'Secrets', 'eye-shield'], ['tokens','Tokens','dragon-head']];
 const st = () => { const s = window.App.settings.dmState || (window.App.settings.dmState = { enc: [], notes: [], secrets: [], house: { stacking: {}, deathAt: -10, maxHp: true, fullRest: true, variants: {} }, apl: 0 }); s.house=window.CampaignRules35.normalizeFullRest(s.house); return s; };
 let saveT = null;
 const save = () => { clearTimeout(saveT); saveT = setTimeout(() => PG.settings.set({ dmState: st() }), 400); };
@@ -69,6 +69,7 @@ DM.view = (ch, V) => {
 };
 const VIEWS = {};
 DM.VIEWS = VIEWS;
+VIEWS.shops=()=>window.SessionTable.dmShops();
 VIEWS.calendar=()=>window.Calendar32.view();
 VIEWS.requests=()=>window.Condition32.view();
 VIEWS.tokens=()=>window.PGMTokenLibrary?.view()||'<p>Token library unavailable.</p>';
