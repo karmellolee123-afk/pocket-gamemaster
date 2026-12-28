@@ -119,8 +119,8 @@
   };
 
   /* ---------- bag sorting ---------- */
-  const SORTS = [['', 'Your order'], ['name', 'Name'], ['weight', 'Weight'], ['value', 'Value'], ['kind', 'Kind'], ['new', 'Newest']];
-  const price = (it) => { const m = /([\d,.]+)\s*(pp|gp|sp|cp)/i.exec(String(it.cost || it.price || '')); if (!m) return num(it.value); const n = Number(m[1].replace(/,/g, '')); return n * ({ pp: 10, gp: 1, sp: 0.1, cp: 0.01 })[m[2].toLowerCase()]; };
+  const SORTS = [['', 'Your order'], ['name', 'Name'], ['weight', 'Weight'], ['value', 'Value'], ['kind', 'Kind'], ['favorite','Favorites first'], ['new', 'Newest']];
+  const price = (it) => { const m = /([\d,.]+)\s*(pp|gp|sp|cp)/i.exec(String(it.value || it.cost || it.price || '')); if (!m) return num(it.value); const n = Number(m[1].replace(/,/g, '')); return n * ({ pp: 10, gp: 1, sp: 0.1, cp: 0.01 })[m[2].toLowerCase()]; };
   U.sortItems = (list) => {
     const k = UI.state.invSort || ''; if (!k) return list;
     const IT = window.Items35, by = {
@@ -128,6 +128,7 @@
       weight: (a, b) => num(b.weight) * (num(b.qty) || 1) - num(a.weight) * (num(a.qty) || 1),
       value: (a, b) => price(b) - price(a),
       kind: (a, b) => (IT ? IT.label(a).localeCompare(IT.label(b)) : 0) || String(a.name).localeCompare(String(b.name)),
+      favorite:(a,b)=>Number(!!b.favorite)-Number(!!a.favorite),
       new: () => 0,
     }[k];
     const out = [...list]; if (k === 'new') out.reverse(); else out.sort(by); return out;
@@ -274,7 +275,7 @@
 })();
 
 /* ---------- 0.3.46 batch 2 ----------
-   - Sell junk: mark items as junk from their menu, then one button sells them all at half price (3.5 rule).
+   - Sell wares: mark items as junk from their menu, then one button sells them all at half price (3.5 rule).
    - BG3-style keys: I bag, C character, K abilities, J journal, L quest log, R campfire, H home, ? list of keys.
    - Aid another: send a friend +2 on their next check or attack (3.5: DC 10 to aid; we trust the table).
    - Share a buff: send a copy of an active buff to a friend; it lands on their sheet with the time left.
@@ -288,7 +289,7 @@
   const parseCost = (c) => { const m = /([\d,.]+)\s*(pp|gp|sp|cp)/i.exec(String(c || '')); return m ? Number(m[1].replace(/,/g, '')) * ({ pp: 10, gp: 1, sp: 0.1, cp: 0.01 })[m[2].toLowerCase()] : null; };
   /* the item's own price, else the SRD price for the same name (most bag items are hand-typed with no price) */
   const price = (it) => {
-    const own = parseCost(it.cost || it.price); if (own != null) return own;
+    const own = parseCost(it.value || it.cost || it.price); if (own != null) return own;
     if (num(it.value)) return num(it.value);
     const S = window.SRD; const nm = String(it.name || '').trim().toLowerCase(); if (!S || !nm) return null;
     for (const k of ['goods', 'weapons', 'armor', 'magicItems']) { const hit = (S.list ? S.list(k) : (S.data && S.data[k]) || []).find((x) => String(x.name || '').toLowerCase() === nm || String(x.name || '').toLowerCase().replace(/\s*\(.*\)$/, '') === nm); if (hit) { const v = parseCost(hit.cost || hit.price); if (v != null) return v; } }
@@ -300,23 +301,23 @@
   const U = window.UX35;
   if (window.SRD && window.SRD.load) window.SRD.load('goods').catch(() => {});
   U.junkButton = (ch) => {
-    const j = ch && ch.d35 ? ch.d35.gear.items.filter((i) => i.junk && !i.equipped) : [];
+    const j = ch && ch.d35 ? ch.d35.gear.items.filter((i) => i.junk && !i.saleLocked && !i.equipped) : [];
     if (!j.length) return '';
     const gp = j.reduce((n, i) => n + (price(i) || 0) * (num(i.qty) || 1) / 2, 0);
     const unknown = j.filter((i) => price(i) == null).length;
-    return '<button type="button" class="btn sm" data-ux="sell-junk" title="Sells every item marked as junk at half price' + (unknown ? '. ' + unknown + ' with no known price sell for nothing: give them a cost in Edit first' : '') + '">Sell junk (' + j.length + ') · ' + coins(gp) + (unknown ? ' · ' + unknown + ' unpriced' : '') + '</button>';
+    return '<button type="button" class="btn sm" data-ux="sell-junk" title="Sells unequipped wares at half price' + (unknown ? '. ' + unknown + ' with no known price sell for nothing: give them a cost in Edit first' : '') + '">Sell wares (' + j.length + ') · ' + coins(gp) + (unknown ? ' · ' + unknown + ' unpriced' : '') + '</button>';
   };
   const oldBar = U.sortBar; U.sortBar = () => oldBar() + U.junkButton(App().ch);
   document.addEventListener('click', async (e) => {
     const b = e.target.closest && e.target.closest('[data-ux]'); if (!b) return;
     const a = App(), ch = a.ch;
     if (b.dataset.ux === 'sell-junk') {
-      const j = ch.d35.gear.items.filter((i) => i.junk && !i.equipped);
+      const j = ch.d35.gear.items.filter((i) => i.junk && !i.saleLocked && !i.equipped);
       const gp = j.reduce((n, i) => n + (price(i) || 0) * (num(i.qty) || 1) / 2, 0);
       const unpriced = j.filter((i) => price(i) == null).map((i) => i.name);
-      if (!await UI.confirm('Sell ' + j.length + ' junk item' + (j.length === 1 ? '' : 's') + ' for ' + coins(gp) + '?', j.map((i) => (num(i.qty) > 1 ? i.qty + '× ' : '') + i.name).join(', ') + '. Half of each price (3.5 selling rule).' + (unpriced.length ? ' No known price, so they sell for nothing: ' + unpriced.join(', ') + '.' : ''), 'Sell')) return;
-      if(a.ch!==ch || j.some(i=>!ch.d35.gear.items.includes(i)||i.equipped||i.giving))return;
-      a.act('Sold junk for ' + coins(gp), () => {
+      if (!await UI.confirm('Sell ' + j.length + ' marked item' + (j.length === 1 ? '' : 's') + ' for ' + coins(gp) + '?', j.map((i) => (num(i.qty) > 1 ? i.qty + '× ' : '') + i.name).join(', ') + '. Half of each price (3.5 selling rule).' + (unpriced.length ? ' No known price, so they sell for nothing: ' + unpriced.join(', ') + '.' : ''), 'Sell')) return;
+      if(a.ch!==ch || j.some(i=>!ch.d35.gear.items.includes(i)||i.equipped||i.giving||i.saleLocked||!i.junk))return;
+      a.act('Sold wares for ' + coins(gp), () => {
         ch.buybacks=[{items:window.Engine.clone(j),cp:Math.round(gp*100)},...(ch.buybacks||[])].slice(0,10);
         window.Engine.log(ch,'Sold '+j.map(i=>i.name).join(', ')+' for '+coins(gp),'gold');
         const ids = new Set(j.map((i) => i.id)); ch.d35.gear.items = ch.d35.gear.items.filter((i) => !ids.has(i.id));

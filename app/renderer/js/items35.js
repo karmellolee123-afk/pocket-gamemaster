@@ -67,7 +67,7 @@ IT.srdItem = (type, e) => {
   if (e.manual || e.referenceOnly) {
     it.approvedAutomation=true;
     it.mods=[];
-    it.desc=[e.text, e.stats, e.sourceBook || e.sourceCode, e.group==='Index only' && e.reference, 'Manual item. Check the source before applying effects.'].filter(Boolean).join(' · ');
+    it.desc=[e.text, e.stats, e.sourceBook || e.sourceCode, e.reference, 'Manual item. Check the source before applying effects.'].filter(Boolean).join(' · ');
     if (e.ammo) it.ammo=true;
     return it;
   }
@@ -102,6 +102,10 @@ IT.classify = (it) => {
   if (!path && /wondrous|ring|rod|staff/.test(kind)) path = ['Magic items', /ring/.test(kind) ? 'Rings' : 'Wondrous items'];
   if (!path) path = ['Gear', 'Gear'];
   const tags = [...(Array.isArray(it.customTags)?it.customTags:[]),...(it.catalogTags || [])];
+  if(it.junk)tags.unshift('wares');
+  if(it.saleLocked)tags.unshift('protected');
+  if(it.favorite)tags.unshift('favorite');
+  for(const id of it.enchantments||[])if(!tags.includes(id))tags.push(id);
   for (const [t, re] of TAGS) if (re.test(text) && !tags.includes(t)) tags.push(t);
   const plus = /(?:^|\s)\+(\d+)\b/.exec(it.name || ''); const mundane = ['goods','weapons','armor'].includes(it.srdType) || (!!it.srdId && window.SRD && ['goods','weapons','armor'].some(t=>window.SRD.get(t,it.srdId)));
   if (plus || it.enh || it.srdType === 'magicItems' || (it.srdId && window.SRD && window.SRD.get('magicItems',it.srdId)) || (!mundane && (/\bmagic(al)?\b|\benchanted\b/.test(text) || /^(Magic items|Charged items)$/.test(path[0]) || tags.includes('divine') || tags.includes('epic') || ['Potions', 'Scrolls'].includes(path[1])))) tags.unshift('magic');

@@ -26,6 +26,12 @@ function rewardStats(x,i){
     i.armor={kind:a.kind,bonus:signed(a.bonus),maxDex:text(a.maxDex,16),acp:signed(a.acp),asf:text(a.asf,16)};
   }
   if(i.weapon||i.armor)i.enh=signed(x.enh);
+  if(typeof x.img==='string'&&x.img.length<=50000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(x.img))i.img=x.img;
+  if(i.enh>=1&&i.enh<=5&&Array.isArray(x.enchantments)){
+    const allowed=i.weapon?['flaming','frost','shock','keen']:i.armor?.kind==='shield'?[]:['shadow','silent','slick'];
+    i.enchantments=[...new Set(x.enchantments.slice(0,7).filter(k=>allowed.includes(k)))];
+    if(Number.isFinite(x.baseGp))i.baseGp=amount(x.baseGp);
+  }
   if(plain(x.container))i.container={cap:amount(x.container.cap),extradim:x.container.extradim===true};
   if(plain(x.use)){
     const buff=text(x.use.buff,60);

@@ -641,14 +641,16 @@
       items = ch.d35.gear.items,
       item = items.find((x) => x.id === id);
     if (!item) return [];
-    const slot = Body35.slotOf(item);
-    const current = A.ch.d35.gear.items.filter((i) => i.equipped && Body35.slotOf(i) === slot);
+    const original=A.ch.d35.gear.items.find(i=>i.id===id);
+    const slot = Body35.equipSlotFor(original);
+    const current = D35.equipped(A.ch.d35).filter(i=>Body35.slotOf(i)===slot);
     if (
       !item.equipped && slot!=='orbit' &&
       (item.slot !== 'ring' || items.filter((i) => i.slot === 'ring' && i.equipped).length >= 2)
     )
       for (const old of current) items.find((i) => i.id === old.id).equipped = false;
     item.equipped = !item.equipped;
+    if(item.equipped)item.stored=item.board=item.dropped=false;
     D35.sync(ch);
     const v = E.compute(ch);
     const rows = [

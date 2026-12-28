@@ -354,7 +354,9 @@ B.equip = (id, slotId) => edit((d) => {
   it.equipped = true; it.board = false; it.stored = false; it.dropped = false;
 });
 // one place that knows where an item goes, used by the menu, double-click and the quick Equip button
-B.equipSlotFor = (it) => { const slot = B.slotOf(it) || (it.weapon ? 'main' : ''); return slot || (it.armor ? (it.armor.kind === 'shield' ? 'off' : 'body') : ''); };
+B.equipSlotFor = (it) => {
+  if(it.slot==='ring'&&!it.equipped&&D.equipped(App.ch.d35).filter(x=>x.slot==='ring').length===1)return 'ring2';
+  const slot = B.slotOf(it) || (it.weapon ? 'main' : ''); return slot || (it.armor ? (it.armor.kind === 'shield' ? 'off' : 'body') : ''); };
 B.canEquip = (it) => !!(it && !it.container && (B.slotOf(it) || it.weapon || it.armor));
 B.toggleEquip = (id) => { const it = findItem(id); if (!it) return; if (it.equipped) B.unequip(id); else if (B.canEquip(it)) { B.equip(id, B.equipSlotFor(it)); UI.toast && UI.toast({ text: 'Equipped ' + it.name, kind: 'gold' }); } };
 document.addEventListener('dblclick', (e) => { const t = e.target.closest && e.target.closest('[data-b35="item"]'); if (!t || !window.App || !window.App.ch || !window.App.ch.d35) return; const it = findItem(t.dataset.v); if (it && (it.equipped || B.canEquip(it))) { e.preventDefault(); UI.closePop && UI.closePop(); B.toggleEquip(it.id); } });
@@ -461,6 +463,11 @@ B.injuryEditor = (jid) => {
 B.itemMenu = (id, anchor) => {
   const d = window.App.ch.d35, it = findItem(id); if (!it) return;
   const items = [];
+  if(!it.unid&&!it.unidentified&&!it.giving)items.push({label:'Inspect & compare',go:()=>Workshop35.inspect(it)});
+  for(const [key,label] of [['favorite',it.favorite?'Unfavorite':'Favorite'],['saleLocked',it.saleLocked?'Unlock sales':'Protect from sale']])
+    items.push({label,go:()=>App.act(label+' · '+it.name,(_,c)=>{
+      const x=c.d35.gear.items.find(y=>y.id===id);x[key]=!x[key];if(x.saleLocked)x.junk=false;
+    })});
   if (window.SessionTable?.canAppraise(it)) items.push({label:'Appraise',icon:'magnifying-glass',go:()=>SessionTable.appraise(id)});
   if (it.use || it.charges) items.push({ label: 'Use', icon: 'potion-ball', go: () => B.useItem(id) });
   const slot = B.slotOf(it) || (it.weapon ? 'main' : '');
@@ -479,7 +486,7 @@ B.itemMenu = (id, anchor) => {
   if (it.charges) items.push({ label: 'Recharge', icon: 'cycle', go: () => edit((dd) => { const x = dd.gear.items.find((y) => y.id === id); x.charges.cur = num(x.charges.max); }) });
   if (it.use || it.charges) items.push({ label: 'Add to hotbar', icon: 'plus', go: () => { window.App.edit((c) => { window.D35.sync(c); window.App.hotbarAdd('f', 'sys_use_' + id); }); } });
   items.push({ label: 'Duplicate', icon: 'copy', go: () => window.App.act('Duplicated ' + it.name, () => { const c = E.clone(it); c.id = E.uid('i'); c.equipped = false; delete c.giving; ch.d35.gear.items.push(c); }) });
-  items.push({ label: it.junk ? 'Not junk' : 'Mark as junk', icon: 'trash-can', go: () => window.App.edit(() => { it.junk = !it.junk; }) });
+  if(!it.saleLocked) items.push({ label: it.junk ? 'Remove from wares' : 'Mark as wares', icon: 'trash-can', go: () => window.App.edit(() => { it.junk = !it.junk; }) });
   if(!it.giving && !it.unid && !it.unidentified)items.push({label:'Use as template',icon:'files',go:()=>B.itemEditor(null,B.template(it))});
   items.push({ label: 'Edit', icon: 'scroll-unfurled', go: () => B.itemEditor(id) }, { label: 'Delete', icon: 'trash-can', go: async () => { if (await UI.confirm('Delete ' + it.name + '?', 'This removes it from your inventory.', 'Delete', true)) edit((dd) => { dd.gear.items = dd.gear.items.filter((x) => x.id !== id); for (const x of dd.gear.items) if (x.in === id) x.in = null; }); } });
   if (window.QoL) items.push({ label: 'Ask the Gamemaster', icon: 'crystal-ball', go: () => window.QoL.ask(it.name, window.QoL.itemText(it)) }, { label: 'Look it up in the rules', icon: 'spell-book', go: () => window.QoL.lookup(it.name) });
@@ -489,7 +496,7 @@ B.itemMenu = (id, anchor) => {
 B.template = source => {
   const draft={name:source.name,qty:1};
   for(const key of ['weight','slot','rarity','value','desc','weapon','armor','container','use','charges',
-    'bonusText','mods','enh','img','customTags','masterwork','dmgMisc','ammo','approvedAutomation']){
+    'baseGp','enchantments','bonusText','mods','enh','img','customTags','masterwork','dmgMisc','ammo','approvedAutomation']){
     if(source[key]!=null)draft[key]=E.clone(source[key]);
   }
   if(draft.weapon)delete draft.weapon.ammoId;
@@ -513,13 +520,15 @@ B.itemEditor = (id, draft, rewardSave) => {
   const types=['Gear','Weapon','Armor','Shield','Wondrous item','Consumable','Container','Ammunition'];
   body='<label class="fld"><span>Item type</span>'+sel('ieKind',kind,types.map(k=>[k,k]))+'</label>'+body;
   if(rewardSave)body+='<label class="fld"><span>Private DM notes (never sent)</span><textarea class="in" id="ieHidden">'+esc(it.hidden||'')+'</textarea></label>';
+  body+=Workshop35.fields(it);
+  if(rewardSave)body+='<details><summary>Private identification & curse</summary><p>Track these in DM Secrets. Stats above are public and active immediately.</p><label>Identify DC<input class="in" type="number" min="1" max="1000" id="ieDC" value="'+esc(String(it.identifyDC||''))+'"></label><label>Curse<textarea class="in" id="ieCurse">'+esc(it.curse||'')+'</textarea></label></details>';
   const m2 = UI.modal({ title: rewardSave?'Custom reward':id ? 'Edit ' + it.name : draft?'Customize item':'New item', icon: 'swap-bag', cls: 'wide', body, footer: '<div class="grow" style="min-width:0;overflow-wrap:anywhere" aria-live="polite"><b id="ieSummary"></b><div class="hint" id="ieWarnings"></div></div><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" id="ieGo">Save</button>' });
   let pic = it.img || '';
-  m2.querySelector('#iePic').onclick = async () => { const img = await window.App.pickImage(256); if (img) { pic = img; window.UI.toast({ text: 'Picture added', kind: 'gold' }); } };
+  m2.querySelector('#iePic').onclick = async () => { const img = await window.App.pickImage(rewardSave?128:256); if (img) { pic = img; window.UI.toast({ text: 'Picture added', kind: 'gold' }); } };
   const px = m2.querySelector('#iePicX'); if (px) px.onclick = () => { pic = ''; };
   const field=k=>m2.querySelector('#'+k);
   if(rewardSave){
-    field('iePic').parentElement.hidden=true;
+
     field('ieGo').textContent='Save reward';
   }
   field('ieKind').onchange=()=>{
@@ -548,7 +557,8 @@ B.itemEditor = (id, draft, rewardSave) => {
     if(field('ieS').value)parts.push(field('ieS').selectedOptions[0].textContent);
     if(customTags().length)parts.push(customTags().join(', '));
     const validDice=v=>/^(?:\d{1,2}d\d{1,4}|\d{1,5})(?:\s*[+-]\s*\d{1,4})?$/i.test(v.trim());
-    const error=rewardSave && ((field('ieWp').checked && field('ieWd').value && !validDice(field('ieWd').value)) ||
+    const issue=Workshop35.quote(m2,field).error;
+    const error=issue?issue:rewardSave && !field('ieDC').validity.valid?'Check identification DC':rewardSave && ((field('ieWp').checked && field('ieWd').value && !validDice(field('ieWd').value)) ||
       (field('ieUh').value && !validDice(field('ieUh').value)))?'Enter damage and healing as dice such as 2d6+3 or a number':
       rewardSave && ['ieWe','ieAe','ieAb','ieAc'].some(k=>!Number.isInteger(+field(k).value)||Math.abs(+field(k).value)>1000)?'Check the armor and weapon numbers':
       rewardSave && (qty<1 || qty>10000 || weight>1e6 || charges>10000)?'Check reward quantity (1–10,000), weight and charges':
@@ -578,12 +588,14 @@ B.itemEditor = (id, draft, rewardSave) => {
     o.mods = o.bonusText ? window.FX35.parseMods(o.bonusText) : (it.bonusText ? null : (it.mods || null));
     if (!o.weapon) { if (o.armor) o.enh = Number(g('ieAe').value) || 0; else delete o.enh; }
     o.kind=o.weapon?'Weapon':o.armor?(o.armor.kind==='shield'?'Shield':'Armor'):o.container?'Container':g('ieKind').value;
+    o.enchantments=Workshop35.quote(m2,field).ids;
+    o.baseGp=g('ieBase').value===''?null:+g('ieBase').value;
     o.ammo=o.kind==='Ammunition';
     if(rewardSave){
       o.hidden=g('ieHidden').value.trim();
       o.homebrew=true;
       delete o.mods;
-      delete o.img;
+      o.identifyDC=+g('ieDC').value; o.curse=g('ieCurse').value.trim();
       UI.closeModal();
       rewardSave(o);
       return;
@@ -600,10 +612,11 @@ B.addItem = async () => {
   const S=window.SRD;
   try { await S.load(...S.itemTypes); }
   catch (_) { UI.toast({text:'Could not load the item catalog. Try again.',kind:'warn'}); return; }
+  const names=new Intl.Collator(undefined,{numeric:true});
   const rows=S.itemTypes.flatMap(type=>S.list(type).filter(e=>!e.referenceOnly || type==='magicItems').map(e=>{
     const tags=S.itemTags(type,e);
     return {type,e,tags,search:[e.name,...tags,e.cost,e.price,e.stats,e.note,e.text,e.desc].join(' ').toLowerCase()};
-  })).sort((a,b)=>a.e.name.localeCompare(b.e.name,undefined,{numeric:true}));
+  })).sort((a,b)=>names.compare(a.e.name,b.e.name));
   const modal=UI.modal({title:'All items',icon:'swap-bag',cls:'wide',
     body:'<input class="in" type="search" aria-label="Search all items" placeholder="Search names, tags, sources or effects…">'+
       '<label class="check"><input type="checkbox" id="customizePick"> Customize before adding</label><div id="itemFilters"></div><div id="itemMatches"></div>',

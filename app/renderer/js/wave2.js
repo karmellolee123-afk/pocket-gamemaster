@@ -154,7 +154,7 @@
     document.body.classList.add('bag-selecting');
     if (!bar) { bar = document.createElement('div'); bar.id = 'bulkBar'; document.body.appendChild(bar); }
     const n = W.sel.size;
-    bar.innerHTML = '<b>' + n + ' selected</b>' + [['move', 'Move…'], ['chest', 'Camp chest'], ['junk', 'Mark junk'], ['drop', 'Drop'], ['tag', 'Tag…'], ['delete', 'Delete']].map(([k, l]) => '<button type="button" class="btn sm' + (k === 'delete' ? ' danger' : '') + '" data-bulk="' + k + '"' + (n ? '' : ' disabled') + '>' + l + '</button>').join('') + '<span class="grow"></span><button type="button" class="btn sm" data-bulk="all">Select all</button><button type="button" class="btn sm primary" data-bulk="done">Done</button>';
+    bar.innerHTML = '<b>' + n + ' selected</b>' + [['move', 'Move…'], ['chest', 'Camp chest'], ['junk', 'Mark as wares'], ['drop', 'Drop'], ['tag', 'Tag…'], ['delete', 'Delete']].map(([k, l]) => '<button type="button" class="btn sm' + (k === 'delete' ? ' danger' : '') + '" data-bulk="' + k + '"' + (n ? '' : ' disabled') + '>' + l + '</button>').join('') + '<span class="grow"></span><button type="button" class="btn sm" data-bulk="all">Select all</button><button type="button" class="btn sm primary" data-bulk="done">Done</button>';
     document.querySelectorAll('[data-drag35]').forEach((el) => el.classList.toggle('bulk-on', W.sel.has(el.dataset.drag35)));
   };
   // Plan the whole move on a copy. A selected bag carries its selected contents with it.
@@ -223,7 +223,7 @@
     else if (k === 'delete') { if (!(await UI.confirm('Delete ' + ids.length + ' items?', items().map((i) => i.name).join(', ') + '. Undo can bring them back.', 'Delete', true))) return; A.act('Deleted ' + ids.length + ' items', () => { ch.d35.gear.items = ch.d35.gear.items.filter((i) => !ids.includes(i.id) && !ids.includes(i.in)); }); }
     else A.act({ chest: 'Moved ' + ids.length + ' items to the camp chest', junk: 'Marked ' + ids.length + ' items as junk', drop: 'Dropped ' + ids.length + ' items' }[k], () => {
       for (const it of items()) {
-        if (k === 'junk') it.junk = true;
+        if (k === 'junk') { if(!it.saleLocked)it.junk = true; }
         else { it.equipped = false; it.board = false; it.in = null; if (k === 'chest') { it.stored = true; it.storedAt = 'Camp chest'; it.dropped = false; } else { it.dropped = true; it.stored = false; } }
       }
     });

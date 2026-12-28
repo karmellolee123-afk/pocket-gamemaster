@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.60 (Link module 1.8.21)
+
+- Inspect gear beside what you wear, sort favorites first and protect items from sale.
+- Build magic weapons and armor with seven properties and a price calculator in the item editor.
+- Game Masters can save reward templates with pictures, export a private collection and track curses and identification DCs in Secrets. Update Link before sending enchanted gear or artwork.
+- All 280 remaining catalog placeholders now have categories. Added 234 prices and 145 weights where listed. Supplemental effects still need manual review.
+
 ## 0.3.59 (Link module 1.8.20)
 
 - Game Master → Rewards → Custom item now lets you enter equipment stats, bonuses, charges, value and description. Edit each reward before sending. Private notes remain on the DM’s computer. Update Foundry Link to 1.8.20 and both desktop apps to 0.3.59.

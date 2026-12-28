@@ -69,6 +69,7 @@
 
   G.give = async (itemId, t, opts = {}) => {
     const a = App(), ch = a.ch, it = ch.d35.gear.items.find((x) => x.id === itemId); if (!it) return;
+    if(opts.sell&&it.saleLocked)return UI.toast({text:'Unlock sales first',kind:'warn'});
     if (it.equipped) { const ok = await UI.confirm('Take it off and ' + (opts.sell ? 'sell' : 'give') + ' it?', it.name + ' is equipped.', opts.sell ? 'Sell it' : 'Give it'); if (!ok) return; }
     const qty = await askQty(it); if (!qty) return;
     let price = 0;

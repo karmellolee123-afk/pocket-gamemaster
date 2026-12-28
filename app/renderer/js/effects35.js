@@ -604,6 +604,9 @@ FX.syncFeatures = (ch, d, cc) => {
   // gear: armor, shields and magic items that are worn
   for (const it of D.equipped(d)) {
     const mods = [];
+    if(it.armor)for(const [id,p] of Object.entries(Workshop35.properties)){
+      if(p.skill&&it.enchantments?.includes(id))mods.push(m(sk(p.skill),5,'competence'));
+    }
     if (it.armor && it.armor.kind && it.armor.kind !== 'shield') mods.push(m('ac', num(it.armor.bonus) + num(it.enh), 'armor'));
     if (it.armor && it.armor.kind === 'shield') mods.push(m('ac', num(it.armor.bonus) + num(it.enh), 'shield'));
     const im = it.approvedAutomation ? (it.mods||[]) : it.mods && it.mods.length ? it.mods : (FX.itemMods(it.name, it.bonus) || []);
@@ -698,9 +701,9 @@ FX.syncAttacks = (ch, d, cc) => {
     const strDmg = w.ranged ? (w.thrown || /sling/i.test(w.base || '') ? '@str.mod' : w.mighty ? 'min(@str.mod, ' + num(w.mighty) + ')' : '0') : (role === 'off' || role === 'off2') ? 'if(@str.mod > 0, floor(@str.mod/2), @str.mod)' : w.twoHanded ? 'if(@str.mod > 0, floor(@str.mod*1.5), @str.mod)' : '@str.mod';
     const crit = parseCrit(w.crit);
     let lo = crit.lo;
-    if (!it.critFixed && (it.keen || impCrit.some((t) => tags.includes(t))) && lo) lo = 21 - (21 - lo) * 2;
+    if (!it.critFixed && (it.keen || it.enchantments?.includes('keen') || impCrit.some((t) => tags.includes(t))) && lo) lo = 21 - (21 - lo) * 2;
     const dice = String(FX.sizeDice(w.dmg || '1d4', sz)).split('/')[role === 'off2' ? 1 : 0] || '1d4';
-    const extraDice = (it.extraDice || []).map((x) => ({ d: x.d, type: x.type || '', nocrit:true }));
+    const extraDice = (it.extraDice || []).concat(Workshop35.dice(it)).map((x) => ({ d: x.d, type: x.type || '', nocrit:true }));
     const iterCap = 4;
     return E.blankAttack({ id: 'atk_' + it.id + (role === 'off' ? '_off' : role === 'off2' ? '_off2' : ''), name: it.name + (role === 'off' ? ' (off hand)' : role === 'off2' ? ' (other end)' : ''), icon: it.icon || (w.ranged ? 'bow-arrow' : w.unarmed ? 'punch' : 'broadsword'), tags, stat,
       enh: enh || 0, hit: String(mw) + (Number(it.hitMisc) ? ' + ' + Number(it.hitMisc) : '') + (it.proficient === false ? ' - 4' : ''), iter: String(it.iter || 5), count: it.attacks && role === 'main' ? String(it.attacks) : role === 'main' ? 'min(' + iterCap + ', max(1, 1 + floor((@bab - 1) / 5)))' : '1', dice: [{ d: dice, type: w.type || '' }].concat(extraDice), flat: (it.srdId==='campaign-jack-fullblade'?'floor(@dex.mod*1.5)':strDmg) + (it.dmgMisc ? ' + ' + it.dmgMisc : ''),
