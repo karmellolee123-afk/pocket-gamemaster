@@ -23,4 +23,18 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Run the rules tests
         working-directory: tests
-        run: npm test
+        run: node --test --test-concurrency=4 *.test.js
+
+  buttons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - working-directory: tests
+        run: |
+          set -eo pipefail
+          npm ci
+          node fuzz-buttons.js | tee /tmp/button-result
+          grep -Fx 'FOUND 0' /tmp/button-result
