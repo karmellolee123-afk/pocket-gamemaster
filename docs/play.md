@@ -36,3 +36,10 @@ After the encounter, Last encounter shows starting and ending HP, rounds and the
 Installed desktop builds save valid character files in Documents/Pocket Gamemaster/Before updates under the outgoing desktop version when an update is downloaded and again on exit. This starts with updates downloaded by 0.3.61. Keep separate backups of your homebrew and campaign settings.
 
 A character remembers up to 512 recent reward command IDs. A repeat of the same command is ignored. Sending a new reward creates a new command, so confirm receipt with the player before issuing another.
+
+## Optional shortcuts
+
+- Turn overview → Attack sequences saves an ordered list of up to three attacks. Click each to see its live attack preview. A saved sequence never grants extra actions or rolls the whole list automatically.
+- Spell finder → Area preview draws a burst, cone or line on a local five-foot grid. It does not place anything on the Foundry map.
+- Quick access remembers five recently opened tools per character until you quit.
+- Interface detail also offers a critical-hit banner and basic gamepad navigation. On a standard gamepad, use Start for quick access, the D-pad to focus controls, A to activate a button and B to close an ordinary tool. Menus and text fields may still need a keyboard or mouse.

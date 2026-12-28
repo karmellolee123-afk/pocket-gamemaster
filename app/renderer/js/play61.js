@@ -23,6 +23,7 @@ const routes={
   'dm:calendar':['schedule','Campaign events'],'dm:encounter':['waves','Reinforcements'],'dm:party':['challenge','Group challenges']
 };
 P.attach=(board,ch,V)=>{
+  syncPad();
   const route=RPGNav.route(), target=routes[route];
   board.dataset.detail=mode(ch);
   if(!target||route.startsWith('dm:')&&!dm())return;
@@ -33,6 +34,7 @@ P.attach=(board,ch,V)=>{
   const fight=target[0]==='turn';
   let h=btn(...target);
   if(fight){
+    if(mode(ch)!=='Simple')h+=btn('guide','Quick access');
     if(ch.combat.inCombat && mode(ch)!=='Simple')h+=P.budget(ch,V);
     if(ch.lastFight)h+=btn('recap','Last encounter');
     if(ch.combat.inCombat&&mode(ch)==='Advanced')h+=btn('reactions','Reactions');
@@ -55,15 +57,16 @@ function turn(ch){
   const list=state.list.map(x=>esc((x.now?'▶ ':'')+x.name+(x.down?' (down)':''))).join(' → ');
   const down=hp&&hp.cur<=0?'<p>HP '+esc(hp.cur)+' · Check your campaign’s dying rules. Under standard 3.5 rules, a dying character rolls a 10% stabilization chance each round.</p>'+btn('stabilize','Roll stabilization'):'';
   modal('Turn overview',down+row(P.budget(ch,A.V))+'<p>'+esc(state.source)+' · Round '+esc(state.round||ch.combat.round)+' · '+list+'</p>'+
-    row(btn('actions','Actions')+btn('reactions','Reactions')+btn('spells','Spells')+btn('crew','Companions'))+
+    row(btn('actions','Actions')+btn('sequences','Attack sequences')+btn('reactions','Reactions')+btn('spells','Spells')+btn('crew','Companions'))+
     '<h3>Expiring effects</h3>'+(active(ch)||'No timed effects.')+'<h3>Recent events</h3>'+ch.log.slice(0,8).map(e=>row(esc(e.text))).join(''));
 }
 function finder(ch,type){
   const spells=type==='spells';
+  const slots=spells?ch.pools.filter(x=>x.id.startsWith('slot_')).map(x=>row(esc(x.name)+' · '+esc(x.cur)+' / '+esc(A.V.pools[x.id]?.max))).join(''):'';
   const m=modal(spells?'Spell finder':type==='reactions'?'Reactions':'Actions',
-    field('playSearch','Search names, actions, ranges and effects')+
+    (slots?'<details><summary>Spell slots</summary>'+slots+'</details>':'')+field('playSearch','Search names, actions, ranges and effects')+
     row('<label><input type="checkbox" id="playReady"> Hide blocked actions</label>')+
-    (spells?row(btn('resist','Spell resistance')+btn('dispel','Dispel check')):'')+'<div id="playResults"></div>');
+    (spells?row(btn('resist','Spell resistance')+btn('dispel','Dispel check')+btn('area','Area preview')):'')+'<div id="playResults"></div>');
   const features=ch.features.filter(f=>f.mode!=='passive'&&(spells?f.kind==='spell':type==='reactions'?
     [f.action,...(f.actions||[])].includes('immediate')||/counterspell|opportunity/i.test(f.name):true));
   const draw=()=>{
@@ -85,6 +88,74 @@ function finder(ch,type){
   };
   m.oninput=draw;draw();
 }
+function sequences(ch){
+  const options=option('','Skip')+ch.attacks.map(a=>option(a.id,a.name)).join('');
+  const renderStep=id=>{
+    const a=ch.attacks.find(x=>x.id===id),view=A.V.attacks[id];
+    if(!a||!view)return row('Attack unavailable · check equipped weapons');
+    return row(btn('attackStep',a.name,id)+esc(view.hits.join('/')+' · '+view.text));
+  };
+  modal('Attack sequences','<p>Save up to three attacks in order. Each opens the full preview with current bonuses. Check the available actions before rolling. These shortcuts grant no extra attacks.</p>'+
+    (ch.ui.sequences||[]).map(s=>'<h3>'+esc(s.name)+'</h3>'+s.steps.map(renderStep).join('')+btn('discardSequence','Remove sequence',s.id)).join('')+
+    row(field('seqName','Sequence name')+[1,2,3].map(n=>select('step'+n,'Step '+n,options)).join('')+btn('saveSequence','Save sequence')));
+}
+function area(ch){
+  const m=modal('Area preview','<p>Approximate coverage on a 5-foot grid. Origin is at the center, facing right. Verify corners and line of effect with the DM.</p>'+
+    row(select('shape','Shape',['Burst','Cone','Line'].map(x=>option(x,x)).join(''))+
+    field('feet','Feet',20,'number'))+'<div class="play-map" role="img"></div>');
+  const draw=()=>{
+    const shape=m.querySelector('#shape').value,feet=+m.querySelector('#feet').value,map=m.querySelector('.play-map');
+    if(!Number.isInteger(feet)||feet<5||feet>120||feet%5){map.textContent='Enter a multiple of 5 from 5 to 120.';return;}
+    const radius=feet/5;
+    map.style.gridTemplateColumns='repeat('+(radius*2+1)+',1fr)';
+    let html='',covered=0;
+    for(let y=-radius;y<=radius;y++)for(let x=-radius;x<=radius;x++){
+      const origin=!x&&!y;
+      const hit=Math.max(Math.abs(x),Math.abs(y))+Math.floor(Math.min(Math.abs(x),Math.abs(y))/2)<=radius&&
+        (shape==='Burst'||(x>0&&(shape==='Line'?y===0:Math.abs(y)<=x)));
+      if(hit)covered++;
+      html+='<i class="'+(origin?'origin':hit?'affected':'')+'"></i>';
+    }
+    map.setAttribute('aria-label',shape+' · approximately '+covered+' squares');
+    map.innerHTML=html;
+  };m.oninput=draw;draw();
+}
+function guide(ch){
+  const history=recent.get(ch)||[];
+  modal('Quick access',row(history.map(([key,name])=>btn(key,name)).join(''))+
+    '<p>Use the Field to review your turn, spell checks and recent encounters. Campfire records duties. Journal holds your objectives and their outcomes.</p>'+
+    RPGNav.visible().map(g=>'<h3>'+esc(g.name)+'</h3>'+row(RPGNav.links(g).filter(([r])=>!r.startsWith('codex:')).map(([r,n])=>btn('navigate',n,r)).join(''))).join(''));
+}
+const recent=new WeakMap();
+const padEnabled=()=>!!A.ch?.ui?.padEnabled;
+let padTimer=null,oldButtons=[];
+function pollPad(){
+  if(!padEnabled()||document.hidden||!document.hasFocus())return;
+  const pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.mapping==='standard');
+  if(!pad){oldButtons=[];return;}
+  const down=pad.buttons.map(x=>x.pressed);
+  const prev=oldButtons;
+  oldButtons=down;
+  const edge=i=>down[i]&&!prev[i];
+  if(!prev.length||!down.some((x,i)=>x&&!prev[i]))return;
+  const root=document.querySelector('dialog[open]')||document.querySelector('#modalRoot .modal')||document.querySelector('#app');
+  if(!root)return;
+  if(edge(1)&&root.matches('.modal'))return root.querySelector('[data-close]')?.click();
+  if(edge(9)&&root.id==='app')return guide(A.ch);
+  const controls=[...root.querySelectorAll('button:not(:disabled),select,input[type=checkbox]')].filter(el=>el.getClientRects().length&&el.tabIndex>=0);
+  if(!controls.length)return;
+  const index=controls.indexOf(document.activeElement);
+  const direction=edge(12)||edge(14)?-1:edge(13)||edge(15)?1:0;
+  if(direction){
+    const el=controls[index<0?0:(index+direction+controls.length)%controls.length];
+    el.focus();el.scrollIntoView({block:'nearest'});
+  }else if(edge(0)&&index>=0)controls[index].click();
+}
+function syncPad(){
+  if(padEnabled()&&!padTimer)padTimer=setInterval(pollPad,70);
+  else if(!padEnabled()&&padTimer){clearInterval(padTimer);padTimer=null;oldButtons=[];}
+}
+
 function growth(ch){
   const opts=Plan35.classOptions(ch,ch.d35.classes[0]?.def?.srdId||'');
   const m=modal('Compare level choices',row(select('classA','Path A',opts)+select('classB','Path B',opts))+
@@ -150,6 +221,10 @@ function stages(ch){
 }
 P.notify=(ch,events)=>{
   if(ch!==A.ch)return;
+  if(events.has('confirmedCrit')&&ch.ui.critEffects&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+    const banner=document.createElement('div');banner.className='play-critical';banner.textContent='Critical hit';
+    document.body.appendChild(banner);setTimeout(()=>banner.remove(),1100);
+  }
   if(events.has('combatEnd')&&ch.lastFight)UI.toast({text:'Encounter complete · '+ch.lastFight.rounds+' rounds',actions:[{label:'Review',fn:()=>{if(ch===A.ch)run('recap');}}]});
   if(mode(ch)==='Simple')return;
   if(events.has('down'))UI.toast({text:'Check stabilization and your campaign rules',actions:[{label:'Review HP',fn:()=>{if(ch===A.ch)turn(ch);}}]});
@@ -225,7 +300,24 @@ async function run(k,id,m){
     await SRD.load(...(k==='spells'?['spells']:['classes','feats']));
     if(A.ch!==ch)return;
   }
+  const title=({turn:'Turn overview',growth:'Compare levels',spells:'Spell finder',crew:'Companions',camp:'Camp duties',sequences:'Attack sequences',feats:'Feat prerequisites',formula:'Test formula',area:'Area preview'})[k];
+  if(title)recent.set(ch,[[k,title],...(recent.get(ch)||[]).filter(([key])=>key!==k)].slice(0,5));
   switch(k){
+    case 'guide':return guide(ch);
+    case 'navigate':if(RPGNav.visible().some(g=>RPGNav.links(g).some(([r])=>r===id))){UI.closeModal();RPGNav.go(id);}return;
+    case 'area':return area(ch);
+    case 'sequences':return sequences(ch);
+    case 'saveSequence':{
+      const steps=[1,2,3].map(n=>val('step'+n)).filter(Boolean),name=val('seqName');
+      if(!steps.length||!name)return warn('Name your sequence and choose an attack.');
+      act('Saved sequence '+name,c=>(c.ui.sequences||=[]).push({id:E.uid('seq'),name,steps}));return sequences(ch);
+    }
+    case 'discardSequence':act('Removed sequence',c=>{c.ui.sequences=c.ui.sequences.filter(x=>x.id!==id);});return sequences(ch);
+    case 'attackStep':if(A.V.attacks[id]){UI.closeModal();UI.attackPreview(id);}return;
+    case 'pad':case 'critEffects':{
+      const key=k==='pad'?'padEnabled':'critEffects';
+      A.edit(c=>{c.ui[key]=!c.ui[key];});syncPad();return run('modes');
+    }
     case 'turn':return turn(ch);
     case 'recap':if(fight)return modal('Last encounter',row(esc(fight.rounds+' rounds · HP '+(fight.start??'—')+' → '+(fight.end??'—')))+
       fight.events.map(x=>row(esc('Round '+x.r+' · '+x.text))).join(''));return;
@@ -254,7 +346,9 @@ async function run(k,id,m){
       return UI.toast({text:ok?'Update check completed':'Check unavailable. Verify your installed build and network.'});
     }
     case 'modes':return modal('Interface detail','<p>Simple keeps the Field shortcut. Standard adds live action counts. Advanced adds a direct reaction shortcut.</p>'+
-      row(['Simple','Standard','Advanced'].map(x=>btn('mode',x,x)).join('')));
+      row(['Simple','Standard','Advanced'].map(x=>btn('mode',x,x)).join(''))+
+      row(btn('pad',ch.ui.padEnabled?'Disable controller':'Enable controller')+btn('critEffects',ch.ui.critEffects?'Disable critical effects':'Enable critical effects'))+
+      '<p>Standard gamepad · D-pad moves focus, A activates a focused button, B closes a tool and Start opens quick access. Use keyboard or mouse for text and dropdowns.</p>');
     case 'mode':if(['Simple','Standard','Advanced'].includes(id))A.edit(c=>{c.ui.detailMode=id;});return UI.closeModal();
     case 'stages':return stages(ch);
     case 'buildStages':{
