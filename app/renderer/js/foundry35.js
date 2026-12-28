@@ -212,7 +212,11 @@ function onGrant(p, from) {
     const d = c.d35;
     if(p.adjust&&d&&p.adjust.character===c.name&&['str','dex','con','int','wis','cha'].includes(p.adjust.ability)&&Number.isSafeInteger(p.adjust.score)&&p.adjust.score>=1&&p.adjust.score<=1000&&d.abil[p.adjust.ability]){d.abil[p.adjust.ability].base=p.adjust.score;done.push(p.adjust.ability.toUpperCase()+' base '+p.adjust.score);}
     if (p.xp && d) { d.xp = num(d.xp) + num(p.xp); done.push(p.xp + ' XP'); }
-    if (p.items && d) for (const it of p.items) { d.gear.items.push(Object.assign({ id: E.uid('i'), qty: 1, weight: 0 }, it, { fromDM: true })); done.push(it.name); }
+    if (p.items && d) for (const it of p.items) { const item=Object.assign({qty:1,weight:0},it,{id:E.uid('i'),fromDM:true,equipped:false});
+      if(item.bonusText)item.mods=window.FX35.parseMods(item.bonusText);
+      if(item.kind)item.srdKind=item.kind;
+      d.gear.items.push(item);
+      done.push(it.name); }
     if (p.coins && d) for (const k of ['pp', 'gp', 'sp', 'cp']) if (p.coins[k]) { d.gear.coins[k] = num(d.gear.coins[k]) + num(p.coins[k]); done.push(p.coins[k] + ' ' + k); }
     if (p.unlock && window.SRD.ready('feats')) { const e = window.SRD.get('feats', p.unlock.id) || window.SRD.find('feats', p.unlock.name || '').entry; if (e) { const f = window.FX35.featFeature(e, p.unlock.choice || ''); f.origin.story = true; f.origin.fromDM = true; c.features.push(f); done.push(e.name + ' (story unlock)'); } }
     if (p.unlock && p.unlock.text) { const f = window.FX35.homebrewFeature(p.unlock.name || 'Story unlock', p.unlock.text, 'feat'); f.origin.story = true; f.origin.fromDM = true; c.features.push(f); done.push(f.name); }

@@ -135,14 +135,23 @@ VIEWS.monsters = () => {
   }
   return h + '</div>';
 };
+function rewardDrafts(){
+  return (UI.state.rwItems||[]).map((it,i)=>'<span class="chip35">'+
+    (it.homebrew?'<button type="button" class="mini-btn" data-dm="rw-edit" data-v="'+i+'">'+esc(it.name)+' ×'+it.qty+' · '+esc(it.kind)+' · Edit</button>':esc(it.name))+
+    (it.hidden?' <small>(private note)</small>':'')+'<button type="button" class="mini-btn" aria-label="Remove item" data-dm="rw-rm" data-v="'+i+'">×</button></span>').join('');
+}
+function refreshRewards(){
+  const drafts=document.getElementById('rwDrafts');
+  if(drafts)drafts.innerHTML=rewardDrafts();
+}
 VIEWS.rewards = () => {
   const ps = party();
   const who = '<select class="in" id="rwTo"><option value="all">Everyone</option>' + ps.map((p) => '<option value="' + esc(p.userId) + '">' + esc(p.name + ' (' + p.user + ')') + '</option>').join('') + '</select>';
   return '<section class="s35-card"><h3>Hand out rewards</h3><div class="grid2"><label class="fld"><span>To</span>' + who + '</label><label class="fld"><span>Note (shown with it)</span><input class="in" id="rwNote" placeholder="For saving the village"></label></div>' +
     '<div class="grid3"><label class="fld"><span>XP</span><input class="in" id="rwXp" type="number" min="0" placeholder="0"></label><label class="fld"><span>Coins</span><span class="rw-coins">' + ['pp', 'gp', 'sp', 'cp'].map((c) => '<label class="coin ' + c + '" title="' + ({ pp: 'Platinum', gp: 'Gold', sp: 'Silver', cp: 'Copper' })[c] + '"><span>' + c + '</span><input class="in sm" id="rw' + c.charAt(0).toUpperCase() + c.slice(1) + '" type="number" min="0" placeholder="0"></label>').join('') + '</span></label><label class="check" style="align-self:end"><input type="checkbox" id="rwLvl"> Grant a level (milestone)</label></div>' +
-    '<div class="sec-title">Items</div><div id="rwItems" class="dl35">' + (UI.state.rwItems || []).map((it, i) => '<span class="chip35">' + esc(it.name) + (it.hidden ? ' <small>(hidden info)</small>' : '') + '<i data-dm="rw-rm" data-v="' + i + '">×</i></span>').join('') + '<button type="button" class="mini-btn" data-dm="rw-srd">+ From the SRD</button><button type="button" class="mini-btn" data-dm="rw-custom">+ Custom item</button></div>' +
+    '<div class="sec-title">Items</div><div id="rwItems" class="dl35">' + '<span id="rwDrafts">'+rewardDrafts()+'</span>' + '<button type="button" class="mini-btn" data-dm="rw-srd">+ From the SRD</button><button type="button" class="mini-btn" data-dm="rw-custom">+ Custom item</button></div>' +
     '<div class="sec-title">Story unlock or boon</div><div class="dl35">' + (UI.state.rwUnlock ? '<span class="chip35">' + esc(UI.state.rwUnlock.name) + '<i data-dm="rw-unlock-x">×</i></span>' : '') + '<button type="button" class="mini-btn" data-dm="rw-feat">+ Feat (no prerequisites needed)</button><button type="button" class="mini-btn" data-dm="rw-boon">+ Boon or blessing</button></div>' +
-    '<div class="row35" style="margin-top:12px"><button type="button" class="btn primary" data-dm="rw-send">' + icon('chest') + ' Give it</button></div><p class="hint">Players get it straight away with a note. Items can carry hidden information that only shows on your side until you reveal it.</p></section>';
+    '<div class="row35" style="margin-top:12px"><button type="button" class="btn primary" data-dm="rw-send">' + icon('chest') + ' Give it</button></div><p class="hint">Players accept rewards on their linked character. Items can carry hidden information that only shows on your side until you reveal it.</p></section>';
 };
 const BT = () => window.App.ch.bonusTypes || [];
 const VARIANTS = [['spellPoints', 'Spell points instead of spell slots (UA)'], ['armorDR', 'Armor as damage reduction (UA)'], ['defense', 'Defense bonus by class level (UA)'], ['vitality', 'Vitality and wound points (UA)'], ['reputation', 'Reputation (UA)'], ['honor', 'Honor (UA)'], ['sanity', 'Sanity (UA)'], ['taint', 'Taint (UA)'], ['recharge', 'Recharge magic (UA)'], ['actionPoints', 'Action points'], ['heroPoints', 'Hero points'], ['fatePoints', 'Fate points'], ['mythic', 'Mythic tiers and mythic power'], ['gestalt', 'Gestalt characters']];
@@ -206,9 +215,15 @@ document.addEventListener('click', async (e) => {
     case 'adjust-player':{const p=party().find(x=>x.userId===v);if(!p)return;const a=(await UI.prompt('Ability to change','STR, DEX, CON, INT, WIS or CHA','STR'))?.trim().toLowerCase();if(!['str','dex','con','int','wis','cha'].includes(a))break;const value=await UI.prompt('New base score for '+p.name,'This replaces the base score before racial and other modifiers. Public delivery; player must accept.','10');if(value==null)break;const n=Number(value);if(!Number.isSafeInteger(n)||n<1||n>1000){UI.toast({text:'Enter a whole score from 1 to 1000',kind:'warn'});break;}if(await send(v,{adjust:{ability:a,score:n,character:p.name}}))UI.toast({text:'Adjustment request published',sub:'Player acceptance required',kind:'gold'});break;}
     case 'secret': { UI.toast({text:'Use a local hidden roll',sub:'Remote secret checks are disabled until a private authenticated channel exists.',kind:'warn'});break; }
     case 'feats': { const p = party().find((x) => x.userId === v); if (p && p.sheet) UI.modal({ title: p.name + '’s feats', icon: 'upgrade', cls: 'narrow', body: '<div class="dl35">' + p.sheet.feats.map((f) => '<span class="chip35">' + esc(f) + '</span>').join('') + '</div>', footer: '<span class="grow"></span><button type="button" class="btn primary" data-close>Close</button>' }); break; }
-    case 'rw-rm': UI.state.rwItems.splice(+v, 1); window.App.render(); break;
+    case 'rw-rm': UI.state.rwItems.splice(+v, 1); refreshRewards(); break;
     case 'rw-srd': { const t = await new Promise((res) => UI.menuPop('Which list?', [['magicItems', 'Magic items'], ['weapons', 'Weapons'], ['armor', 'Armor'], ['goods', 'Gear']].map(([id, n]) => ({ label: n, go: () => res(id) })), el)); const e2 = await window.Sheet35.pickFromSRD(t, 'Give an item', {}); if (e2) { const hidden = await UI.prompt('Hidden information (optional)', 'Only you see this until you reveal it, like a curse or its real power.', ''); (UI.state.rwItems = UI.state.rwItems || []).push({ name: e2.name, srdId: e2.id, weight: window.D35.firstInt(e2.weight) || 0, value: e2.cost || e2.price || '', hidden: hidden || '' }); window.App.render(); } break; }
-    case 'rw-custom': { const nm = await UI.prompt('Item name', 'Like “Silver dagger of the moon”', ''); if (nm) { const desc = await UI.prompt('What players see', '', '', { long: true }); const hidden = await UI.prompt('Hidden information (optional)', 'Only you see this until you reveal it.', '', { long: true }); (UI.state.rwItems = UI.state.rwItems || []).push({ name: nm, desc: desc || '', hidden: hidden || '', homebrew: true }); window.App.render(); } break; }
+    case 'rw-edit':
+    case 'rw-custom': {
+      const items=UI.state.rwItems ||= [];
+      const index=k==='rw-edit'?Number(v):items.length;
+      window.Body35.itemEditor(null,items[index],item=>{items[index]=item;refreshRewards();});
+      break;
+    }
     case 'rw-feat': { const e2 = await window.Sheet35.pickFromSRD('feats', 'Story unlock: pick a feat', { icon: 'upgrade' }); if (e2) { UI.state.rwUnlock = { kind: 'feat', id: e2.id, name: e2.name }; window.App.render(); } break; }
     case 'rw-boon': { const nm = await UI.prompt('Boon name', 'Like “Blessing of the Dawn”', ''); if (nm) { const text = await UI.prompt('What it does', 'Like “+2 sacred bonus on Will saves”', '', { long: true }); const oath = await UI.prompt('Oath that keeps it (optional)', 'Breaking it switches the boon off', ''); UI.state.rwUnlock = { kind: 'boon', name: nm, text: text || '', oaths: oath ? [oath] : [] }; window.App.render(); } break; }
     case 'rw-unlock-x': UI.state.rwUnlock = null; window.App.render(); break;
@@ -218,6 +233,9 @@ document.addEventListener('click', async (e) => {
       const coins = {}; for (const c of ['pp', 'gp', 'sp', 'cp']) { const el = document.getElementById('rw' + c.charAt(0).toUpperCase() + c.slice(1)); const v = Math.max(0, Math.floor(num(el && el.value))); if (v) coins[c] = v; }
       const gp = Object.keys(coins).length;
       const items = (UI.state.rwItems || []).map((it) => { const o = Object.assign({}, it); delete o.hidden; delete o.dmHidden; return o; });
+      if(items.length>30)return UI.toast({text:'Send up to 30 items per reward.',kind:'warn'});
+      if(items.some(x=>x.homebrew) && window.Foundry.connected && !window.Foundry.moduleAtLeast('1.8.20'))
+        return UI.toast({text:'Update Foundry Link to 1.8.20 to send custom item stats.',kind:'warn'});
       const u = UI.state.rwUnlock;
       const payload = { note, xp: xp || undefined, coins: gp ? coins : undefined, level: lvl || undefined, items: items.length ? items : undefined, unlock: u && u.kind === 'feat' ? { id: u.id, name: u.name } : undefined, boon: u && u.kind === 'boon' ? { name: u.name, text: u.text, oaths: u.oaths } : undefined };
       if (!xp && !gp && !lvl && !items.length && !u && !note) return UI.toast({ text: 'Nothing to give yet', kind: 'warn' });

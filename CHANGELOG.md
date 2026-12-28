@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.3.59 (Link module 1.8.19)
+## 0.3.59 (Link module 1.8.20)
+
+- Game Master → Rewards → Custom item now lets you enter equipment stats, bonuses, charges, value and description. Edit each reward before sending. Private notes remain on the DM’s computer. Update Foundry Link to 1.8.20 and both desktop apps to 0.3.59.
 
 - Find 20 more artifacts and read the rules for the Annulus and Psicrown of the Crystal Mind. The catalog now has 5,831 entries, including 280 index-only listings.
 - Equip several Ioun Stones at once. Pink grants Constitution and deep red grants Dexterity. For existing stones, choose Orbiting stone under Worn on.
