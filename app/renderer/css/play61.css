@@ -7,3 +7,9 @@
 .play-tools small{flex:1 1 16rem;color:inherit}
 .play-tools input,.play-tools select{max-width:100%}
 .play-tools li{margin-block:.6rem;overflow-wrap:anywhere}
+.play-map{display:grid;width:min(100%,22rem);margin:1rem auto;gap:1px}
+.play-map i{aspect-ratio:1;background:currentColor;opacity:.1}
+.play-map .affected{opacity:.65}
+.play-map .origin{opacity:1;background:var(--gold2);outline:2px solid currentColor}
+.play-critical{position:fixed;inset:30% 0 auto;z-index:99999;text-align:center;pointer-events:none;font:bold italic clamp(2rem,6vw,5rem) var(--font-head);color:#ffde75;text-shadow:0 3px 5px black;animation:critical61 1.1s both}
+@keyframes critical61{0%{opacity:0;transform:scale(.75)}25%,70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-2rem)}}

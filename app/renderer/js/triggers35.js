@@ -81,7 +81,7 @@ T.after = (ch, before, ev) => {
 // dice: crits, natural 20s and 1s, attacks, saves against a known DC
 // Individual attack attempts and explicit outcomes are separate events.
 function enqueue(k, characterId) { const ch=App()&&App().ch; if(!ch||(characterId!=null&&ch.id!==characterId))return; setTimeout(()=>{if(App()&&App().ch===ch)run(k);},0); }
-function outcome(h,id){ if(!h||!h._resolved||!h.hit)return; const k=new Set(['hit']); if(h.confirmed)k.add('confirmedCrit'); enqueue(k,id); }
+function outcome(h,id){ if(!h||!h._resolved||!h.hit)return; const k=new Set(['hit']); if(h.confirmed){k.add('confirmedCrit');const ch=App()?.ch;if(ch&&(!id||ch.id===id))window.Play61?.notify(ch,k);} enqueue(k,id); }
 T.receiveHit = () => {
   const ch=App()?.ch;if(!ch)return;
   const events=new Set(['hitReceived']);window.Play61?.notify(ch,events);enqueue(events,ch.id);

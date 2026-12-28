@@ -1,3 +1,5 @@
+See [Field, character and campaign tools](play.md) for the current play guide.
+
 # Session tools
 
 Open **Journal → More tools**. See the [shops, appraisal, inventory and crafting guide](shops-and-crafting.md). Press **Ctrl+Shift+K** to search or **Esc** to close. Ctrl+K still opens the command bar. Pocket leaves Foundry's own interface alone.

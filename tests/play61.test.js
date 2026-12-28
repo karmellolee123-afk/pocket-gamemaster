@@ -22,7 +22,13 @@ test('Field, planner, spell checks, duties and DM encounter tools',async t=>{
   hp.cur=999;assert.equal(stat(),base);
   E.startEncounter(copy,[]);E.log(copy,'Test round');E.endEncounter(copy,[]);
   assert.ok(copy.lastFight.events.some(x=>x.text==='Test round'));
-  go('glance');await click('turn');await click('spells');await click('dispel');
+  go('glance');await click('turn');await click('sequences');
+  $('#seqName').value='Opening';$('#step1').selectedIndex=1;
+  await click('saveSequence');assert.equal(ch.ui.sequences.length,1);
+  await click('discardSequence');assert.equal(ch.ui.sequences.length,0);
+  w.UI.closeModal();await click('turn');await click('spells');await click('area');
+  assert.equal(d.querySelectorAll('.play-map i').length,81);
+  w.UI.closeModal();await click('turn');await click('spells');await click('dispel');
   $('#level').value=16;await click('rollCheck');assert.match($('#checkResult').textContent,/\+ 10/);
   assert.equal(w.Play61.check('dispel',15,10,11).pass,true);
   assert.equal(w.Play61.check('resist',15,26,10).pass,false);
