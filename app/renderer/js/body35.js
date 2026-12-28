@@ -254,6 +254,8 @@ B.view = (ch, V) => {
     EXTRAS.map(([x, l]) => '<button type="button" class="chip' + (ex.has(x) ? ' on' : '') + '" data-b35="extra" data-v="' + x + '" aria-pressed="' + ex.has(x) + '">' + l + '</button>').join('') + '</div>';
   h += '<div class="b-grid"><div class="b-col">' + left.map(([id, l]) => slotBox(id, l)).join('') + '</div><div class="b-figwrap" data-b35="figwrap">' + (zoomOk(d, ex) ? zoomPanel(ch, UI.state.bodyZoom) : figure(ch) + '<div class="b-hint">Click an area to see its parts</div>') + '</div><div class="b-col">' + right.map(([id, l]) => slotBox(id, l)).join('') + '</div></div>';
   h += '<div class="b-bottom">' + bottom.map(([id, l]) => slotBox(id, l)).join('') + '</div>';
+  const stones=eq.filter(x=>x.slot==='orbit');
+  if(stones.length)h+='<div class="b-bottom">'+stones.map(it=>'<button type="button" class="b-slot full" data-b35="item" data-v="'+esc(it.id)+'">'+itemPic(it)+'<span class="b-sl"><small>Orbiting</small><b>'+esc(it.name)+'</b></span></button>').join('')+'</div>';
   h += '<div class="row"><h3>Extra slots</h3><button type="button" class="btn sm" data-b35="addslot">+ Add slot</button></div>';
   for(const slot of B.extraSlots(d)){
     h+='<div class="row" style="gap:6px;flex-wrap:wrap">'+slotBox(slot.id,slot.name)+
@@ -329,7 +331,7 @@ if (UI.TT) UI.TT.item = (ch, V, id) => {
   if (srd && srd.text && !it.desc?.includes(srd.text)) h += '<div class="sub">Item rules</div><p class="srdtxt">' + esc(String(srd.text).slice(0, 300)) + '…</p>';
   // compare with what's in the same slot
   const slot = B.slotOf(it);
-  const cur = !it.equipped && slot ? D.equipped(d).find((x) => x !== it && B.slotOf(x) === slot) : null;
+  const cur = !it.equipped && slot && slot!=='orbit' ? D.equipped(d).find((x) => x !== it && B.slotOf(x) === slot) : null;
   if (cur) {
     const a = Object.fromEntries(statLines(it)), b = Object.fromEntries(statLines(cur));
     const keys = [...new Set(Object.keys(a).concat(Object.keys(b)))];
@@ -347,7 +349,7 @@ B.equip = (id, slotId) => edit((d) => {
     const map = { main: 'hand', off: it.armor && it.armor.kind === 'shield' ? 'offhand' : 'hand', ranged: 'hand', ring1: 'ring', ring2: 'ring' };
     if(!changeSlot(d,it,map[slotId] || slotId))return;
     if (slotId === 'off' && it.weapon) it.hand = 'off'; if (slotId === 'main') it.hand = 'main';
-    for (const o of D.equipped(d)) if (o !== it && B.slotOf(o) === slotId) { o.equipped = false; o.in = null; }
+    for (const o of D.equipped(d)) if (slotId!=='orbit' && o !== it && B.slotOf(o) === slotId) { o.equipped = false; o.in = null; }
   }
   it.equipped = true; it.board = false; it.stored = false; it.dropped = false;
 });
@@ -493,12 +495,12 @@ B.template = source => {
   if(draft.weapon)delete draft.weapon.ammoId;
   return draft;
 };
-B.itemEditor = (id, draft) => {
+B.itemEditor = (id, draft, rewardSave) => {
   const d = window.App.ch.d35, it = id ? findItem(id) : { name: '', qty: 1, weight: 0, ...draft, id:E.uid('i') };
   const w = it.weapon || {}, a = it.armor || {}, u = it.use || {};
   const sel = (idv, cur, opts) => '<select class="in" id="' + idv + '">' + opts.map(([v, l]) => '<option value="' + v + '"' + (String(cur || '') === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
-  const body = '<div class="grid3"><label class="fld"><span>Name</span><input class="in" id="ieN" value="' + esc(it.name) + '"></label><label class="fld"><span>Quantity</span><input class="in" id="ieQ" type="number" min="0" value="' + num(it.qty == null ? 1 : it.qty) + '"></label><label class="fld"><span>Weight (lb each)</span><input class="in" id="ieW" type="number" step="any" min="0" value="' + (it.weightUnknown?'':num(it.weight)) + '"></label>' +
-    '<label class="fld"><span>Worn on</span>' + sel('ieS', it.slot, [['', 'Not worn']].concat(SLOTS.filter((s) => !/ring2|main|off|ranged/.test(s[0])).map(([v, l]) => [v === 'ring1' ? 'ring' : v, l.replace('Ring', 'Ring finger')])).concat([['hand', 'In hand (weapon)'], ['offhand', 'Off hand (shield)']]).concat(B.extraSlots(d).map(x=>[x.id,esc(x.name)]))) + '</label><label class="fld"><span>Rarity</span>' + sel('ieR', it.rarity, [['', 'Automatic'], ['common', 'Common'], ['uncommon', 'Uncommon'], ['rare', 'Rare'], ['very rare', 'Very rare'], ['legendary', 'Legendary'], ['artifact', 'Artifact']]) + '</label><label class="fld"><span>Value</span><input class="in" id="ieV" value="' + esc(it.value || '') + '" placeholder="50 gp"></label></div>' +
+  let body = '<div class="grid3"><label class="fld"><span>Name</span><input class="in" id="ieN" value="' + esc(it.name) + '"></label><label class="fld"><span>Quantity</span><input class="in" id="ieQ" type="number" min="0" value="' + num(it.qty == null ? 1 : it.qty) + '"></label><label class="fld"><span>Weight (lb each)</span><input class="in" id="ieW" type="number" step="any" min="0" value="' + (it.weightUnknown?'':num(it.weight)) + '"></label>' +
+    '<label class="fld"><span>Worn on</span>' + sel('ieS', it.slot, [['', 'Not worn']].concat(SLOTS.filter((s) => !/ring2|main|off|ranged/.test(s[0])).map(([v, l]) => [v === 'ring1' ? 'ring' : v, l.replace('Ring', 'Ring finger')])).concat([['hand', 'In hand (weapon)'], ['offhand', 'Off hand (shield)'],['orbit','Orbiting stone']]).concat((rewardSave?[]:B.extraSlots(d)).map(x=>[x.id,esc(x.name)]))) + '</label><label class="fld"><span>Rarity</span>' + sel('ieR', it.rarity, [['', 'Automatic'], ['common', 'Common'], ['uncommon', 'Uncommon'], ['rare', 'Rare'], ['very rare', 'Very rare'], ['legendary', 'Legendary'], ['artifact', 'Artifact']]) + '</label><label class="fld"><span>Value</span><input class="in" id="ieV" value="' + esc(it.value || '') + '" placeholder="50 gp"></label></div>' +
     '<label class="fld"><span>Custom tags</span><input class="in" id="ieTags" placeholder="quest, fire, heirloom" value="'+esc((it.customTags||[]).join(', '))+'"></label>'+
     '<details' + (it.weapon ? ' open' : '') + '><summary>Weapon</summary><div class="grid3"><label class="check"><input type="checkbox" id="ieWp"' + (it.weapon ? ' checked' : '') + '> It’s a weapon</label><label class="fld"><span>Damage (Medium)</span><input class="in" id="ieWd" value="' + esc(w.dmg || '') + '" placeholder="1d8"></label><label class="fld"><span>Critical</span><input class="in" id="ieWc" value="' + esc(w.crit || '') + '" placeholder="19–20/×2"></label><label class="fld"><span>Damage type</span><input class="in" id="ieWt" value="' + esc(w.type || '') + '" placeholder="slashing"></label><label class="fld"><span>Enhancement</span><input class="in" id="ieWe" type="number" value="' + num(it.enh) + '"></label>' +
     '<label class="fld"><span>Kind</span>' + sel('ieWk', w.ranged ? 'ranged' : w.twoHanded ? 'two' : w.light ? 'light' : 'one', [['light', 'Light'], ['one', 'One-handed'], ['two', 'Two-handed'], ['ranged', 'Ranged']]) + '</label><label class="check"><input type="checkbox" id="ieWdb"' + (w.double ? ' checked' : '') + '> Double weapon</label><label class="check"><input type="checkbox" id="ieWth"' + (w.thrown ? ' checked' : '') + '> Thrown</label><label class="check"><input type="checkbox" id="ieWm"' + (w.monk ? ' checked' : '') + '> Monk weapon</label></div></details>' +
@@ -507,11 +509,28 @@ B.itemEditor = (id, draft) => {
     '<details' + (it.use || it.charges ? ' open' : '') + '><summary>Use</summary><div class="grid3"><label class="fld"><span>Heals</span><input class="in" id="ieUh" value="' + esc(u.heal || '') + '" placeholder="2d8+3"></label><label class="fld"><span>Buff (SRD spell)</span>' + sel('ieUb', u.buff, [['', 'None']].concat(Object.keys(window.FX35.BUFFS).sort().map((k) => [k, k.replace(/-/g, ' ')]))) + '</label><label class="fld"><span>Charges (max)</span><input class="in" id="ieUc" type="number" min="0" value="' + num((it.charges || {}).max) + '"></label><label class="fld"><span>What happens</span><input class="in" id="ieUt" value="' + esc(u.text || '') + '"></label></div></details>' +
     '<label class="fld"><span>Bonuses it gives (like “+2 enhancement bonus to Strength”)</span><input class="in" id="ieB" value="' + esc(it.bonusText || '') + '"></label><label class="fld"><span>Description</span><textarea class="in" id="ieD" rows="3">' + esc(it.desc || '') + '</textarea></label>' +
     '<div class="row35"><button type="button" class="btn sm" id="iePic">' + icon('photo-camera') + ' Use my own picture</button>' + (it.img ? '<button type="button" class="btn sm ghost" id="iePicX">Remove picture</button>' : '') + '</div>';
-  const m2 = UI.modal({ title: id ? 'Edit ' + it.name : draft?'Customize item':'New item', icon: 'swap-bag', cls: 'wide', body, footer: '<div class="grow" style="min-width:0;overflow-wrap:anywhere" aria-live="polite"><b id="ieSummary"></b><div class="hint" id="ieWarnings"></div></div><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" id="ieGo">Save</button>' });
+  const kind=it.ammo?'Ammunition':it.kind || (it.weapon?'Weapon':it.armor?.kind==='shield'?'Shield':it.armor?'Armor':it.container?'Container':it.use?'Consumable':'Gear');
+  const types=['Gear','Weapon','Armor','Shield','Wondrous item','Consumable','Container','Ammunition'];
+  body='<label class="fld"><span>Item type</span>'+sel('ieKind',kind,types.map(k=>[k,k]))+'</label>'+body;
+  if(rewardSave)body+='<label class="fld"><span>Private DM notes (never sent)</span><textarea class="in" id="ieHidden">'+esc(it.hidden||'')+'</textarea></label>';
+  const m2 = UI.modal({ title: rewardSave?'Custom reward':id ? 'Edit ' + it.name : draft?'Customize item':'New item', icon: 'swap-bag', cls: 'wide', body, footer: '<div class="grow" style="min-width:0;overflow-wrap:anywhere" aria-live="polite"><b id="ieSummary"></b><div class="hint" id="ieWarnings"></div></div><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" id="ieGo">Save</button>' });
   let pic = it.img || '';
   m2.querySelector('#iePic').onclick = async () => { const img = await window.App.pickImage(256); if (img) { pic = img; window.UI.toast({ text: 'Picture added', kind: 'gold' }); } };
   const px = m2.querySelector('#iePicX'); if (px) px.onclick = () => { pic = ''; };
   const field=k=>m2.querySelector('#'+k);
+  if(rewardSave){
+    field('iePic').parentElement.hidden=true;
+    field('ieGo').textContent='Save reward';
+  }
+  field('ieKind').onchange=()=>{
+    const type=field('ieKind').value;
+    field('ieWp').checked=type==='Weapon';
+    field('ieAk').value=type==='Armor'?'light':type==='Shield'?'shield':'';
+    field('ieC').checked=type==='Container';
+    const panel=({'Weapon':'ieWp','Armor':'ieAk','Shield':'ieAk','Container':'ieC','Consumable':'ieUh'})[type];
+    if(panel)field(panel).closest('details').open=true;
+    preview();
+  };
   const customTags=()=>[...new Set(field('ieTags').value.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean))];
   function preview(){
     const qty=+field('ieQ').value, weight=+field('ieW').value, charges=+field('ieUc').value;
@@ -528,7 +547,13 @@ B.itemEditor = (id, draft) => {
     if(charges)parts.push((it.charges?Math.min(num(it.charges.cur),charges):charges)+'/'+charges+' charges');
     if(field('ieS').value)parts.push(field('ieS').selectedOptions[0].textContent);
     if(customTags().length)parts.push(customTags().join(', '));
-    const error=!field('ieN').value.trim()?'Enter an item name':
+    const validDice=v=>/^(?:\d{1,2}d\d{1,4}|\d{1,5})(?:\s*[+-]\s*\d{1,4})?$/i.test(v.trim());
+    const error=rewardSave && ((field('ieWp').checked && field('ieWd').value && !validDice(field('ieWd').value)) ||
+      (field('ieUh').value && !validDice(field('ieUh').value)))?'Enter damage and healing as dice such as 2d6+3 or a number':
+      rewardSave && ['ieWe','ieAe','ieAb','ieAc'].some(k=>!Number.isInteger(+field(k).value)||Math.abs(+field(k).value)>1000)?'Check the armor and weapon numbers':
+      rewardSave && (qty<1 || qty>10000 || weight>1e6 || charges>10000)?'Check reward quantity (1–10,000), weight and charges':
+      rewardSave && (field('ieN').value.length>150 || field('ieD').value.length>6000 || field('ieB').value.length>1000)?'Shorten the name, description or bonus text':
+      !field('ieN').value.trim()?'Enter an item name':
       !Number.isSafeInteger(qty)||qty<0||!field('ieQ').value?'Quantity must be a whole number of zero or more':
       weight<0||!Number.isFinite(qty*weight)||field('ieW').validity.badInput?'Check the weight':
       !Number.isSafeInteger(charges)||charges<0?'Charges must be a whole number of zero or more':'';
@@ -552,6 +577,17 @@ B.itemEditor = (id, draft) => {
     o.charges = chg ? { max: chg, cur: it.charges ? Math.min(num(it.charges.cur), chg) : chg } : null;
     o.mods = o.bonusText ? window.FX35.parseMods(o.bonusText) : (it.bonusText ? null : (it.mods || null));
     if (!o.weapon) { if (o.armor) o.enh = Number(g('ieAe').value) || 0; else delete o.enh; }
+    o.kind=o.weapon?'Weapon':o.armor?(o.armor.kind==='shield'?'Shield':'Armor'):o.container?'Container':g('ieKind').value;
+    o.ammo=o.kind==='Ammunition';
+    if(rewardSave){
+      o.hidden=g('ieHidden').value.trim();
+      o.homebrew=true;
+      delete o.mods;
+      delete o.img;
+      UI.closeModal();
+      rewardSave(o);
+      return;
+    }
     UI.closeModal();
     edit((dd) => { const x = dd.gear.items.find((y) => y.id === it.id); if (x) { if (x.slot!==o.slot) {
         if (x.equipped && !changeSlot(dd,x,o.slot))return;
@@ -635,7 +671,7 @@ B.addFromSRD = async (type, chosen, customize=false) => {
     if (e.powerId && e.kind!=='dorje') it.use={text:e.text};
     const casts = window.Items35.castsOf(e.name); if (casts && type === 'magicItems') it.casts = casts;
     if (type === 'armor' && e.kind !== 'extra') { const k = /shield/i.test(e.name + (e.kind || '')) ? 'shield' : /heavy/i.test(e.kind || '') ? 'heavy' : /medium/i.test(e.kind || '') ? 'medium' : 'light'; it.armor = { kind: k, bonus: D.firstInt(e.bonus) || 0, maxDex: e.maxDex || '', acp: D.firstInt(e.acp) || 0, asf: e.asf || '' }; }
-    if (type === 'magicItems') { const mi = /^(potion|oil)\b/i.test(e.name); if (mi) it.use = { text: (e.text || '').slice(0, 140) }; if (/^(wand of |dorje\b)/i.test(e.name)) it.charges = { max: 50, cur: 50 }; const s = /\bring\b/i.test(e.name) ? 'ring' : /amulet|periapt|necklace|scarab/i.test(e.name) ? 'neck' : /cloak|cape|mantle/i.test(e.name) ? 'shoulders' : /boots|slippers/i.test(e.name) ? 'feet' : /gloves|gauntlets/i.test(e.name) ? 'hands' : /bracers|bracelet/i.test(e.name) ? 'wrists' : /belt|girdle/i.test(e.name) ? 'waist' : /headband|helm|hat|circlet/i.test(e.name) ? 'head' : /goggles|lenses|eyes/i.test(e.name) ? 'face' : /robe|vest|shirt/i.test(e.name) ? 'body' : ''; if (s) it.slot = s; const bm = /\+(\d+)/.exec(e.name); if (bm) it.bonus = +bm[1]; }
+    if (type === 'magicItems') { const mi = /^(potion|oil)\b/i.test(e.name); if (mi) it.use = { text: (e.text || '').slice(0, 140) }; if (/^(wand of |dorje\b)/i.test(e.name)) it.charges = { max: 50, cur: 50 }; const s = /\bring\b/i.test(e.name) ? 'ring' : /amulet|periapt|necklace|scarab/i.test(e.name) ? 'neck' : /cloak|cape|mantle/i.test(e.name) ? 'shoulders' : /boots|slippers/i.test(e.name) ? 'feet' : /gloves|gauntlets/i.test(e.name) ? 'hands' : /bracers|bracelet/i.test(e.name) ? 'wrists' : /belt|girdle/i.test(e.name) ? 'waist' : /headband|helm|hat|circlet/i.test(e.name) ? 'head' : /goggles|lenses|eyes/i.test(e.name) ? 'face' : /robe|vest|shirt/i.test(e.name) ? 'body' : ''; if (s) it.slot = s; if(e.parentId==='ioun-stones')it.slot='orbit'; if(/^(crystal mask of|third eye )/i.test(e.name))it.slot='face'; const bm = /\+(\d+)/.exec(e.name); if (bm) it.bonus = +bm[1]; }
     if (/bag of holding|portable hole|haversack/i.test(e.name)) it.container = { cap: window.Items35.holdingCap(e.name), extradim: true };
     else if (/backpack|sack|pouch|chest/i.test(e.name) && type === 'goods') it.container = { cap: /backpack/i.test(e.name) ? 60 : /chest/i.test(e.name) ? 100 : 30 };
     if (/^(potion|scroll|wand) of cure (light|moderate|serious|critical) wounds$/i.test(e.name)) { const dice = { light: '1d8+1', moderate: '2d8+3', serious: '3d8+5', critical: '4d8+7' }[(/(light|moderate|serious|critical)/i.exec(e.name) || [])[1] ? (/(light|moderate|serious|critical)/i.exec(e.name)[1]).toLowerCase() : 'light']; it.use = { heal: dice }; }

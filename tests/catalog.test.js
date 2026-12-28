@@ -79,6 +79,21 @@ test('custom slots survive renaming and return gear to the pack on removal', asy
   assert.equal(first.slot,'neck');
   assert.equal(B.extraSlots(ch.d35).length,0);
   assert.ok(gear.items.includes(second));
+  await w.SRD.load('magicItems');
+  for (const color of ['Pink Rhomboid','Deep red Sphere']){
+    const stone=w.SRD.list('magicItems').find(e=>e.parentId==='ioun-stones' && e.name.includes(color));
+    await B.addFromSRD('magicItems',stone);
+    const item=gear.items.at(-1);
+    assert.equal(item.slot,'orbit');
+    B.toggleEquip(item.id);
+  }
+  assert.equal(gear.items.filter(e=>e.slot==='orbit' && e.equipped).length,2);
+  assert.equal(w.FX35.itemMods('Ioun Stones (Pink Rhomboid)')[0].t,'con');
+  assert.equal(w.FX35.itemMods('Ioun Stones (Deep red Sphere)')[0].t,'dex');
+  assert.equal(w.FX35.itemMods('Gauntlets of Ogre Power')[0].v,'2');
+  assert.equal(w.FX35.itemMods('Ring of Swimming Improved')[0].v,'10');
+  assert.equal(w.FX35.itemMods('Crystal Mask of Mindarmor')[0].t,'will');
+  assert.ok(w.SRD.list('magicItems').find(e=>e.name==='Annulus').text.includes('nullify'));
 });
 
 test('customizing a catalog item is reversible until save and templates omit ownership', async t=>{
@@ -121,4 +136,59 @@ test('customizing a catalog item is reversible until save and templates omit own
   copy.weapon.dmg='1d4';
   assert.equal(item.weapon.dmg,'1d8');
   assert.equal(record.name,'Longsword +2');
+});
+
+test('DM custom reward editor sends stats through Link without private notes', async t=>{
+  const {grant}=await import('../foundry-module/pocket-gamemaster/scripts/permissions.mjs');
+  const {w,close}=await loadApp();
+  t.after(close);
+  const doc=w.document, F=w.Foundry;
+  w.CSS ||= {escape:String};
+  doc.querySelector('dialog').showModal=function(){this.open=true;};
+  doc.querySelector('dialog').close=function(){this.open=false;};
+  [...doc.querySelectorAll('#modalRoot button')].find(x=>/sample/i.test(x.textContent))?.click();
+  for(let i=0;i<60&&!w.App.ch;i++)await new Promise(r=>setTimeout(r,50));
+  w.UI.state.tab='dm'; F.dmAllowed=()=>true;
+  w.UI.confirm=async()=>true;
+  let payload;
+  F.sendGM=async p=>{payload=p;return {ok:true};};
+  F.status={isGM:true,module:'1.8.20'};
+  const view=doc.createElement('div');
+  doc.body.appendChild(view);
+  view.innerHTML=w.DM35.VIEWS.rewards();
+  const gear=w.App.ch.d35.gear, n=gear.items.length;
+  const click=k=>view.querySelector('[data-dm="'+k+'"]').click();
+  const input=(id,value)=>{
+    const el=doc.getElementById(id);
+    el.value=value;el.dispatchEvent(new w.Event('change',{bubbles:true}));
+  };
+  view.querySelector('#rwNote').value='Great job';
+  click('rw-custom');
+  input('ieKind','Weapon');input('ieN','Silver Fang');input('ieQ','2');
+  input('ieWd','2d6');input('ieWe','3');input('ieWt','Slashing');
+  input('ieHidden','secret curse');input('ieB','+2 enhancement bonus to Strength');
+  doc.getElementById('ieGo').click();
+  assert.equal(gear.items.length,n);
+  click('rw-edit');
+  assert.equal(doc.getElementById('ieWd').value,'2d6');
+  input('ieW','1.5');doc.getElementById('ieGo').click();
+  click('rw-custom');
+  input('ieN','Moon mail');input('ieKind','Armor');input('ieAb','5');input('ieAe','2');input('ieAc','-3');
+  doc.getElementById('ieGo').click();
+  click('rw-send');
+  await new Promise(r=>setTimeout(r,30));
+  assert.equal(payload.note,'Great job');
+  assert.ok(!JSON.stringify(payload).includes('secret curse'));
+  const clean=grant({...payload,items:payload.items.map(it=>({...it,hidden:'private',equipped:true,mods:[{v:300}],id:'fake'}))});
+  assert.ok(!JSON.stringify(clean).includes('private'));
+  assert.equal(clean.items[0].mods,undefined);
+  F.status={isGM:false};F.canSync34=()=>true;
+  F._handle({type:'gm',verified:true,commandId:'test-custom',payload:clean});
+  await new Promise(r=>setTimeout(r,30));
+  assert.equal(gear.items.length,n+2);
+  const [weapon,armor]=gear.items.slice(-2);
+  assert.equal(weapon.weapon.dmg,'2d6');assert.equal(weapon.qty,2);
+  assert.equal(weapon.enh,3);assert.equal(weapon.weight,1.5);
+  assert.equal(weapon.equipped,false);assert.ok(weapon.mods.length);
+  assert.equal(armor.armor.bonus,5);assert.equal(armor.armor.acp,-3);assert.equal(armor.enh,2);
 });

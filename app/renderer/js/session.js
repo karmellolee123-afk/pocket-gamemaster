@@ -644,7 +644,7 @@
     const slot = Body35.slotOf(item);
     const current = A.ch.d35.gear.items.filter((i) => i.equipped && Body35.slotOf(i) === slot);
     if (
-      !item.equipped &&
+      !item.equipped && slot!=='orbit' &&
       (item.slot !== 'ring' || items.filter((i) => i.slot === 'ring' && i.equipped).length >= 2)
     )
       for (const old of current) items.find((i) => i.id === old.id).equipped = false;

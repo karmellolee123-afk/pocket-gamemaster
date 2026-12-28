@@ -5,6 +5,36 @@ const text=(v,max=2000)=>typeof v==='string'?v.slice(0,max):'';
 const integer=(v,max=100000000)=>Number.isSafeInteger(v)&&v>=0&&v<=max?v:0;
 export function policy(v){const o={...DEFAULTS};for(const k of Object.keys(o))if(typeof v?.[k]==='boolean')o[k]=v[k];return o;}
 export function house(v){if(!plain(v))return null;const o={};for(const k of ['maxHp','fullRest','progressiveExhaustion','autoFastHealing'])if(typeof v[k]==='boolean')o[k]=v[k];if([-10,0,'-con'].includes(v.deathAt))o.deathAt=v.deathAt;for(const k of ['startingLevel','startingGold'])if(Number.isSafeInteger(v[k])&&v[k]>=0)o[k]=integer(v[k]);o.variants={};o.stacking={};for(const [k,x] of Object.entries(v.variants||{}).slice(0,80))if(/^[a-zA-Z0-9_-]{1,50}$/.test(k)&&!['__proto__','constructor','prototype'].includes(k)&&typeof x==='boolean')o.variants[k]=x;for(const [k,x] of Object.entries(v.stacking||{}).slice(0,80))if(/^[a-zA-Z0-9_-]{1,50}$/.test(k)&&!['__proto__','constructor','prototype'].includes(k)&&typeof x==='boolean')o.stacking[k]=x;return o;}
+// Public reward data only. Never pass through arbitrary modifiers, scripts or DM notes.
+function rewardStats(x,i){
+  if(x.homebrew!==true)return i;
+  const signed=v=>Number.isSafeInteger(v)&&Math.abs(v)<=1000?v:0;
+  const amount=v=>Number.isFinite(v)&&v>=0?Math.min(v,1e6):0;
+  const dice=v=>typeof v==='string' && /^(?:\d{1,2}d\d{1,4}|\d{1,5})(?:\s*[+-]\s*\d{1,4})?$/i.test(v.trim())?v.trim():'';
+  i.homebrew=true;
+  if(typeof x.bonusText==='string')i.bonusText=text(x.bonusText,1000);
+  if(Array.isArray(x.customTags))i.customTags=x.customTags.slice(0,30).map(t=>text(t,60)).filter(Boolean);
+  if(['common','uncommon','rare','very rare','legendary','artifact'].includes(x.rarity))i.rarity=x.rarity;
+  if(x.ammo===true)i.ammo=true;
+  if(plain(x.weapon)){
+    const w=x.weapon;
+    i.weapon={base:text(w.base,150)||i.name,dmg:dice(w.dmg),crit:text(w.crit,30),type:text(w.type,100)};
+    for(const k of ['light','twoHanded','ranged','double','thrown','monk'])i.weapon[k]=w[k]===true;
+  }
+  if(plain(x.armor)&&['light','medium','heavy','shield'].includes(x.armor.kind)){
+    const a=x.armor;
+    i.armor={kind:a.kind,bonus:signed(a.bonus),maxDex:text(a.maxDex,16),acp:signed(a.acp),asf:text(a.asf,16)};
+  }
+  if(i.weapon||i.armor)i.enh=signed(x.enh);
+  if(plain(x.container))i.container={cap:amount(x.container.cap),extradim:x.container.extradim===true};
+  if(plain(x.use)){
+    const buff=text(x.use.buff,60);
+    i.use={heal:dice(x.use.heal),buff:/^[a-z][a-z0-9-]*$/.test(buff)?buff:'',text:text(x.use.text,2000)};
+  }
+  if(plain(x.charges)&&integer(x.charges.max,10000))
+    i.charges={max:x.charges.max,cur:Math.min(x.charges.max,integer(x.charges.cur,10000))};
+  return i;
+}
 export function grant(p){if(!plain(p)||p.houseRules)return null;const o={};
 // Public party ledger. Receipts go to the requesting player only.
 const ledger=p.partyLedger;
@@ -78,7 +108,7 @@ for (const key of ['casinoDice','casinoPayout']) {
   if (key==='casinoPayout' && money(v.amount)===v.amount) o[key]={...base,amount:v.amount,refund:v.refund===true};
 }
 if(Number.isFinite(p.inspiration))o.inspiration=Math.max(-20,Math.min(20,Math.trunc(p.inspiration)));
-if(p.note)o.note=text(p.note,4000);if(p.xp)o.xp=integer(p.xp);if(p.level===true)o.level=true;if(plain(p.coins)){o.coins={};for(const k of ['pp','gp','sp','cp'])if(integer(p.coins[k]))o.coins[k]=p.coins[k];}if(Array.isArray(p.items)){o.items=p.items.slice(0,30).filter(x=>plain(x)&&text(x.name,150)).map(x=>{const i={name:text(x.name,150),desc:text(x.desc,6000),qty:integer(x.qty,10000)||1,weight:Number.isFinite(x.weight)&&x.weight>=0?Math.min(x.weight,1e6):0};for(const k of ['srd','srdId','kind','slot','base','category'])if(typeof x[k]==='string')i[k]=text(x[k],150);for(const k of ['price','cost'])if(Number.isFinite(x[k])&&x[k]>=0)i[k]=Math.min(x[k],1e8);if(typeof x.value==='string')i.value=text(x.value,100);if(x.homebrew===true)i.homebrew=true;return i;});}if(plain(p.rest)&&['rest','dawn'].includes(p.rest.kind))o.rest={kind:p.rest.kind,hours:Math.min(24,integer(p.rest.hours)||8)};if(plain(p.unlock)){o.unlock={id:text(p.unlock.id,150),name:text(p.unlock.name,150),choice:text(p.unlock.choice,150),text:text(p.unlock.text,4000)};}if(plain(p.boon)&&text(p.boon.name,150))o.boon={name:text(p.boon.name,150),text:text(p.boon.text,4000),oaths:Array.isArray(p.boon.oaths)?p.boon.oaths.slice(0,10).map(x=>text(x,400)):[]};if(plain(p.adjust)&&['str','dex','con','int','wis','cha'].includes(p.adjust.ability)&&Number.isSafeInteger(p.adjust.score)&&p.adjust.score>=1&&p.adjust.score<=1000&&text(p.adjust.character,150))o.adjust={ability:p.adjust.ability,score:p.adjust.score,character:text(p.adjust.character,150)};if(plain(p.condition32)&&text(p.condition32.character,150)&&/^[a-z][a-z_-]{0,79}$/.test(p.condition32.condition||'')&&!['dead','fatal_exhaustion'].includes(p.condition32.condition)&&typeof p.condition32.approved==='boolean')o.condition32={character:text(p.condition32.character,150),condition:p.condition32.condition,approved:p.condition32.approved};if(plain(p.downtime)&&integer(p.downtime.days,3650))o.downtime={days:integer(p.downtime.days,3650),travel:p.downtime.travel===true};return Object.keys(o).length?o:null;}
+if(p.note)o.note=text(p.note,4000);if(p.xp)o.xp=integer(p.xp);if(p.level===true)o.level=true;if(plain(p.coins)){o.coins={};for(const k of ['pp','gp','sp','cp'])if(integer(p.coins[k]))o.coins[k]=p.coins[k];}if(Array.isArray(p.items)){o.items=p.items.slice(0,30).filter(x=>plain(x)&&text(x.name,150)).map(x=>{const i={name:text(x.name,150),desc:text(x.desc,6000),qty:integer(x.qty,10000)||1,weight:Number.isFinite(x.weight)&&x.weight>=0?Math.min(x.weight,1e6):0};for(const k of ['srd','srdId','kind','slot','base','category'])if(typeof x[k]==='string')i[k]=text(x[k],150);for(const k of ['price','cost'])if(Number.isFinite(x[k])&&x[k]>=0)i[k]=Math.min(x[k],1e8);if(typeof x.value==='string')i.value=text(x.value,100);return rewardStats(x,i);});}if(plain(p.rest)&&['rest','dawn'].includes(p.rest.kind))o.rest={kind:p.rest.kind,hours:Math.min(24,integer(p.rest.hours)||8)};if(plain(p.unlock)){o.unlock={id:text(p.unlock.id,150),name:text(p.unlock.name,150),choice:text(p.unlock.choice,150),text:text(p.unlock.text,4000)};}if(plain(p.boon)&&text(p.boon.name,150))o.boon={name:text(p.boon.name,150),text:text(p.boon.text,4000),oaths:Array.isArray(p.boon.oaths)?p.boon.oaths.slice(0,10).map(x=>text(x,400)):[]};if(plain(p.adjust)&&['str','dex','con','int','wis','cha'].includes(p.adjust.ability)&&Number.isSafeInteger(p.adjust.score)&&p.adjust.score>=1&&p.adjust.score<=1000&&text(p.adjust.character,150))o.adjust={ability:p.adjust.ability,score:p.adjust.score,character:text(p.adjust.character,150)};if(plain(p.condition32)&&text(p.condition32.character,150)&&/^[a-z][a-z_-]{0,79}$/.test(p.condition32.condition||'')&&!['dead','fatal_exhaustion'].includes(p.condition32.condition)&&typeof p.condition32.approved==='boolean')o.condition32={character:text(p.condition32.character,150),condition:p.condition32.condition,approved:p.condition32.approved};if(plain(p.downtime)&&integer(p.downtime.days,3650))o.downtime={days:integer(p.downtime.days,3650),travel:p.downtime.travel===true};return Object.keys(o).length?o:null;}
 export function publicSheet(s){if(!plain(s))return null;const o={name:text(s.name,150),img:text(s.img,400),level:integer(s.level,1000)||null};for(const k of ['hp','max','temp','ac'])if(Number.isFinite(s[k]))o[k]=Math.max(-1e9,Math.min(1e9,s[k]));o.conditions=Array.isArray(s.conditions)?s.conditions.slice(0,50).map(x=>text(x,80)):[];o.pools=Array.isArray(s.pools)?s.pools.slice(0,20).filter(plain).map(x=>({name:text(x.name,60),abbr:text(x.abbr,12),cur:Number.isFinite(x.cur)?Math.max(-1e9,Math.min(1e9,x.cur)):0,max:Number.isFinite(x.max)?Math.max(0,Math.min(1e9,x.max)):0,color:/^#[0-9a-f]{3,8}$/i.test(String(x.color||''))?x.color:''})):[];if(plain(s.skills)){o.skills={};for(const [k,v] of Object.entries(s.skills).slice(0,29))if(Number.isFinite(v))o.skills[text(k,40)]=Math.max(-999,Math.min(999,Math.round(v)));}return o;}
 export function health(hp,max){if(!Number.isFinite(hp)||!Number.isFinite(max)||max<=0)return '';const n=hp/max;return n<=0?'Down':n>=1?'Uninjured':n>=.75?'Lightly wounded':n>=.5?'Wounded':n>=.25?'Heavily wounded':'Near death';}
 export function validCommand(owner,author,c,recipient,seen){return !!(owner?.isGM&&owner.id===author&&plain(c)&&typeof c.id==='string'&&c.id.length<=100&&!seen.has(c.id)&&(c.to==='all'||c.to===recipient)&&grant(c.payload));}

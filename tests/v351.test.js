@@ -28,8 +28,15 @@ test('a save offers your situational bonus after the roll, and adding it changes
 });
 
 test('Evasion explains a Reflex save against a DC', () => {
-  w.Dice.check('Reflex save', A.V.stats.ref.value, { dc: 1 });
-  assert.match(lastCard().querySelector('.rc-p35').textContent, /Evasion: made it/);
+  const random=w.Math.random;
+  try {
+    // The same DC succeeds on an ordinary roll and fails on a natural one.
+    for(const [value,expected] of [[0.5,/Evasion: made it/],[0,/Evasion: failed: full damage/]]){
+      w.Math.random=()=>value;
+      w.Dice.check('Reflex save', A.V.stats.ref.value, { dc: 1 });
+      assert.match(lastCard().querySelector('.rc-p35').textContent,expected);
+    }
+  } finally { w.Math.random=random; }
 });
 
 test('an unarmed attack offers Stunning Fist, which spends a use', () => {
