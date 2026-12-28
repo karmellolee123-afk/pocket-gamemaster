@@ -45,6 +45,10 @@ F.sendGM=(payload,to)=>F.admin({type:'gm',to:to||'all',payload});
 F.dmAllowed=()=>!(F.connected&&!F.status.isGM);
 F.policy={alliedHp:true,alliedAc:false,alliedConditions:true,enemyInitiative:true,enemyConditions:true,enemyHealth:true,playerSharing:true};
 const seenGrant=new Set();
+function rememberCommand(id){
+  seenGrant.add(id);
+  if(seenGrant.size>4096)seenGrant.delete(seenGrant.values().next().value);
+}
 
 /* ---------- status ---------- */
 let lastRound = 0;
@@ -176,7 +180,8 @@ const handleMsg = (m) => {
   if (m.type === 'incoming') { if (window.MapList) window.MapList.incoming(m); return; }
   if (m.type === 'party') { F.party = m.members || []; if (['battle','glance','dm'].includes(UI.state.tab)) App.render(); return; }
   if (m.type === 'target') { F.targetScene=m.sceneId||'';F.targetIds=Array.isArray(m.targetIds)?m.targetIds:(m.tokenId?[m.tokenId]:[]);if(F.map?.sceneId===F.targetScene)for(const t of F.map.tokens)t.targeted=F.targetIds.includes(t.id);const old=F.target;F.target = m.name ? { name: m.name, tokenId:m.tokenId||null, sceneId:m.sceneId||null, elevation: Number(m.elevation) || 0, statuses: m.statuses || [],health:m.health||'' } : null; if (F.target&&(old?.tokenId!==F.target.tokenId||old?.health!==F.target.health||old?.name!==F.target.name)) UI.toast({ text: 'Targeting ' + F.target.name, sub: [F.target.health,'Roll an attack or cast a spell directly from your sheet.'].filter(Boolean).join(' · '), kind: 'fade', icon: 'targeted' }); window.MapList?.refreshTargetPicker?.();return; }
-  if(m.type==='gm'){if(m.verified!==true||!m.commandId||seenGrant.has(m.commandId)||F.status.isGM)return;seenGrant.add(m.commandId);const pl=m.payload||{},id=ch.id;if(Object.keys(pl).length===1 && (pl.partyLedger || pl.partyReceipt || pl.appraisal))return window.SessionTable.receive(pl);if(Object.keys(pl).length===1 && (pl.casinoTable || pl.casinoDice || pl.casinoPayout))return onGrant(pl,m.from);if(pl.condition32){window.Condition32?.applyGrant(pl.condition32);return;}if(pl.rest&&window.PartyRest35){window.PartyRest35.receive(pl,m.from);return;}if(pl.secretCheck&&Object.keys(pl).length===1){onGrant(pl,m.from||'Your DM');return;}if(pl.adjust&&pl.adjust.character!==ch.name)return UI.toast({text:'DM adjustment not applied',sub:'Open '+pl.adjust.character+' and ask the DM to resend.',kind:'warn'});UI.confirm('Reward / update from '+(m.from||'DM'),'Apply this public campaign delivery to '+ch.name+'? Check you have the correct character open. '+(pl.adjust?pl.adjust.ability.toUpperCase()+' base score → '+pl.adjust.score+'. ':'')+(pl.note||''),'Accept',false).then(ok=>{if(!ok||App.ch?.id!==id)return;if(pl.downtime&&window.Extras35)return window.Extras35.advance(Number(pl.downtime.days)||1,!!pl.downtime.travel,m.from||'Your DM');onGrant(pl,m.from||'Your DM');});return;}
+  if(m.type==='gm'){if(m.verified!==true||!m.commandId||seenGrant.has(m.commandId)||F.status.isGM)return;rememberCommand(m.commandId);const pl=m.payload||{},id=ch.id;if(Object.keys(pl).length===1 && (pl.partyLedger || pl.partyReceipt || pl.appraisal))return window.SessionTable.receive(pl);if(Object.keys(pl).length===1 && (pl.casinoTable || pl.casinoDice || pl.casinoPayout))return onGrant(pl,m.from);if(pl.condition32){window.Condition32?.applyGrant(pl.condition32);return;}if(pl.rest&&window.PartyRest35){window.PartyRest35.receive(pl,m.from);return;}if(pl.secretCheck&&Object.keys(pl).length===1){onGrant(pl,m.from||'Your DM');return;}if(ch.receivedRewards?.includes(m.commandId))return;
+    if(pl.adjust&&pl.adjust.character!==ch.name)return UI.toast({text:'DM adjustment not applied',sub:'Open '+pl.adjust.character+' and ask the DM to resend.',kind:'warn'});UI.confirm('Reward / update from '+(m.from||'DM'),'Apply this public campaign delivery to '+ch.name+'? Check you have the correct character open. '+(pl.adjust?pl.adjust.ability.toUpperCase()+' base score → '+pl.adjust.score+'. ':'')+(pl.note||''),'Accept',false).then(ok=>{if(!ok||App.ch?.id!==id)return;if(pl.downtime&&window.Extras35)return window.Extras35.advance(Number(pl.downtime.days)||1,!!pl.downtime.travel,m.from||'Your DM');onGrant(pl,m.from||'Your DM',m.commandId);});return;}
   if (m.type === 'from-player') { if (m.payload?.kind==='party-request' && F.status.isGM) return window.SessionTable.request(m).catch(e=>UI.toast({text:'Party request failed',sub:e.message,kind:'warn'})); if (window.DM35) window.DM35.fromPlayer(m); return; }
   if (m.type === 'loot-claim') { if (window.Table35) window.Table35.onClaim(m); return; }
   if (m.type === 'peer-error') { UI.toast({ text: 'Couldn’t send that through Foundry', sub: m.error || '', kind: 'warn' }); return; }
@@ -202,13 +207,17 @@ function gmReact(kind, who) {
 F.gmReact = gmReact;
 
 /* ---------- things the DM hands out ---------- */
-function onGrant(p, from) {
+function onGrant(p, from, commandId) {
   const App = window.App, ch = App.ch; if (!ch) return;
   if (p.to && p.toName && p.toName !== ch.name && p.charName && p.charName !== ch.name) return;
   // checks, quests, loot piles and inspiration from the DM are handled in table35.js
   if (window.Table35 && window.Table35.onGrant(p, from)) return;
   const done = [];
   App.edit((c) => {
+    if(commandId&&(p.xp||p.items||p.coins||p.boon||p.unlock)){
+      if(c.receivedRewards?.includes(commandId))return;
+      c.receivedRewards=[commandId,...(c.receivedRewards||[])].slice(0,512);
+    }
     const d = c.d35;
     if(p.adjust&&d&&p.adjust.character===c.name&&['str','dex','con','int','wis','cha'].includes(p.adjust.ability)&&Number.isSafeInteger(p.adjust.score)&&p.adjust.score>=1&&p.adjust.score<=1000&&d.abil[p.adjust.ability]){d.abil[p.adjust.ability].base=p.adjust.score;done.push(p.adjust.ability.toUpperCase()+' base '+p.adjust.score);}
     if (p.xp && d) { d.xp = num(d.xp) + num(p.xp); done.push(p.xp + ' XP'); }

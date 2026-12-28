@@ -1,0 +1,9 @@
+.play-strip,.play-row{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;min-width:0;overflow-wrap:anywhere}
+.play-strip{grid-column:1/-1;margin:0 0 .65rem}
+.play-row{padding:.65rem 0;border-bottom:1px solid color-mix(in srgb,currentColor 16%,transparent)}
+.play-row label{flex:1 1 10rem;min-width:0}
+.play-tools table{width:100%;text-align:left}
+.play-tools td,.play-tools th{padding:.4rem}
+.play-tools small{flex:1 1 16rem;color:inherit}
+.play-tools input,.play-tools select{max-width:100%}
+.play-tools li{margin-block:.6rem;overflow-wrap:anywhere}

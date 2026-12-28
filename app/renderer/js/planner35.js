@@ -154,6 +154,7 @@ function classOptions(ch, sel) {
     '<optgroup label="Base classes">' + all.filter((e) => !mine.includes(e.id) && !P.isPrestige(e)).map(opt).join('') + '</optgroup>' +
     '<optgroup label="Prestige classes">' + all.filter((e) => !mine.includes(e.id) && P.isPrestige(e)).map(opt).join('') + '</optgroup>';
 }
+P.classOptions=classOptions;
 P.open = async () => {
   const A = window.App, ch = A && A.ch; if (!ch || !ch.d35) return;
   await Promise.all(['classes', 'feats'].map((k) => window.SRD.load(k)));

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.61 (Link module 1.8.21)
+
+- Open Turn overview on the Field to review actions, timed effects, spells, and reactions. Review your last fight after combat.
+- Compare two class choices, check feat requirements, and roll spell resistance and dispel checks.
+- Plan watches and camp duties, give companion orders, and track objectives, relationships and consequences in the Journal.
+- Game Masters can hold reinforcements, track group checks, and schedule local events on the campaign calendar.
+- Build conditional homebrew bonuses, choose Field detail in Settings, and check the Foundry connection. Desktop builds save extra character copies before updates.
+
 ## 0.3.60 (Link module 1.8.21)
 
 - Inspect gear beside what you wear, sort favorites first and protect items from sale.

@@ -162,6 +162,7 @@ UI.renderBoard = () => {
   if (t === 'battle') { board.innerHTML = battle(ch, V); requestAnimationFrame(() => LY.after()); }
   else if (t === 'import') { if (!board.querySelector('.imp')) board.innerHTML = ''; window.Importer.render(board); return; }
   else if (UI.views && UI.views[t]) board.innerHTML = UI.views[t](ch, V);
+  if(ch?.d35 && window.Play61)window.Play61.attach(board,ch,V);
   board.scrollTop = keep;
   if (UI.afterBoard) UI.afterBoard(t);
 };

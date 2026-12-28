@@ -780,6 +780,7 @@ function tick(ch, events, quiet) {
 }
 
 E.startEncounter = (ch, events) => {
+  ch.combat.opening = {time:Date.now(),hp:E.healthPool(ch)?.cur};
   ch.combat.inCombat = true; ch.combat.round = 1; ch.combat.used = {}; ch.combat.adj = {}; ch.combat.carry = {}; ch.combat.ready = null; ch.combat.delayed = false; ch.combat.encounter = num(ch.combat.encounter) + 1;
   for (const f of ch.features) if (f.uses && ['encounter','round'].includes(f.uses.per)) f.usesLeft = null;
   T(events, 'Round 1', 'round', { sub: 'Encounter started', big: true });
@@ -797,6 +798,13 @@ E.nextRound = (ch, events) => {
   window.CampaignRules35?.fastHeal(ch,events);
 };
 E.endEncounter = (ch, events) => {
+  const start=ch.combat.opening;
+  if(start && ch.combat.inCombat){
+    const hp=E.healthPool(ch)?.cur;
+    ch.lastFight={rounds:ch.combat.round, start:start.hp,end:hp,at:Date.now(),
+      events:ch.log.filter(x=>x.t>=start.time && x.r>0).slice(0,40).reverse().map(x=>({r:x.r,text:x.text}))};
+    delete ch.combat.opening;
+  }
   try { if (window.Body35 && window.Body35.offerAmmoBack) setTimeout(() => window.Body35.offerAmmoBack(ch), 300); } catch (e) { /* no gear */ }
   for (const f of ch.features) if (isOn(f)) fire(ch, f, 'encEnd', events);
   for (const f of ch.features) if (f.on && f.left === 'enc') E.deactivate(ch, f.id, events, 'encounter over');

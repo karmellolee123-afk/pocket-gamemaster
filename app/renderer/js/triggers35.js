@@ -75,13 +75,17 @@ T.after = (ch, before, ev) => {
   if (fight && round > before.round) k.add('turnStart');
   if (sounds.has('rest')) k.add('rest');
   const used = lastUsed; lastUsed = null; if (used) k.add('abilityUsed');
+  window.Play61?.notify(ch,k);
   setTimeout(() => { if(App() && App().ch===ch) run(k, { used }); }, 0);
 };
 // dice: crits, natural 20s and 1s, attacks, saves against a known DC
 // Individual attack attempts and explicit outcomes are separate events.
 function enqueue(k, characterId) { const ch=App()&&App().ch; if(!ch||(characterId!=null&&ch.id!==characterId))return; setTimeout(()=>{if(App()&&App().ch===ch)run(k);},0); }
 function outcome(h,id){ if(!h||!h._resolved||!h.hit)return; const k=new Set(['hit']); if(h.confirmed)k.add('confirmedCrit'); enqueue(k,id); }
-T.receiveHit = () => { const ch=App()&&App().ch; if(ch) enqueue(new Set(['hitReceived']),ch.id); };
+T.receiveHit = () => {
+  const ch=App()?.ch;if(!ch)return;
+  const events=new Set(['hitReceived']);window.Play61?.notify(ch,events);enqueue(events,ch.id);
+};
 document.addEventListener('pg:attackResolved',e=>{const r=e.detail;if(r&&!r.secret)outcome(r.hit,r.characterId);});
 document.addEventListener('pg:roll',e=>{
  const r=e.detail;if(!r||r.secret)return;

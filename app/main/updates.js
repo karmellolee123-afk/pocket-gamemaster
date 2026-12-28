@@ -11,6 +11,16 @@ const log = (msg) => {
 };
 
 function setup(app, ipcMain, getWin) {
+  const backup=()=>{
+    try {
+      const count=require('./store').snapshotBeforeUpdate(app.getVersion());
+      log('Saved '+count+' character copies before update');
+    } catch(error){
+      log('Character snapshot failed: '+error.message);
+      send({state:'error',message:'Pre-update backup failed. Export your characters before closing.'});
+    }
+  };
+  app.on('will-quit',()=>{if(ready)backup();});
   try { logFile = path.join(app.getPath('userData'), 'updates.log'); } catch (e) { logFile = null; }
   ipcMain.handle('app:update:install', () => { if (ready) { log('installing now (Restart now)'); ready.quitAndInstall(false, true); } return !!ready; });
   ipcMain.handle('app:update:check', () => check(true));
@@ -31,7 +41,7 @@ function setup(app, ipcMain, getWin) {
     const pct = Math.floor((p && p.percent) || 0);
     if (pct >= lastPct + 10 || pct === 100) { lastPct = pct; log('downloaded ' + pct + '%'); win = getWin(); send({ state: 'progress', percent: pct }); }
   });
-  autoUpdater.on('update-downloaded', (i) => { log('downloaded v' + (i && i.version) + ', ready to install'); win = getWin(); ready = autoUpdater; send({ state: 'ready', version: i && i.version }); });
+  autoUpdater.on('update-downloaded', (i) => { log('downloaded v' + (i && i.version) + ', ready to install'); win = getWin(); ready = autoUpdater; backup(); send({ state: 'ready', version: i && i.version }); });
   autoUpdater.on('error', (err) => { const m = (err && err.message) || String(err); log('error ' + m); win = getWin(); send({ state: 'error', message: m.split('\n')[0].slice(0, 200) }); });
   check = (manual) => { if (manual) log('manual check'); return autoUpdater.checkForUpdates().then(() => true).catch(() => false); };
   setTimeout(check, 8000);

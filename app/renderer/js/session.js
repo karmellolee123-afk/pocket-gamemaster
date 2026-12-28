@@ -402,6 +402,7 @@
     'Session',
     'Encounter',
     'Merchant',
+    'Bestiary','Decision','Contract','Rival','Guild','Title','Stronghold','Training','Research','Watch','Weather','Consequence',
     'Secret',
   ];
   const links = (x, y) => x.id !== y.id && (x.body || '').toLowerCase().includes('@' + y.title.toLowerCase());
@@ -415,7 +416,7 @@
       btn('legacy', 'Record legacy') +
       (dm() ? btn('prep', 'DM prep') : '') +
       '</div>' +
-      field('filter', 'Filter the timeline') +
+      field('filter', 'Find by title, type, objective, date or faction') +
       '<div id="timeline">' +
       timeline('') +
       '</div>'
@@ -426,10 +427,11 @@
       visible()
         .slice()
         .reverse()
-        .filter((x) => (x.title + ' ' + x.type + ' ' + x.body).toLowerCase().includes(q.toLowerCase()))
+        .filter((x) => [x.title,x.type,x.body,x.day,x.deadline,x.affiliation,x.outcome,...(x.tasks||[]).map(t=>t.text)].join(' ').toLowerCase().includes(q.toLowerCase()))
         .map((x) =>
           line(
-            '<small>' + date(x.at) + ' · ' + esc(x.type) + '</small><br>' + esc(x.title) + (x.done ? ' ✓' : ''),
+            '<small>' + date(x.at) + ' · ' + esc(x.type) + '</small><br>' + esc(x.title) + (x.done ? ' ✓' : '') +
+            '<br><small>'+esc([x.day,x.affiliation,x.deadline&&!x.done?'Due '+x.deadline:'',x.tasks?.length?x.tasks.filter(t=>t.done).length+'/'+x.tasks.length+' objectives':''].filter(Boolean).join(' · '))+'</small>',
             btn('read', 'Open', x.id),
           ),
         )
@@ -443,6 +445,11 @@
       x.id ? 'Edit entry' : 'New entry',
       select('type', allowed, x.type) +
         field('title', 'Title', x.title) +
+        '<details><summary>Calendar, objectives and relationships</summary>'+
+        field('day','Campaign date',x.day??window.WorldTime35?.label)+field('deadline','Due by',x.deadline)+
+        field('affiliation','Faction or contact',x.affiliation)+field('standing','Reputation or relationship',x.standing)+
+        field('outcome','Reward, decision or consequence',x.outcome)+
+        '<label>Objectives · one per line<textarea id="objectives" maxlength="3000">'+esc((x.tasks||[]).map(t=>t.text).join('\n'))+'</textarea></label></details>'+
         '<label>Details · use @Title to link another entry<textarea id="body" maxlength="8000">' +
         esc(x.body) +
         '</textarea></label>' +
@@ -469,7 +476,8 @@
         ' · ' +
         date(x.at) +
         '</small><p>' +
-        esc(x.body) +
+        esc(x.body) + '</p><p>'+esc([x.day,x.deadline&&'Due '+x.deadline,x.affiliation,x.standing,x.outcome].filter(Boolean).join(' · '))+
+        '</p>'+ (x.tasks||[]).map((t,i)=>line(esc(t.text),x.locked?(t.done?'✓':'○'):btn('objective',t.done?'✓ Done':'Complete',String(i)))).join('')+'<p>'+
         '</p><div class="row">' +
         (x.locked ? '' : btn('edit', 'Edit')) +
         btn('lock', x.locked ? 'Unlock' : 'Lock') +
@@ -795,6 +803,8 @@
       title: k === 'NPC' ? person : k + ' · ' + name,
       body:
         pick(options) +
+        (k==='NPC'?'\nTemperament — '+pick(['Watchful','Generous','Blunt','Suspicious','Restless'])+
+          '\nGoal — '+pick(['Protect a sibling','Pay a debt','Discredit a rival','Win guild membership','Clear an old accusation']):'') +
         '.\n\nContact — ' +
         person +
         '\nPlace — ' +
@@ -1038,7 +1048,9 @@
         updated: Date.now(),
         type,
         title,
-        body: val('body'),
+        body: val('body'),day:val('day'),deadline:val('deadline'),affiliation:val('affiliation'),
+        standing:val('standing'),outcome:val('outcome'),
+        tasks:[...new Set(val('objectives').split(/\n/).map(s=>s.trim()).filter(Boolean))].map(text=>({text,done:!!x?.tasks?.some(t=>t.text===text&&t.done)})),
         done: $('#done').checked,
         memory: type !== 'Secret' && $('#memory').checked,
       };
@@ -1049,6 +1061,10 @@
       });
       return draw('Journal');
     }
+    if(k==='objective'&&x&&!x.locked&&x.tasks?.[+v]){
+      edit('Update objective',()=>{x.tasks[+v].done=!x.tasks[+v].done;});
+      return show(read(x));
+    }
     if (k === 'read') return show(read(entries.find((x) => x.id === v)));
     if (k === 'edit' && x && !x.locked) return show(editor(x));
     if (k === 'lock' && x) {
@@ -1058,20 +1074,23 @@
     if (k === 'reveal' && dm() && F.connected && F.status.isGM && x && x.type !== 'Secret') {
       return show(
         card(
-          'Share with all linked players?',
+          'Share visible text?',
           '<p>' +
             esc(x.title) +
             '\n' +
             esc(x.body.slice(0, 2000)) +
             '</p>' +
+            '<label>Recipient<select id="recipient"><option value="all">Everyone</option>'+
+            (F.party||[]).filter(p=>!p.isGM&&p.userId).map(p=>'<option value="'+esc(p.userId)+'">'+esc(p.name)+'</option>').join('')+
+            '</select></label><p>Foundry records are public. Keep secrets local.</p>'+
             btn('confirmShare', 'Send visible text') +
             btn('read', 'Cancel', x.id),
         ),
       );
     }
     if (k === 'confirmShare' && dm() && F.connected && F.status.isGM && x && x.type !== 'Secret') {
-      const result = await F.sendGM({ note: x.title + '\n' + x.body.slice(0, 2000) }, 'all');
-      return warn(result?.ok ? 'Sent to the party.' : 'Delivery failed.');
+      const result = await F.sendGM({ note: x.title + '\n' + x.body.slice(0, 2000) }, val('recipient'));
+      return warn(result?.ok ? 'Sent to selected recipients.' : 'Delivery failed.');
     }
     if (k === 'ask' && x && x.type !== 'Secret') return show(ai(x));
     if (k === 'sendAI') {

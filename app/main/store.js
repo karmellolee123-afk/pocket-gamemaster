@@ -125,4 +125,19 @@ function setSettings(patch) {
   return settings;
 }
 
-module.exports = { history, readVersion, init, dataDir, listCharacters, saveCharacter, removeCharacter, getSettings, setSettings, takeRecoveries, readBackup, validChar };
+// Copy only validated character data. Never export settings or connection credentials.
+function snapshotBeforeUpdate(version) {
+  if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('Invalid desktop version');
+  const dest=path.join(root,'Before updates',version);
+  fs.mkdirSync(dest,{recursive:true});
+  let count=0;
+  for(const file of fs.readdirSync(charDir,{withFileTypes:true})){
+    if(!file.isFile()||!file.name.endsWith('.json')||SKIP.test(file.name))continue;
+    const text=readOr(path.join(charDir,file.name));
+    if(!validChar(text))continue;
+    writeAtomic(path.join(dest,file.name),text);
+    count++;
+  }
+  return count;
+}
+module.exports = { snapshotBeforeUpdate, history, readVersion, init, dataDir, listCharacters, saveCharacter, removeCharacter, getSettings, setSettings, takeRecoveries, readBackup, validChar };
