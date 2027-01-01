@@ -21,12 +21,12 @@
  <path d="M980 500V360L1000 340L1050 340L1070 360V500Z"/><rect x="1010" y="300" width="6" height="40"/><circle cx="1013" cy="298" r="4" fill="#ff8a2a"/>
 </g>
 <path d="M0 440L120 428L260 446L420 430L600 450L780 432L960 448L1200 430V500H0Z" fill="#1c1512"/>
-<use href="#ship" transform="translate(560 150) scale(1.1)"/>
+<g><animateTransform attributeName="transform" type="translate" values="-60 8;60 -8;-60 8" dur="40s" repeatCount="indefinite"/><use href="#ship" transform="translate(560 150) scale(1.1)"/>
 <use href="#ship" transform="translate(640 178) scale(.7)"/>
 <use href="#ship" transform="translate(700 130) scale(.5)"/>
-<path d="M560 150L420 165M640 178L540 188M700 130L640 135" stroke="#ffd7a0" stroke-opacity=".35" stroke-width="2"/>
+<path d="M560 150L420 165M640 178L540 188M700 130L640 135" stroke="#ffd7a0" stroke-opacity=".35" stroke-width="2"/></g>
 <g fill="none" stroke="#ff8a2a" stroke-width="2" opacity=".55">
  <path d="M40 40H120M40 40V100M1160 40H1080M1160 40V100M40 460H120M40 460V400M1160 460H1080M1160 460V400"/>
- <circle cx="600" cy="250" r="26" stroke="#7fe1ff"/><path d="M600 214V230M600 270V286M564 250H580M620 250H636" stroke="#7fe1ff"/>
+ <circle cx="600" cy="250" r="26" stroke="#7fe1ff"><animate attributeName="r" values="26;30;26" dur="3s" repeatCount="indefinite"/></circle><path d="M600 214V230M600 270V286M564 250H580M620 250H636" stroke="#7fe1ff"/>
 </g>
 </svg>

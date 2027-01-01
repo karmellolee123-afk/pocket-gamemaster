@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.63
+
+Big moments for the Frontier Pilot and Northern Saga layouts. All effects are drawn for Pocket Gamemaster and stop when motion is turned off.
+
+**Frontier Pilot**
+- **Neural-link boot-up** when you switch to it: a scan line sweeps the screen, your name types in, the HUD corners lock on.
+- **Drop inbound** when a fight starts: a streak falls from the sky, an impact flash and the screen shakes.
+- **Core online** burst on a natural 20; **upgrade installed** when you level up.
+- **Lock-on brackets** close around your target card when you pick a new target.
+- The movement pill becomes a **speed readout**; panels get a **scan sweep** on hover; dropships drift across the backdrop.
+
+**Northern Saga**
+- A **compass bar** at the top with your **active quests as gold markers** (hover for the name).
+- A **location banner** fades in when you change section ("Gear", "The Campfire", "Journal"…).
+- A **shockwave** when a fight starts.
+- **Level up** draws a **star constellation** with "Your legend grows".
+- A natural 20 pulls **glowing spirit wisps** into your portrait.
+- The **northern lights shimmer**, smoke rises from the hall, fog drifts, and snow keeps falling.
+
 ## 0.3.62
 
 Two new whole-app layouts (the palette button next to Menu, or Settings → Interface layouts). No Link module update needed.
