@@ -79,7 +79,7 @@ M.saga = {
 };
 M.arena = {
   boot: (d) => ['arena boot', '<div class="lines"></div><div class="cutin"><b>' + esc(d.name) + '</b></div>' + card('', 'ENTERS THE ARENA!', ''), 2000],
-  fight: () => ['arena fight', '<div class="lines"></div><div class="call c1">ROUND 1</div><div class="call c2">READY?</div><div class="call c3">FIGHT!</div>', 2600, 'shake'],
+  fight: (d) => { const T = window.Target35 && window.Target35.state ? window.Target35.state() : null; const foe = T ? T.name : 'Challenger'; return ['arena fight', '<div class="vs-l"><span>' + esc(d.name) + '</span></div><div class="vs-r"><span>' + esc(foe) + '</span></div><div class="vs">VS</div><div class="call c2">READY?</div><div class="call c3">FIGHT!</div>', 3000, 'shake']; },
   end: () => ['arena end', '<div class="flashw"></div><div class="call ko">K.O.!</div>', 2000, 'impact'],
   crit: (d) => ['arena crit', '<div class="dark"></div><div class="lines"></div><div class="cutin"><b>' + esc(d.name) + '</b></div><div class="call crit">CRITICAL!!</div>', 1900, 'impact'],
   level: (d) => ['arena level', '<div class="aura"></div><div class="lines"></div>' + card('LEVEL ' + d.level, 'POWER UP!', ''), 2200],
@@ -174,7 +174,6 @@ LFX.tick = () => {
 };
 document.addEventListener('pg:roll', (e) => {
   const r = e.detail; if (!r || r.secret || r._lfx) return; r._lfx = true;
-  if (r.kind === 'attack') LFX.combo();
   const nat = r.nat20 || (Array.isArray(r.hits) && r.hits.some((h) => h && h.nat20));
   if (nat) LFX.moment('crit');
 });

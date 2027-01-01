@@ -2383,3 +2383,63 @@ body.sb-locked
 .skin-vault #layout-menu header h1::after { content: '▌'; margin-left: 6px; }
 #app.skin-vault:not(.no-motion) #layout-menu[open] section { animation: v-on .45s ease-out; }
 @keyframes v-on { 0% { transform: scaleY(.01) scaleX(.6); filter: brightness(4) } 45% { transform: scaleY(.01) scaleX(1) } 100% { transform: none; filter: none } }
+
+/* ================= Arena Clash HUD (arena35.js) ================= */
+#arenaHud { position: sticky; top: 0; z-index: 6; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 14px; padding: 10px 6px 18px; margin: -6px 0 8px; background: linear-gradient(180deg, #0a0620ee, #0a062099 70%, transparent); }
+#arenaHud .ah-side { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+#arenaHud .ah-side.mirror { flex-direction: row-reverse; text-align: right; }
+#arenaHud .ah-pic { flex: none; width: 76px; height: 76px; border: 3px solid #fff; background: linear-gradient(135deg, #1b7fd6, #0a2f7a); clip-path: polygon(0 0, 100% 0, 100% 78%, 78% 100%, 0 100%); display: grid; place-items: center; overflow: hidden; box-shadow: inset 0 0 0 2px #0a0620; }
+#arenaHud .mirror .ah-pic { background: linear-gradient(225deg, #ff3b3b, #7a0f1d); clip-path: polygon(0 0, 100% 0, 100% 100%, 22% 100%, 0 78%); }
+#arenaHud .ah-pic img { width: 100%; height: 100%; object-fit: cover; }
+#arenaHud .ah-pic b { font: 52px Poster, Impact; color: #fff; -webkit-text-stroke: 2px #0a0620; }
+#arenaHud .ah-main { flex: 1; min-width: 0; }
+#arenaHud .ah-name { font: 24px/1 Poster, Impact; font-style: italic; letter-spacing: 1.5px; color: #fff; -webkit-text-stroke: 1px #0a0620; text-shadow: 3px 3px 0 #0a0620; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#arenaHud .ah-name small { font: 700 12px Round, sans-serif; letter-spacing: 1px; color: #b9a8ee; margin-left: 10px; -webkit-text-stroke: 0; text-shadow: none; font-style: normal; }
+#arenaHud .ah-bar { position: relative; height: 26px; margin: 6px 0 4px; background: #0a0620; border: 3px solid #fff; transform: skewX(-24deg); box-shadow: 4px 4px 0 #0a0620, inset 0 0 0 2px #0a0620; overflow: hidden; }
+#arenaHud .mirror .ah-bar { transform: skewX(24deg); }
+#arenaHud .ah-bar > i { position: absolute; top: 0; bottom: 0; left: 0; transition: width .35s ease; }
+#arenaHud .mirror .ah-bar > i { left: auto; right: 0; }
+#arenaHud .ah-trail { background: #ff2a3a; transition: width .9s ease .1s !important; }
+#arenaHud .ah-fill { background: linear-gradient(180deg, #fff6b0 0, #ffe14a 30%, #ffb000 70%, #e07a00 100%); box-shadow: inset 0 -4px 0 #0003, inset 0 3px 0 #fff8; }
+#arenaHud .ah-fill.full { background: linear-gradient(180deg, #d9ffb8 0, #7dff5a 30%, #3ccf2e 70%, #1f9a1e 100%); }
+#arenaHud .ah-temp { background: linear-gradient(180deg, #c8f3ff, #4fd2ff 40%, #1b7fd6); }
+#arenaHud .mirror .ah-temp { display: none; }
+#arenaHud .ah-sub { display: flex; align-items: center; gap: 10px; }
+#arenaHud .mirror .ah-sub { flex-direction: row-reverse; }
+#arenaHud .ah-num { font: 18px Poster, Impact; letter-spacing: 1px; color: #ffe14a; -webkit-text-stroke: 1px #0a0620; }
+#arenaHud .ah-mate { display: inline-flex; align-items: center; gap: 4px; }
+#arenaHud .ah-mpic { width: 26px; height: 26px; border: 2px solid #fff; background: #1b7fd6; display: grid; place-items: center; overflow: hidden; font-style: normal; }
+#arenaHud .ah-mpic img { width: 100%; height: 100%; object-fit: cover; } #arenaHud .ah-mpic b { font: 16px Poster, Impact; color: #fff; }
+#arenaHud .ah-mbar { width: 60px; height: 8px; background: #0a0620; border: 1px solid #fff; transform: skewX(-24deg); position: relative; overflow: hidden; }
+#arenaHud .ah-mbar i { position: absolute; inset: 0 auto 0 0; background: #ffe14a; }
+#arenaHud .ah-empty .ah-name { color: #b9a8ee; } #arenaHud .ah-empty .ah-num { color: #b9a8ee; -webkit-text-stroke: 0; font: 700 12px Round; }
+#arenaHud .ah-timer { width: 86px; height: 86px; border-radius: 50%; display: grid; place-items: center; align-content: center; background: radial-gradient(circle at 50% 35%, #3a2a8e, #140c33 70%); border: 4px solid #fff; box-shadow: 0 0 0 3px #0a0620, 0 0 24px #ffb00055; }
+#arenaHud .ah-timer small { font: 11px Poster, Impact; letter-spacing: 2px; color: #b9a8ee; line-height: 1; }
+#arenaHud .ah-timer b { font: 44px/1 Poster, Impact; color: #fff; -webkit-text-stroke: 2px #0a0620; }
+#arenaHud .ah-timer.live { border-color: #ffe14a; box-shadow: 0 0 0 3px #0a0620, 0 0 30px #ffb000aa; }
+#arenaHud .ah-timer.live b { color: #ffe14a; }
+#arenaHud .ah-orbs { grid-column: 1 / -1; justify-self: center; display: flex; gap: 6px; margin-top: -8px; }
+#arenaHud .ah-orbs i { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #4a3a7a, #1d1147); border: 1px solid #6b55b8; display: grid; place-items: center; font-style: normal; }
+#arenaHud .ah-orbs i b { font: 9px Poster, Impact; color: #6b55b8; }
+#arenaHud .ah-orbs i.on { background: radial-gradient(circle at 35% 30%, #fff6b0, #ffb000 55%, #c75a00); border-color: #fff; box-shadow: 0 0 10px #ffb000; }
+#arenaHud .ah-orbs i.on b { color: #7a1c00; }
+#app:not(.no-motion) #arenaHud .ah-orbs i.on { animation: ah-orb 2.4s ease-in-out infinite; }
+@keyframes ah-orb { 50% { box-shadow: 0 0 18px #ffe14a } }
+#app.skin-arena .gl-hero .gl-bar.hp { display: none; }
+/* energy gauges */
+#app.skin-arena .dock .pool.ki-gauge { position: relative; display: flex; align-items: center; gap: 6px; }
+#app.skin-arena .dock .pool .ki-emb { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 22px/1 Poster, Impact; color: #fff; -webkit-text-stroke: 1.5px #0a0620; background: radial-gradient(circle at 50% 35%, #4fd2ff, #1b7fd6 60%, #0a2f7a); border: 3px solid #fff; box-shadow: 0 0 0 2px #0a0620, 0 0 14px #4fd2ff88; }
+#app.skin-arena .dock .pool.ki-gauge .bar { flex: 1; height: 14px; border-radius: 0; transform: skewX(-24deg); border: 2px solid #fff; background: #0a0620; }
+#app.skin-arena .dock .pool.ki-gauge .bar .fill { background: linear-gradient(180deg, #c8f3ff, #4fd2ff 40%, #1b7fd6) !important; -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 calc(100% / var(--segs, 7) - 3px), transparent calc(100% / var(--segs, 7) - 3px) calc(100% / var(--segs, 7))); mask-image: repeating-linear-gradient(90deg, #000 0 calc(100% / var(--segs, 7) - 3px), transparent calc(100% / var(--segs, 7) - 3px) calc(100% / var(--segs, 7))); }
+#app.skin-arena:not(.no-motion) .dock .pool.ki-full .ki-emb { animation: ki-pulse 1.2s ease-in-out infinite; }
+@keyframes ki-pulse { 50% { box-shadow: 0 0 0 2px #0a0620, 0 0 26px #7ee0ff; transform: scale(1.08) } }
+/* the menu as a character-select roster */
+.skin-arena #layout-menu .destinations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; justify-items: stretch; }
+.skin-arena #layout-menu .destinations button { flex-direction: column; justify-content: center; min-width: 0; aspect-ratio: 1.15; padding: 10px; font-size: clamp(14px, 2vh, 22px); transform: none; clip-path: polygon(0 0, 100% 0, 100% 82%, 82% 100%, 0 100%); background: linear-gradient(160deg, #2a1a66, #140c33); }
+.skin-arena #layout-menu .destinations button .ic { width: 7vh; height: 7vh; }
+.skin-arena #layout-menu .destinations button em { position: absolute; top: 6px; left: 8px; font: 14px Poster, Impact; }
+.skin-arena #layout-menu .destinations .selected { transform: scale(1.06); background: linear-gradient(160deg, #ffe14a, #ff8a00); box-shadow: 0 0 0 4px #fff, 0 0 30px #ffb000; }
+#app.skin-arena:not(.no-motion) #layout-menu .destinations .selected { animation: roster-pulse 1s ease-in-out infinite; }
+@keyframes roster-pulse { 50% { box-shadow: 0 0 0 4px #fff, 0 0 44px #ffe14a } }
+.skin-arena #layout-menu figure .ic { width: 34vh; height: 34vh; }
+.skin-arena #layout-menu figcaption { font-size: 5vh; }

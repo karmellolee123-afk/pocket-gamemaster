@@ -138,7 +138,7 @@
 .m-arena .lines { position: absolute; inset: -20%; background: repeating-conic-gradient(from 0deg at 50% 50%, #ffffff2a 0 2deg, transparent 2deg 9deg); animation: a-spin 2.4s linear forwards, m-life 2.4s forwards; mask-image: radial-gradient(circle, transparent 18%, #000 45%); }
 @keyframes a-spin { to { transform: rotate(25deg) scale(1.15) } }
 .m-arena .call { position: absolute; font: clamp(70px, 13vw, 200px)/1 Poster, Impact, sans-serif; font-style: italic; color: #fff; -webkit-text-stroke: 4px #140c33; text-shadow: 8px 8px 0 #ff6a00, 0 0 40px #ffb000; opacity: 0; }
-.m-arena .c1 { animation: a-call .8s 0s forwards; } .m-arena .c2 { color: #ffe14a; animation: a-call .8s .8s forwards; } .m-arena .c3 { color: #ffe14a; animation: a-call-end 1s 1.6s forwards; }
+.m-arena .c2 { color: #fff; animation: a-call .8s 1.3s forwards; } .m-arena .c3 { color: #ffe14a; animation: a-call-end 1s 2s forwards; }
 @keyframes a-call { 0% { opacity: 0; transform: scale(2.2) skewX(-12deg) } 20% { opacity: 1; transform: scale(1) skewX(-12deg) } 80% { opacity: 1 } 100% { opacity: 0; transform: translateX(80px) skewX(-12deg) } }
 @keyframes a-call-end { 0% { opacity: 0; transform: scale(3) skewX(-12deg) } 15% { opacity: 1; transform: scale(.95) skewX(-12deg) } 25% { transform: scale(1.05) skewX(-12deg) } 80% { opacity: 1 } 100% { opacity: 0; transform: scale(1.4) skewX(-12deg) } }
 .m-arena .ko { color: #ff3b3b; animation: a-call-end 1.8s forwards; }
@@ -157,11 +157,12 @@
 .m-arena.m-level .mc { margin-top: 0; }
 .m-arena .aura { position: absolute; bottom: -10%; width: 60vmin; height: 90vmin; background: radial-gradient(ellipse at 50% 80%, #fff6b0, #ffb000aa 30%, transparent 65%); filter: blur(6px); animation: a-aura .35s ease-in-out 6 alternate, m-life 2.2s forwards; }
 @keyframes a-aura { from { transform: scaleX(.9) } to { transform: scaleX(1.1) translateY(-10px) } }
-#arenaCombo { position: fixed; right: 30px; top: 30%; z-index: 8999; pointer-events: none; font-family: Poster, Impact, sans-serif; font-style: italic; text-align: right; opacity: 0; transform: translateX(40px); }
+#arenaCombo { position: fixed; left: 40px; top: 34%; z-index: 8999; pointer-events: none; font-family: Poster, Impact, sans-serif; font-style: italic; text-align: left; opacity: 0; transform: translateX(-40px); }
 #arenaCombo b { display: block; font-size: 90px; line-height: .9; color: #ffe14a; -webkit-text-stroke: 3px #140c33; text-shadow: 5px 5px 0 #ff6a00; }
 #arenaCombo span { font-size: 30px; color: #fff; -webkit-text-stroke: 1.5px #140c33; letter-spacing: 3px; }
+#arenaCombo em { display: block; font-style: italic; font-size: 20px; color: #7ee0ff; -webkit-text-stroke: 1px #0a0620; letter-spacing: 2px; }
 #arenaCombo.go { animation: a-combo 2.6s ease forwards; }
-@keyframes a-combo { 0% { opacity: 0; transform: translateX(40px) scale(1.5) } 10% { opacity: 1; transform: none } 80% { opacity: 1 } 100% { opacity: 0; transform: translateX(20px) } }
+@keyframes a-combo { 0% { opacity: 0; transform: translateX(-40px) scale(1.5) } 10% { opacity: 1; transform: none } 80% { opacity: 1 } 100% { opacity: 0; transform: translateX(20px) } }
 
 /* ---------- every other skin ---------- */
 .m-plain .mc { color: var(--ink, #fff); padding: 16px 44px; background: var(--panel, #1a1410); border: 1px solid var(--gold, #d4aa50); box-shadow: 0 0 0 4px #0008, 0 20px 40px #000a; animation: m-pop 1.5s forwards; font-family: var(--font-head, serif); }
@@ -185,3 +186,21 @@
 .w-saga span { background: #0b0f16; animation: w-fade .45s ease forwards; }
 @keyframes w-fade { 0% { opacity: .6 } 100% { opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { #lfx, #arenaCombo { display: none } #app.lfx-shake, #app.lfx-shake-hard { animation: none } }
+
+/* Arena: VS intro */
+.m-arena .vs-l, .m-arena .vs-r { position: absolute; top: 0; bottom: 0; width: 56%; display: grid; align-items: center; overflow: hidden; animation: a-vs 3s cubic-bezier(.7,0,.2,1) forwards; }
+.m-arena .vs-l { left: 0; background: linear-gradient(120deg, #1b7fd6, #0a2f7a); clip-path: polygon(0 0, 100% 0, 82% 100%, 0 100%); --from: -100%; }
+.m-arena .vs-r { right: 0; background: linear-gradient(300deg, #ff3b3b, #7a0f1d); clip-path: polygon(18% 0, 100% 0, 100% 100%, 0 100%); --from: 100%; text-align: right; }
+.m-arena .vs-l span, .m-arena .vs-r span { font: clamp(40px, 7vw, 110px)/1 Poster, Impact; font-style: italic; color: #fff; -webkit-text-stroke: 3px #0a0620; text-shadow: 6px 6px 0 #0a0620; padding: 0 8%; }
+@keyframes a-vs { 0% { transform: translateX(var(--from)) } 14% { transform: none } 40% { transform: none; opacity: 1 } 52% { opacity: 0 } 100% { opacity: 0 } }
+.m-arena .vs { position: absolute; font: clamp(90px, 14vw, 220px)/1 Poster, Impact; font-style: italic; color: #ffe14a; -webkit-text-stroke: 5px #0a0620; text-shadow: 0 0 40px #ffb000; animation: a-vsl 3s ease forwards; }
+@keyframes a-vsl { 0% { opacity: 0; transform: scale(4) rotate(-10deg) } 12% { opacity: 0 } 20% { opacity: 1; transform: scale(.9) rotate(-6deg) } 26% { transform: scale(1) rotate(-6deg) } 40% { opacity: 1 } 50% { opacity: 0; transform: scale(1.6) rotate(-6deg) } 100% { opacity: 0 } }
+/* Arena: super move cut-in */
+.m-arena.m-super .lb { position: absolute; left: 0; right: 0; height: 14vh; background: #000; animation: a-lb 1.7s ease forwards; }
+.m-arena.m-super .lb.top { top: 0; --y: -100% } .m-arena.m-super .lb.bot { bottom: 0; --y: 100% }
+@keyframes a-lb { 0% { transform: translateY(var(--y)) } 15% { transform: none } 80% { transform: none } 100% { transform: translateY(var(--y)) } }
+.m-arena .sm-name { position: relative; text-align: center; animation: a-sm 1.7s ease forwards; }
+.m-arena .sm-name small { display: block; font: 26px Poster, Impact; letter-spacing: 3px; color: #7ee0ff; -webkit-text-stroke: 1px #0a0620; }
+.m-arena .sm-name b { display: block; font: clamp(44px, 8vw, 120px)/1 Poster, Impact; font-style: italic; color: #fff; -webkit-text-stroke: 3px #0a0620; text-shadow: 0 0 30px #4fd2ff, 6px 6px 0 #1b7fd6; }
+@keyframes a-sm { 0% { opacity: 0; transform: translateX(-30vw) skewX(-20deg) } 18% { opacity: 1; transform: skewX(-8deg) } 80% { opacity: 1; transform: translateX(3vw) skewX(-8deg) } 100% { opacity: 0; transform: translateX(30vw) skewX(-20deg) } }
+.m-arena.m-super .lines { background: repeating-conic-gradient(from 0deg at 50% 50%, #7ee0ff33 0 2deg, transparent 2deg 8deg); }

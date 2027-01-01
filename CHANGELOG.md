@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.65
+
+Arena Clash rebuilt as a real fighting-game screen.
+- **A versus HUD across the top**: your portrait and name on the left with a long slanted health bar (green at full, yellow once hurt, blue for temporary HP, a red trail that drains after a hit) and your two party members' mini bars under it; **your target mirrored on the right** with its health (or how hurt it looks) and AC; the **round in a medallion** in the middle (∞ outside a fight).
+- **Energy gauges**: every resource bar on the quick bar becomes a segmented blue gauge with a big stock number that pulses when full.
+- **Inspiration as 7 glowing orbs** under the medallion.
+- **Fight start**: the screen splits blue vs red with your name against your target's, a big **VS**, then **READY? → FIGHT!**
+- **Super move cut-in**: using an ability that spends a resource letterboxes the screen and flashes its name over speed lines.
+- **Hit counter** on your side of the screen: hits this round plus the damage total.
+- **The menu is a character-select roster**: square tiles, the picked one glows gold, with a big icon beside it.
+
 ## 0.3.64
 
 A new layout, a much better terminal, and every layout's animations redone.
