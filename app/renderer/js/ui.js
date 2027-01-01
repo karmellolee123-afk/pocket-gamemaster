@@ -646,6 +646,8 @@ UI.toast = (t) => {
   return el;
 };
 UI.banner = (text, sub) => {
+  // the new per-layout moments replace the old centre banner
+  if (window.LayoutFX && window.LayoutFX.banner) return window.LayoutFX.banner(text, sub);
   const b = $('#banner');
   b.innerHTML = '<b>' + esc(text) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '');
   b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
@@ -661,13 +663,10 @@ UI.float = (ev) => {
   el.style.top = (r.top - ar.top - 6) + 'px';
   $('#app').appendChild(el);
   setTimeout(() => el.remove(), 1400);
-  if (ev.kind === 'loss' && App.settings.motion !== false) { const d = $('#dock'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); }
 };
 UI.flash = (ev) => {
   const p = $('#portrait'); if (!p) return;
-  p.style.setProperty('--aura', safeColor(ev.color) || 'var(--gold2)');
-  p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash');
-  FX.burst(safeColor(ev.color) || null);
+  // the old portrait aura and spark burst are retired (the layouts have their own moments now)
 };
 
 /* ---------- ambient particles ---------- */

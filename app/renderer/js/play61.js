@@ -222,8 +222,7 @@ function stages(ch){
 P.notify=(ch,events)=>{
   if(ch!==A.ch)return;
   if(events.has('confirmedCrit')&&ch.ui.critEffects&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
-    const banner=document.createElement('div');banner.className='play-critical';banner.textContent='Critical hit';
-    document.body.appendChild(banner);setTimeout(()=>banner.remove(),1100);
+    if(window.LayoutFX)window.LayoutFX.moment('crit');
   }
   if(events.has('combatEnd')&&ch.lastFight)UI.toast({text:'Encounter complete · '+ch.lastFight.rounds+' rounds',actions:[{label:'Review',fn:()=>{if(ch===A.ch)run('recap');}}]});
   if(mode(ch)==='Simple')return;

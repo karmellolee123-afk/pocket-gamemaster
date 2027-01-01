@@ -113,6 +113,16 @@ LFX.moment = (kind, data) => {
   if (el && fx === 'impact') setTimeout(() => shake(600, true), s === 'pilot' ? 650 : 120);
   return el;
 };
+/* banners from the game (a new round, a rest, an ability going off) in the layout's own style */
+LFX.banner = (text, sub) => {
+  text = String(text || ''); sub = String(sub || '');
+  if (/^Encounter (started|over)/i.test(text) || (/^Round 1$/i.test(text) && /Encounter started/i.test(sub))) return null; // the fight moments cover these
+  const s = skin();
+  if (!moving()) { if (UI.toast) UI.toast({ text, sub, kind: 'gold' }); return null; }
+  if (s === 'arena' && /!$/.test(text) && window.Arena35) { window.Arena35.superMove({ name: text.slice(0, -1) }); return null; }
+  if (s === 'saga') return LFX.play('m m-saga m-banner', '<div class="bn"><i></i><b>' + esc(text) + '</b><i></i></div>', 2400);
+  return LFX.play('m m-' + (M[s] ? s : 'plain') + ' m-card', card(sub, text, ''), 1500);
+};
 LFX.wipe = () => { const s = skin(); if (!M[s]) return; LFX.play('w w-' + s, '<span></span>', 520); };
 
 /* ---------- per-layout touches ---------- */

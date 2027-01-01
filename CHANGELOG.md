@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.66
+
+The old animations are gone; only each layout's own moments play now.
+- **The old centre-screen banner is retired.** "Round 2", rests and abilities going off now show in your layout's own style (slashed panels, speech bubble, terminal box, carved banner…). "Round 1 / Encounter started" and "Encounter over" no longer double up with the fight start and fight end moments.
+- **The old "Critical hit" text is gone**; a confirmed critical plays your layout's natural-20 moment instead.
+- **The old portrait glow and spark burst, and the quick bar shaking when you take damage, are gone.**
+- **The old layout menu pop-ins (Ink Riot's slam, Arcane Codex's page flip) are gone.**
+- In Arena Clash, an ability that fires on its own plays the super move cut-in.
+- With motion turned off, those messages show as a normal notification instead.
+
 ## 0.3.65
 
 Arena Clash rebuilt as a real fighting-game screen.

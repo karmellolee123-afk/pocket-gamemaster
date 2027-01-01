@@ -1648,30 +1648,6 @@ body.sb-locked
     padding-right: 238px !important;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  #app.skin-riot:not(.no-motion) #layout-menu figure {
-    animation: slam 0.18s ease-out;
-  }
-  #app.skin-clover:not(.no-motion) #layout-menu button .ic {
-    transition: transform 0.2s cubic-bezier(0.3, 1.9, 0.4, 1);
-  }
-  #app.skin-codex:not(.no-motion) #layout-menu figure {
-    animation: leaf 0.24s ease-out;
-    transform-origin: left;
-  }
-}
-@keyframes slam {
-  from {
-    transform: scale(0.78) rotate(-10deg);
-    opacity: 0;
-  }
-}
-@keyframes leaf {
-  from {
-    transform: perspective(900px) rotateY(-45deg);
-    opacity: 0.1;
-  }
-}
 #layout-menu figure p {
   margin: 8px auto 0;
   width: fit-content;
@@ -2224,10 +2200,6 @@ body.sb-locked
 #app.skin-saga:not(.no-motion) :is(.gl-box, .s35-card):hover { border-color: #b89a5e; }
 #app.skin-saga .dock .mv-pill { border-radius: 3px; border-color: #b89a5e; background: #1c2127; color: #d8ccb2; font-family: 'Palatino Linotype', Georgia, serif; }
 
-@keyframes lfx-fade { 0% { opacity: 0 } 12% { opacity: 1 } 80% { opacity: 1 } 100% { opacity: 0 } }
-@keyframes lfx-in { to { opacity: 1 } }
-@keyframes lfx-pop { 0% { opacity: 0; transform: scale(1.3) } 15% { opacity: 1; transform: none } 80% { opacity: 1 } 100% { opacity: 0 } }
-@media (prefers-reduced-motion: reduce) { #lfx { display: none } #app.lfx-shake { animation: none } }
 
 
 /* ================= Arena Clash: anime fighting-game HUD ================= */
