@@ -55,6 +55,7 @@
     orbit: 'A right-hand console, numbered instruments and a compact tactical readout.',
     pilot: 'A pilot\'s helmet HUD over a frontier world: hazard stripes, cut-corner panels and a left command rail.',
     saga: 'Carved stone and runes, a mountain hold under the northern lights, and falling snow.',
+    arena: 'An anime fighting-game HUD: huge slanted health bars, energy gauges, speed lines, combo counters and super flashes.',
     gilded: 'The familiar dark leather, antique gold and free-form dashboard.',
   };
   function choose(id) {

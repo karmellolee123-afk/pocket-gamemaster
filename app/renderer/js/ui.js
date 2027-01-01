@@ -81,6 +81,7 @@ UI.SKINS = [
   { id:'orbit', name:'Starwatch', note:'Tactical console · right instrument rail', layout:true, fx:'' },
   { id:'pilot', name:'Frontier Pilot', note:'Helmet HUD · hazard stripes · left command rail', layout:true, fx:'' },
   { id:'saga', name:'Northern Saga', note:'Carved stone · runes · snowy mountain hold', layout:true, fx:'snow' },
+  { id:'arena', name:'Arena Clash', note:'Anime fighter HUD · speed lines · super flashes', layout:true, fx:'' },
   { id: 'ashen', name: 'Ash & Ember', note: 'Soulslike stone & embers', fonts: 'Cormorant+Garamond:wght@500;600;700&family=EB+Garamond:wght@400;600', fx: 'embers' },
   { id: 'crystal', name: 'Crystal Menu', note: 'Classic JRPG windows', fonts: 'Nunito:wght@500;700;800', fx: 'stars' },
   { id: 'raid', name: 'Raid Frames', note: 'MMO unit frames & action bars', fonts: 'Marcellus&family=Source+Sans+3:wght@400;600;700', fx: '' },

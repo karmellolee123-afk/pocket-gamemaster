@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.64
+
+A new layout, a much better terminal, and every layout's animations redone.
+
+**Arena Clash (new layout)**
+- An anime fighting-game HUD: huge slanted gold health bar, energy-gauge resource bars, bold italic lettering, slanted panels and a speed-line arena behind everything.
+- **"ROUND 1… READY?… FIGHT!"** when a fight starts, a **character cut-in + "CRITICAL!!"** super flash on a natural 20, **"K.O.!"** when the fight ends, a **power-up aura** on level up, and a **combo counter** ("3 HITS") for attacks in the same round.
+
+**Vault Terminal, rebuilt as a real CRT**
+- Curved, vignetted screen with phosphor glow, a rolling scan bar, a subtle flicker and a blinking cursor on every heading.
+- Segmented bars, [ BRACKETED ] buttons, glowing icons, a hex-dump menu and a CRT power-on when the menu opens.
+- Boot-up text when you switch to it, **"!! HOSTILE DETECTED !!"** with static when a fight starts, typed **level-up** readout.
+
+**New animations for every layout**
+- Every layout now has its own moments for: switching to it, a fight starting, a fight ending, a natural 20, a level up, and a **transition when you change section**.
+- **Ink Riot**: slashing red/black/yellow panels, halftone, "BATTLE START!", a star-burst "CRITICAL!", "RANK UP!".
+- **Clover Cove**: falling leaves and petals, a bouncy speech bubble, sparkles for "Amazing!", a balloon on level up, a soft iris wipe.
+- **Starwatch**: radar sweeps, a red-alert pulse for "CONTACT", a targeting reticle for "DIRECT HIT", a scan-line wipe.
+- **Arcane Codex**: a wax seal slams down, runes fly out on a natural 20, a page-turn between sections.
+- **Frontier Pilot** and **Northern Saga** keep their drop-in, lock-on, compass, constellation and wisps, now with fight-end moments and section wipes.
+- Every other skin gets a clean card for fights, natural 20s and level ups.
+- Big hits shake the screen. All of it turns off with Settings → motion.
+
 ## 0.3.63
 
 Big moments for the Frontier Pilot and Northern Saga layouts. All effects are drawn for Pocket Gamemaster and stop when motion is turned off.
