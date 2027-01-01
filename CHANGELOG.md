@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.62
+
+Two new whole-app layouts (the palette button next to Menu, or Settings → Interface layouts). No Link module update needed.
+- **Frontier Pilot**: a pilot's helmet HUD over a frontier world at sunset: orange and cyan readouts, cut-corner panels, hazard-striped quick bar, a left command rail and a full-screen mission-style menu.
+- **Northern Saga**: carved stone, gold trim and runes, a mountain hold under the northern lights with falling snow, top shortcuts and a centred carved-stone menu.
+- All art is drawn for Pocket Gamemaster; your panel positions, colours and hotbars stay as they are.
+
 ## 0.3.61 (Link module 1.8.21)
 
 - Open Turn overview on the Field to review actions, timed effects, spells, and reactions. Review your last fight after combat.

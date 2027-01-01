@@ -53,6 +53,8 @@
     riot: 'Slashed banners, halftone print, chunky type and a comic strip of actions.',
     clover: 'A pocket phone, round inventory slots and a hillside village.',
     orbit: 'A right-hand console, numbered instruments and a compact tactical readout.',
+    pilot: 'A pilot\'s helmet HUD over a frontier world: hazard stripes, cut-corner panels and a left command rail.',
+    saga: 'Carved stone and runes, a mountain hold under the northern lights, and falling snow.',
     gilded: 'The familiar dark leather, antique gold and free-form dashboard.',
   };
   function choose(id) {

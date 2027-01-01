@@ -147,7 +147,7 @@
   background: repeating-linear-gradient(90deg, #387387 0 14px, #0a202e 14px 19px);
 }
 /* Common surfaces keep the existing component tokens, including user overrides. */
-#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex) {
+#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga) {
   --panel-bg: var(--panel);
   --btn-bg: var(--slot);
   --btn-ink: var(--ink);
@@ -225,7 +225,7 @@
   --radius: 4px;
   --relief: inset 3px 0 #318ea5;
 }
-#app:is(.skin-riot, .skin-orbit, .skin-clover, .skin-vault, .skin-codex)
+#app:is(.skin-riot, .skin-orbit, .skin-clover, .skin-vault, .skin-codex, .skin-pilot, .skin-saga)
   :is(
     .panel,
     .s35-card,
@@ -256,11 +256,11 @@
   border-radius: var(--radius);
   box-shadow: var(--relief);
 }
-#app:is(.skin-riot, .skin-orbit, .skin-clover, .skin-vault, .skin-codex) :is(.panel, .s35-card)::before,
-#app:is(.skin-riot, .skin-orbit, .skin-clover, .skin-vault, .skin-codex) :is(.panel, .s35-card)::after {
+#app:is(.skin-riot, .skin-orbit, .skin-clover, .skin-vault, .skin-codex, .skin-pilot, .skin-saga) :is(.panel, .s35-card)::before,
+#app:is(.skin-riot, .skin-orbit, .skin-clover, .skin-vault, .skin-codex, .skin-pilot, .skin-saga) :is(.panel, .s35-card)::after {
   display: none;
 }
-#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex)
+#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga)
   :is(
     .btn,
     .mini-btn,
@@ -281,7 +281,7 @@
   border: 1px solid var(--line2);
   border-radius: var(--radius);
 }
-#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex)
+#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga)
   :is(
     .btn,
     .mini-btn,
@@ -298,43 +298,43 @@
   border-color: var(--gold2);
   color: var(--bg);
 }
-#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex) :is(input, textarea, select).in {
+#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga) :is(input, textarea, select).in {
   background: var(--panel2);
   color: var(--ink);
   border: 1px solid var(--line2);
   border-radius: var(--radius);
 }
-#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex)
+#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga)
   :is(.topbar, .dock, #rpgMenu, .rpg-context, .modal-h, .modal-f, .gm-hud) {
   background: var(--panel2);
   color: var(--ink);
   border-color: var(--line2);
 }
-#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex) #rpgNav .gm-tab b {
+#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga) #rpgNav .gm-tab b {
   font-size: 16px;
 }
-#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex) #rpgNav [data-rpg-group].on {
+#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga) #rpgNav [data-rpg-group].on {
   background: var(--gold2);
   color: var(--bg);
 }
-#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex)
+#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga)
   #rpgNav
   [data-rpg-group].on
   :is(.ic, small) {
   color: inherit;
 }
-#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex) :focus-visible {
+#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga) :focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: 2px;
 }
-#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex) #session {
+#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga) #session {
   background: var(--panel2);
   color: var(--ink);
   border: 2px solid var(--line);
   border-radius: var(--radius);
   --accent: var(--gold2);
 }
-#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex)
+#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga)
   #session
   :is(article, button, input, textarea, select) {
   background: var(--panel);
@@ -342,22 +342,22 @@
   border-radius: var(--radius);
   color: var(--ink);
 }
-#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex) #session article {
+#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga) #session article {
   box-shadow: var(--relief);
 }
-#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex) #session :is(small, label) {
+#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga) #session :is(small, label) {
   color: var(--ink2);
 }
-#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex)
+#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga)
   #session
   button:is([aria-current='true'], :hover) {
   background: var(--gold2);
   color: var(--bg);
 }
-#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex) #session .line {
+#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga) #session .line {
   border-color: var(--line2);
 }
-#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex)[data-mode='field'] #interface-routes {
+#app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga)[data-mode='field'] #interface-routes {
   display: flex;
   grid-area: shortcuts;
   align-items: stretch;
@@ -384,7 +384,7 @@
 #interface-routes strong {
   font-family: var(--font-head);
 }
-#app:is(.skin-riot, .skin-orbit)[data-mode='field'] {
+#app:is(.skin-riot, .skin-orbit, .skin-pilot)[data-mode='field'] {
   grid-template-columns: 170px minmax(0, 1fr);
   grid-template-areas: 'top top' 'shortcuts navigation' 'shortcuts board' 'dock dock';
 }
@@ -392,7 +392,7 @@
   grid-template-columns: minmax(0, 1fr) 152px;
   grid-template-areas: 'top top' 'navigation shortcuts' 'board shortcuts' 'dock dock';
 }
-#app:is(.skin-riot, .skin-orbit) #interface-routes {
+#app:is(.skin-riot, .skin-orbit, .skin-pilot) #interface-routes {
   flex-direction: column;
   padding: 24px 13px;
 }
@@ -400,7 +400,7 @@
   grid-template-areas: 'top' 'shortcuts' 'board' 'dock';
 }
 body.sb-locked
-  #app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex)
+  #app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga)
   .gl-grid.sb-pack:not(.sb-free) {
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -410,7 +410,7 @@ body.sb-locked
   align-items: start;
 }
 body.sb-locked
-  #app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex)
+  #app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga)
   .gl-grid.sb-pack:not(.sb-free)
   > .sb-packed {
   position: relative !important;
@@ -419,7 +419,7 @@ body.sb-locked
   min-width: 0;
 }
 body.sb-locked
-  #app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex)
+  #app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga)
   .gl-grid.sb-pack:not(.sb-free)
   > .gl-hero {
   grid-column: span 2;
@@ -1028,20 +1028,20 @@ body.sb-locked
 }
 @media (max-width: 1229px) {
   body.sb-locked
-    #app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex)
+    #app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga)
     .gl-grid.sb-pack:not(.sb-free) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  #app:is(.skin-riot, .skin-orbit)[data-mode='field'] {
+  #app:is(.skin-riot, .skin-orbit, .skin-pilot)[data-mode='field'] {
     grid-template-columns: 74px minmax(0, 1fr);
   }
   #app.skin-orbit[data-mode='field'] {
     grid-template-columns: minmax(0, 1fr) 74px;
   }
-  #app:is(.skin-riot, .skin-orbit) #interface-routes :is(strong, span, small) {
+  #app:is(.skin-riot, .skin-orbit, .skin-pilot) #interface-routes :is(strong, span, small) {
     display: none;
   }
-  #app:is(.skin-riot, .skin-orbit) #interface-routes button {
+  #app:is(.skin-riot, .skin-orbit, .skin-pilot) #interface-routes button {
     display: flex;
     justify-content: center;
     padding: 12px;
@@ -1067,12 +1067,12 @@ body.sb-locked
 }
 @media (max-width: 720px) {
   body.sb-locked
-    #app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex)
+    #app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga)
     .gl-grid.sb-pack:not(.sb-free) {
     grid-template-columns: minmax(0, 1fr);
   }
   body.sb-locked
-    #app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex)
+    #app:is(.skin-riot, .skin-clover, .skin-orbit, .skin-vault, .skin-codex, .skin-pilot, .skin-saga)
     .gl-grid.sb-pack:not(.sb-free)
     > .gl-hero {
     grid-column: auto;
@@ -1404,10 +1404,11 @@ body.sb-locked
   --relief: inset 0 0 24px #01090399;
 }
 #app.skin-vault[data-mode='field'],
-#app.skin-codex[data-mode='field'] {
+#app.skin-codex[data-mode='field'],
+#app.skin-saga[data-mode='field'] {
   grid-template-areas: 'top' 'shortcuts' 'board' 'dock';
 }
-#app:is(.skin-vault, .skin-codex) #interface-routes {
+#app:is(.skin-vault, .skin-codex, .skin-saga) #interface-routes {
   justify-content: safe center;
   padding: 7px;
 }
@@ -1422,7 +1423,7 @@ body.sb-locked
 }
 .skin-vault #interface-routes .ic,
 .skin-codex #interface-routes small,
-#app:is(.skin-vault, .skin-codex) #interface-routes strong {
+#app:is(.skin-vault, .skin-codex, .skin-saga) #interface-routes strong {
   display: none;
 }
 #app.skin-vault :is(#board, #layout-menu) {
@@ -1738,7 +1739,7 @@ body.sb-locked
   }
 }
 @media (max-width: 1100px) {
-  #app:is(.skin-vault, .skin-codex) #interface-routes button {
+  #app:is(.skin-vault, .skin-codex, .skin-saga) #interface-routes button {
     font-size: 13px;
     padding: 6px 9px;
   }
@@ -1807,7 +1808,7 @@ body.sb-locked
 #app #rpgMenu .gm-tab small { display:none }
 #app #rpgMenu #rpgNav button[data-rpg-group] { min-height:42px }
 #app #rpgMenu .rpg-section-title b { font-size:18px }
-#app:is(.skin-riot,.skin-orbit,.skin-vault,.skin-codex,.skin-clover) .topbar .kchip[data-kgo] { display:none }
+#app:is(.skin-riot,.skin-orbit,.skin-vault,.skin-codex,.skin-clover, .skin-pilot, .skin-saga) .topbar .kchip[data-kgo] { display:none }
 #app.skin-riot #interface-routes strong { font-size:25px }
 #app.skin-orbit #interface-routes button { display:flex; align-items:center; gap:10px }
 #app.skin-orbit #interface-routes strong { letter-spacing:1px }
@@ -1838,3 +1839,349 @@ body.sb-locked
 #app.skin-clover #layout-menu button:not(:hover) { color:#000 }
 #app.skin-clover #layout-menu footer button:hover { background:#10543e; color:#fff }
 #app.skin-clover .gm-fire-opt small { opacity:1; color:inherit }
+
+/* ================= Frontier Pilot: helmet HUD over a frontier world ================= */
+#app.skin-pilot,
+.skin-card.skin-pilot {
+  --bg: #0c1114;
+  --bg2: #16202a;
+  --panel: #111a20;
+  --panel2: #0a1014;
+  --line: #ff8a2a;
+  --line2: #3b5566;
+  --slot: #17232c;
+  --slot2: #0c1318;
+  --ink: #f4f1ea;
+  --ink2: #cfd9de;
+  --ink3: #93a7b2;
+  --gold: #ff8a2a;
+  --gold2: #7fe1ff;
+  --hp: #ff5a36;
+  --hp2: #ffb07a;
+  --font-head: Bahnschrift, 'DIN Alternate', 'Arial Narrow', sans-serif;
+  --font-body: Bahnschrift, 'Segoe UI', sans-serif;
+  --radius: 0px;
+  --relief: inset 0 0 0 1px #ff8a2a44, 0 8px 18px #0008;
+}
+#app.skin-pilot #board {
+  background:
+    linear-gradient(180deg, #0c11149e, #0c1114d9 42%, #0c1114f0),
+    url(../vendor/looks/frontier.svg) center top/cover no-repeat;
+}
+#app.skin-pilot #interface-routes {
+  background: linear-gradient(180deg, #0b1216, #121c22);
+  border-right: 3px solid #ff8a2a;
+  box-shadow: inset -1px 0 #7fe1ff55;
+}
+#app.skin-pilot #interface-routes strong {
+  font: 600 13px var(--font-head);
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #7fe1ff;
+}
+#app.skin-pilot #interface-routes button {
+  padding: 9px 11px;
+  background: #121c22;
+  color: #f4f1ea;
+  border: 1px solid #3b5566;
+  border-left: 4px solid #ff8a2a;
+  font: 600 15px/1.1 var(--font-head);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 88% 100%, 0 100%);
+}
+#app.skin-pilot #interface-routes button .ic { color: #ff8a2a; }
+#app.skin-pilot #interface-routes button:hover {
+  background: #ff8a2a;
+  color: #0c1114;
+  transform: translateX(4px);
+}
+#app.skin-pilot #interface-routes button:hover .ic { color: #0c1114; }
+#app.skin-pilot #interface-routes small,
+#app.skin-pilot .gl-hero-h { display: none; }
+#app.skin-pilot :is(.gl-box, .s35-card, .modal, .set-card, .gm-fire-opt, .gm-branch, #session article) {
+  border: 1px solid #3b5566;
+  border-top: 3px solid #ff8a2a;
+  border-radius: 0;
+  background: linear-gradient(180deg, #131e25f2, #0c1317f2);
+  box-shadow: var(--relief);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+#app.skin-pilot :is(.s35-card, .set-card, #session article) > h3,
+#app.skin-pilot .modal h2 {
+  font: 600 15px/1.1 var(--font-head);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #ff8a2a;
+  padding-left: 12px;
+  border-left: 3px solid #7fe1ff;
+  margin: 0 0 12px;
+}
+#app.skin-pilot .gl-grid .gl-hero {
+  background: #0c1114 url(../vendor/looks/frontier.svg) center 35%/cover no-repeat;
+  border: 1px solid #ff8a2a;
+  padding: 20px;
+  gap: 16px;
+  grid-template-columns: 104px 1fr;
+  position: relative;
+}
+#app.skin-pilot .gl-who { text-shadow: 0 2px 6px #000; }
+#app.skin-pilot .gl-who h1,
+#app.skin-pilot .gm-head h1 {
+  font: 700 clamp(28px, 3.4vw, 54px) / 1 var(--font-head);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #f4f1ea;
+}
+#app.skin-pilot .gl-port {
+  width: 94px;
+  height: 104px;
+  font: 700 60px var(--font-head);
+  background: #121c22;
+  color: #ff8a2a;
+  border: 2px solid #ff8a2a;
+  border-radius: 0;
+  clip-path: polygon(0 0, 80% 0, 100% 20%, 100% 100%, 20% 100%, 0 80%);
+  box-shadow: inset 0 0 0 2px #0c1114, inset 0 0 0 3px #7fe1ff66;
+}
+#app.skin-pilot .gl-pill {
+  background: #0c1317e6;
+  border: 1px solid #3b5566;
+  border-bottom: 2px solid #7fe1ff;
+  border-radius: 0;
+}
+#app.skin-pilot .gl-pill small { color: #93a7b2; letter-spacing: 2px; text-transform: uppercase; font-size: 10px; }
+#app.skin-pilot .gl-pill b { color: #7fe1ff; font: 700 21px var(--font-head); }
+#app.skin-pilot .gl-bar-t { border: 1px solid #ff8a2a88; border-radius: 0; }
+#app.skin-pilot .gl-bar.hp .gl-bar-t i { background: repeating-linear-gradient(90deg, #ff5a36 0 10px, #c53a1e 10px 12px); }
+#app.skin-pilot .gl-ready .gl-atk { border: 0; border-left: 4px solid #ff8a2a; background: #17232c; box-shadow: none; }
+#app.skin-pilot .gl-ready .gl-atk:hover { background: #22323d; color: #fff; }
+#app.skin-pilot .gl-atk b { font: 600 17px var(--font-head); letter-spacing: 1px; text-transform: uppercase; }
+#app.skin-pilot .dock {
+  border-top: 2px solid #ff8a2a;
+  background:
+    repeating-linear-gradient(135deg, #ff8a2a 0 10px, #0c1114 10px 20px) top/100% 5px no-repeat,
+    linear-gradient(180deg, #0f171c, #0a1014);
+}
+#app.skin-pilot .dock .slot {
+  border-radius: 0;
+  border: 1px solid #3b5566;
+  background-color: #121c22;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  box-shadow: inset 0 -2px #ff8a2a;
+}
+#app.skin-pilot .dock .slot:hover { background-color: #1f2f3a; box-shadow: inset 0 -2px #7fe1ff, 0 0 12px #7fe1ff55; }
+#app.skin-pilot .dock .slot .ic { color: #7fe1ff; }
+#app.skin-pilot #rpgNav button[data-rpg-group],
+#app.skin-pilot #session nav button {
+  border-radius: 0;
+  font: 600 14px var(--font-head);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+#app.skin-pilot #rpgNav .gm-tab b { font: 600 15px var(--font-head); letter-spacing: 2px; text-transform: uppercase; }
+#app.skin-pilot .rpg-context #rpgSub button.on { color: #0c1114; background: #ff8a2a; }
+#app.skin-pilot .gm-head { padding: 14px 25px; background: #0c1317e6; border-left: 6px solid #ff8a2a; }
+#app.skin-pilot .gm-fire-opt b { font: 600 17px var(--font-head); letter-spacing: 1px; text-transform: uppercase; }
+#app.skin-pilot .gm-fire-opt:hover { border-color: #7fe1ff; }
+#app.skin-pilot .modal-h,
+#app.skin-pilot #session header {
+  background: linear-gradient(90deg, #ff8a2a 0 6px, #121c22 6px);
+  color: #f4f1ea;
+  border-bottom: 1px solid #ff8a2a;
+}
+#app.skin-pilot #session h2 { font: 700 30px var(--font-head); letter-spacing: 3px; text-transform: uppercase; color: #f4f1ea; }
+#app.skin-pilot .gm-menu-btn { font: 600 15px var(--font-head); letter-spacing: 2px; text-transform: uppercase; background: #ff8a2a; color: #0c1114; }
+#app.skin-pilot #layout-menu {
+  background: #0c1114 url(../vendor/looks/frontier.svg) center/cover no-repeat;
+  color: #f4f1ea;
+}
+#app.skin-pilot #layout-menu section {
+  background: linear-gradient(90deg, #0c1114f2 0 42%, #0c111488 70%, transparent);
+  grid-template-areas: 'title preview' 'links preview' 'actions actions';
+  grid-template-columns: 40% 60%;
+  padding: 5vh 5vw;
+}
+.skin-pilot #layout-menu header small { color: #7fe1ff; letter-spacing: 6px; text-transform: uppercase; }
+.skin-pilot #layout-menu header h1 { font: 700 clamp(28px, 5vh, 56px) var(--font-head); letter-spacing: 4px; text-transform: uppercase; }
+.skin-pilot #layout-menu header b { color: #ff8a2a; font: 600 2.4vh var(--font-head); letter-spacing: 2px; }
+.skin-pilot #layout-menu .destinations { justify-items: stretch; gap: 0.5vh; }
+.skin-pilot #layout-menu .destinations button {
+  display: flex; align-items: center; gap: 14px;
+  background: #121c22cc;
+  color: #f4f1ea;
+  border: 1px solid #3b5566;
+  border-left: 4px solid #3b5566;
+  font: 600 clamp(16px, 2.6vh, 26px) var(--font-head);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  padding: 0.5em 0.8em;
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 96% 100%, 0 100%);
+}
+.skin-pilot #layout-menu .destinations button em { color: #7fe1ff; font-style: normal; font-size: .75em; }
+.skin-pilot #layout-menu .destinations button .ic { color: #ff8a2a; }
+.skin-pilot #layout-menu .destinations .selected { background: #ff8a2a; color: #0c1114; border-left-color: #7fe1ff; transform: translateX(10px); }
+.skin-pilot #layout-menu .destinations .selected :is(.ic, em) { color: #0c1114; }
+.skin-pilot #layout-menu figure { text-align: center; }
+.skin-pilot #layout-menu figure .ic { width: 28vh; height: 28vh; color: #7fe1ff; filter: drop-shadow(0 0 18px #7fe1ff88); border: 2px solid #ff8a2a; border-radius: 50%; padding: 4vh; }
+.skin-pilot #layout-menu figcaption { display: inline-block; margin-top: 3vh; background: #0c1114cc; border: 1px solid #ff8a2a; padding: 6px 22px; letter-spacing: 3px; text-transform: uppercase; }
+.skin-pilot #layout-menu footer button { font: 600 2.2vh var(--font-head); letter-spacing: 2px; text-transform: uppercase; }
+.demo-pilot .sample-art,
+.skin-card.skin-pilot .sw { background: #0c1114 url(../vendor/looks/frontier.svg) center/cover no-repeat; }
+.demo-pilot i { background: #121c22e6; border: 1px solid #ff8a2a; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
+.demo-pilot i:nth-child(5) { background: repeating-linear-gradient(135deg, #ff8a2a 0 8px, #0c1114 8px 16px); }
+
+/* ================= Northern Saga: carved stone, runes and a snowy hold ================= */
+#app.skin-saga,
+.skin-card.skin-saga {
+  --bg: #12161b;
+  --bg2: #1e2731;
+  --panel: #1c2127;
+  --panel2: #14181c;
+  --line: #b89a5e;
+  --line2: #4d5660;
+  --slot: #252b32;
+  --slot2: #15191d;
+  --ink: #efe7d6;
+  --ink2: #d8ccb2;
+  --ink3: #a99d86;
+  --gold: #d2ae66;
+  --gold2: #f0d79a;
+  --hp: #a8322a;
+  --hp2: #d9644f;
+  --font-head: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+  --font-body: 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --radius: 3px;
+  --relief: inset 0 0 0 1px #0b0d10, inset 0 0 0 2px #b89a5e55, 0 8px 18px #0009;
+}
+#app.skin-saga #board {
+  background:
+    linear-gradient(180deg, #12161b8c, #12161bd4 45%, #12161bef),
+    url(../vendor/looks/northland.svg) center top/cover no-repeat;
+}
+#app.skin-saga #interface-routes {
+  background: linear-gradient(180deg, #1c2127, #14181c);
+  border-bottom: 2px solid #b89a5e;
+  box-shadow: 0 1px 0 #0b0d10, inset 0 -6px 0 -4px #b89a5e44;
+}
+#app.skin-saga #interface-routes button {
+  background: linear-gradient(180deg, #2b3239, #1c2127);
+  color: #efe7d6;
+  border: 1px solid #4d5660;
+  border-radius: 3px;
+  padding: 7px 16px;
+  font: 600 15px var(--font-head);
+  letter-spacing: 2px;
+  font-variant: small-caps;
+}
+#app.skin-saga #interface-routes button .ic { color: #d2ae66; }
+#app.skin-saga #interface-routes button:hover { border-color: #d2ae66; color: #fff7e2; box-shadow: 0 0 12px #d2ae6644; }
+#app.skin-saga :is(.gl-box, .b-inv, .b-sheet, .s35-card, .modal, .set-card, .gm-fire-opt, .gm-branch, #session article) {
+  background: linear-gradient(180deg, #20262cf2, #161a1ef2);
+  border: 1px solid #4d5660;
+  box-shadow: var(--relief);
+  position: relative;
+}
+#app.skin-saga :is(.s35-card, .set-card, #session article) > h3,
+#app.skin-saga .modal h2,
+#app.skin-saga h3 {
+  font: 600 17px var(--font-head);
+  font-variant: small-caps;
+  letter-spacing: 3px;
+  color: #f0d79a;
+  text-align: center;
+  padding-bottom: 6px;
+  margin: 0 0 12px;
+  background: linear-gradient(90deg, transparent, #b89a5e 30%, #b89a5e 70%, transparent) bottom/100% 1px no-repeat;
+}
+#app.skin-saga :is(.s35-card, .set-card, #session article) > h3::before,
+#app.skin-saga :is(.s35-card, .set-card, #session article) > h3::after { content: 'ᛟ'; color: #b89a5e; margin: 0 10px; font-size: .9em; }
+#app.skin-saga .gl-grid .gl-hero {
+  background: #12161b url(../vendor/looks/northland.svg) center 60%/cover no-repeat;
+  border: 1px solid #b89a5e;
+  padding: 20px;
+  gap: 16px;
+  grid-template-columns: 104px 1fr;
+}
+#app.skin-saga .gl-who { text-shadow: 0 2px 8px #000; }
+#app.skin-saga .gl-who h1,
+#app.skin-saga .gm-head h1 { font: 700 clamp(30px, 3.6vw, 58px) / 1.05 var(--font-head); letter-spacing: 2px; color: #f6eedb; font-variant: small-caps; }
+#app.skin-saga .gl-port {
+  width: 94px; height: 104px;
+  font: 700 60px var(--font-head);
+  background: radial-gradient(circle at 50% 35%, #3a434c, #1c2127);
+  color: #f0d79a;
+  border: 3px double #b89a5e;
+  border-radius: 48% 48% 6px 6px;
+  box-shadow: 0 0 0 3px #0b0d10;
+}
+#app.skin-saga .gl-pill { background: #161a1ee6; border: 1px solid #4d5660; border-radius: 3px; }
+#app.skin-saga .gl-pill small { color: #a99d86; font-variant: small-caps; letter-spacing: 2px; }
+#app.skin-saga .gl-pill b { color: #f0d79a; font: 700 21px var(--font-head); }
+#app.skin-saga .gl-bar-t { border: 1px solid #b89a5e88; border-radius: 2px; }
+#app.skin-saga .gl-bar.hp .gl-bar-t i { background: linear-gradient(90deg, #7a1c16, #c43a2d); }
+#app.skin-saga .gl-ready .gl-atk { border: 1px solid #4d5660; border-left: 3px solid #b89a5e; background: #1c2127; }
+#app.skin-saga .gl-ready .gl-atk:hover { background: #262d34; border-color: #d2ae66; }
+#app.skin-saga .gl-atk b { font: 600 17px var(--font-head); font-variant: small-caps; letter-spacing: 1px; }
+#app.skin-saga .dock {
+  border-top: 1px solid #b89a5e;
+  background: linear-gradient(180deg, #14181cf0, #0e1114);
+  box-shadow: 0 -1px 0 #0b0d10, inset 0 4px 0 -3px #b89a5e55;
+}
+#app.skin-saga .dock .slot { border-radius: 3px; border: 1px solid #4d5660; background-color: #1c2127; box-shadow: inset 0 0 0 1px #0b0d10; }
+#app.skin-saga .dock .slot:hover { border-color: #d2ae66; box-shadow: 0 0 10px #d2ae6655; }
+#app.skin-saga .dock .slot .ic { color: #f0d79a; }
+#app.skin-saga #rpgNav button[data-rpg-group],
+#app.skin-saga #session nav button { font: 600 15px var(--font-head); font-variant: small-caps; letter-spacing: 2px; }
+#app.skin-saga #rpgNav .gm-tab b { font: 600 16px var(--font-head); font-variant: small-caps; letter-spacing: 2px; }
+#app.skin-saga .rpg-context #rpgSub button.on { color: #14181c; background: #d2ae66; }
+#app.skin-saga .gm-head { padding: 14px 25px; background: #161a1ee6; border-bottom: 1px solid #b89a5e; }
+#app.skin-saga .gm-fire-opt b { font: 600 17px var(--font-head); font-variant: small-caps; letter-spacing: 1px; }
+#app.skin-saga .gm-fire-opt:hover { border-color: #d2ae66; }
+#app.skin-saga .modal-h,
+#app.skin-saga #session header { background: linear-gradient(180deg, #2b3239, #1c2127); border-bottom: 1px solid #b89a5e; color: #f6eedb; }
+#app.skin-saga #session h2 { font: 700 30px var(--font-head); font-variant: small-caps; letter-spacing: 2px; color: #f6eedb; }
+#app.skin-saga .gm-menu-btn { font: 600 16px var(--font-head); font-variant: small-caps; background: #2b3239; color: #f0d79a; border: 1px solid #b89a5e; }
+#app.skin-saga #layout-menu {
+  background: #0b0f16 url(../vendor/looks/northland.svg) center/cover no-repeat;
+  color: #efe7d6;
+}
+.skin-saga #layout-menu section {
+  width: min(560px, 92vw);
+  margin: 5vh 0 5vh 6vw;
+  min-height: 86vh;
+  grid-template-areas: 'title' 'links' 'preview' 'actions';
+  grid-template-columns: 1fr;
+  padding: 3vh 34px;
+  background: linear-gradient(180deg, #14181ce6, #0e1114ee);
+  border: 1px solid #b89a5e;
+  box-shadow: inset 0 0 0 4px #0b0d10, inset 0 0 0 5px #b89a5e55, 0 20px 40px #000a;
+}
+.skin-saga #layout-menu header { text-align: center; }
+.skin-saga #layout-menu header small { color: #b89a5e; letter-spacing: 6px; font-variant: small-caps; }
+.skin-saga #layout-menu header h1 { font: 700 clamp(28px, 5vh, 54px) var(--font-head); font-variant: small-caps; letter-spacing: 3px; }
+.skin-saga #layout-menu header b { color: #f0d79a; }
+.skin-saga #layout-menu .destinations { gap: .4vh; }
+.skin-saga #layout-menu .destinations button {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: none;
+  border: 0;
+  color: #d8ccb2;
+  font: 600 clamp(17px, 2.7vh, 28px) var(--font-head);
+  font-variant: small-caps;
+  letter-spacing: 3px;
+  padding: .35em .6em;
+}
+.skin-saga #layout-menu .destinations button em { display: none; }
+.skin-saga #layout-menu .destinations button .ic { color: #b89a5e; width: 1.1em; height: 1.1em; }
+.skin-saga #layout-menu .destinations .selected { color: #fff7e2; text-shadow: 0 0 12px #f0d79a88; background: linear-gradient(90deg, transparent, #b89a5e33, transparent); }
+.skin-saga #layout-menu .destinations .selected::before,
+.skin-saga #layout-menu .destinations .selected::after { content: '◆'; color: #d2ae66; font-size: .6em; }
+.skin-saga #layout-menu figure { text-align: center; }
+.skin-saga #layout-menu figure .ic { display: block; margin: 0 auto; width: 12vh; height: 12vh; color: #f0d79a; }
+.skin-saga #layout-menu figcaption { font-style: italic; color: #d8ccb2; }
+.skin-saga #layout-menu footer button { font: 600 2.2vh var(--font-head); font-variant: small-caps; letter-spacing: 2px; }
+.demo-saga .sample-art,
+.skin-card.skin-saga .sw { background: #0b0f16 url(../vendor/looks/northland.svg) center/cover no-repeat; }
+.demo-saga i { background: #14181ce6; border: 1px solid #b89a5e; border-radius: 3px; }
+.demo-saga i:nth-child(5) { background: linear-gradient(90deg, #7a1c16, #c43a2d); }

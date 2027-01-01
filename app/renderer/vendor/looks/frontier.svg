@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a35"/><stop offset=".55" stop-color="#3b4a4f"/><stop offset=".8" stop-color="#b8743a"/><stop offset="1" stop-color="#e59a4b"/></linearGradient>
+ <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e59a4b" stop-opacity="0"/><stop offset="1" stop-color="#f3b36a" stop-opacity=".55"/></linearGradient>
+ <radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff2d6"/><stop offset=".4" stop-color="#ffd38a"/><stop offset="1" stop-color="#ffb35a" stop-opacity="0"/></radialGradient>
+ <g id="ship"><path d="M0 0L34 -6L60 -4L74 0L60 4L34 6Z" fill="#11181d"/><path d="M22 -5L30 -16L38 -16L34 -6Z M22 5L30 16L38 16L34 6Z" fill="#11181d"/><circle cx="-2" cy="0" r="2.2" fill="#ff8a2a"/></g>
+</defs>
+<rect width="1200" height="500" fill="url(#sky)"/>
+<circle cx="930" cy="300" r="140" fill="url(#sun)"/>
+<circle cx="930" cy="300" r="38" fill="#fff4dc"/>
+<g fill="none" stroke="#f1dcc0" stroke-opacity=".5">
+ <ellipse cx="250" cy="110" rx="190" ry="20" transform="rotate(-12 250 110)"/>
+ <circle cx="250" cy="110" r="60" fill="#5c6e76" fill-opacity=".55" stroke="none"/>
+ <ellipse cx="250" cy="110" rx="190" ry="20" transform="rotate(-12 250 110)" stroke-dasharray="180 400" stroke-width="3"/>
+</g>
+<path d="M0 360L70 330L120 345L190 300L260 322L320 292L400 318L470 280L560 305L640 270L720 300L800 262L880 295L960 268L1040 300L1120 275L1200 296V500H0Z" fill="#6a4a33" opacity=".75"/>
+<rect y="260" width="1200" height="120" fill="url(#haze)"/>
+<path d="M0 400L60 380L90 392L150 350L210 362L250 330L330 372L400 356L470 390L540 352L600 372L660 340L740 380L820 348L900 384L980 360L1060 392L1130 366L1200 380V500H0Z" fill="#3b2a21"/>
+<g fill="#2a1f19">
+ <path d="M140 500V330H160V300H176V330H190V500Z"/><path d="M168 300V250H170V300Z" fill="#ff8a2a"/>
+ <path d="M980 500V360L1000 340L1050 340L1070 360V500Z"/><rect x="1010" y="300" width="6" height="40"/><circle cx="1013" cy="298" r="4" fill="#ff8a2a"/>
+</g>
+<path d="M0 440L120 428L260 446L420 430L600 450L780 432L960 448L1200 430V500H0Z" fill="#1c1512"/>
+<use href="#ship" transform="translate(560 150) scale(1.1)"/>
+<use href="#ship" transform="translate(640 178) scale(.7)"/>
+<use href="#ship" transform="translate(700 130) scale(.5)"/>
+<path d="M560 150L420 165M640 178L540 188M700 130L640 135" stroke="#ffd7a0" stroke-opacity=".35" stroke-width="2"/>
+<g fill="none" stroke="#ff8a2a" stroke-width="2" opacity=".55">
+ <path d="M40 40H120M40 40V100M1160 40H1080M1160 40V100M40 460H120M40 460V400M1160 460H1080M1160 460V400"/>
+ <circle cx="600" cy="250" r="26" stroke="#7fe1ff"/><path d="M600 214V230M600 270V286M564 250H580M620 250H636" stroke="#7fe1ff"/>
+</g>
+</svg>
