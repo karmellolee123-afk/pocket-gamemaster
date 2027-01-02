@@ -2,10 +2,20 @@
 
 A video-game style D&D 3.5e character HUD with its own local AI gamemaster, plus **Pocket Gamemaster Link**, a Foundry VTT module that connects the app to your table.
 
+## DMs: get the Foundry module here
+
+In Foundry: **Add-on Modules → Install Module →** paste this into **Manifest URL** at the bottom → **Install**:
+
+```
+https://raw.githubusercontent.com/karmellolee123-afk/pocket-gamemaster/main/foundry-module/pocket-gamemaster/module.json
+```
+
+That link always points at the newest module. Then turn on **Pocket Gamemaster Link** in your world (Game Settings → Manage Modules). Updates come through Foundry's **Check for Updates**. Players don't install this; they use the app.
+
 | Part | Folder | Version |
 |---|---|---|
-| Desktop app (full program) | `app/` | 0.3.42 |
-| Foundry module | `foundry-module/pocket-gamemaster/` | 1.8.11 |
+| Desktop app (full program) | `app/` | 0.3.66 |
+| Foundry module | `foundry-module/pocket-gamemaster/` | 1.8.21 |
 | Old-style update installer (`Install-Update.bat`) and notes | `patch/` | 0.3.34 |
 | Backup folders copied from the PC's install folder, unchanged | `pc-install-backups/` | |
 
