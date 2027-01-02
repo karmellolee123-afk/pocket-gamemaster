@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.70
+- Sub-tabs are a row under the main tabs on every page (no more left sidebar eating the screen).
+- "Tidy up" and "Customize layout" moved up into the page title row instead of taking their own line.
+- Inventory header wraps cleanly instead of squashing (Sort, Select, shops, Grid/List, Add item).
+- Clover look: the sub-tab row is readable again.
+- Live casino table: results say "Won", "Lost" or "Push" instead of "Paid 0 gp".
+
 ## 0.3.69
 - Removed the Campfire button from the top bar (Campfire is a tab now).
 

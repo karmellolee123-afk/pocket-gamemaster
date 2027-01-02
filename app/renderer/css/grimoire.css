@@ -941,3 +941,28 @@ body.one-page #app:is(.skin-riot, .skin-pilot, .skin-orbit) { grid-template-colu
 .pt-centre { top: 40%; }
 /* one page: Campfire is a tab now, so the top-bar Campfire button goes */
 body.one-page #app>.topbar .tb-right>.tb-camp, body.one-page .tb-camp { display: none !important; }
+/* one page: sub-tabs are a row under the main tabs (not a sidebar), the same on every page */
+body.one-page.gm-rail #app .rpg-context { position: static !important; width: auto !important; top: auto; bottom: auto; flex-direction: row !important; align-items: center !important; justify-content: flex-start; gap: 12px; padding: 6px 24px !important; border-right: 0 !important; background: none !important; }
+body.one-page.gm-rail #app .rpg-section-title { flex-direction: row; align-items: baseline; gap: 8px; padding: 0; border-bottom: 0; flex: none; }
+body.one-page.gm-rail #app .rpg-section-title small { display: none !important; }
+body.one-page.gm-rail #app #rpgSub { flex-direction: row !important; align-items: center; gap: 3px; overflow-x: auto; flex: 1; }
+body.one-page.gm-rail #app #rpgSub button { padding: 6px 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 3px 3px 0 0; font-size: 14px; }
+body.one-page.gm-rail #app #rpgSub button.on { border-left-color: transparent; border-bottom-color: var(--gold); }
+body.one-page.gm-rail #app .rpg-context-actions { margin: 0 0 0 auto !important; flex-direction: row !important; align-items: center; }
+body.one-page.gm-rail #app > .board { padding-left: 30px !important; }
+/* one page: the layout buttons live in the title row; their old row only shows while rearranging */
+body.one-page.sb-locked #board .sb-bar { display: none !important; }
+body.one-page #rpgMenu .rpg-context-actions .op-mirror { font-size: 12px; }
+/* inventory header: wrap onto a second line instead of squashing (Vault's wide letters made it collide) */
+.b-inv .inv-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.b-inv .inv-top h3 { margin-right: 4px; }
+.b-inv .inv-top .btn, .b-inv .inv-top .seg button, .b-inv .inv-top .inv-sort { white-space: nowrap; }
+.b-inv .inv-top .inv-sort { display: inline-flex; align-items: center; gap: 4px; }
+.b-inv .inv-top .seg { display: inline-flex; flex: none; }
+.b-inv .inv-top .inv-sort select { min-width: 8em; }
+/* Clover (Animal Crossing look): the sub-tab band was dark with dark text */
+body.one-page #app.skin-clover .rpg-context { background: #fdf6e3 !important; border-bottom: 1px solid #e6dcc3; }
+body.one-page #app.skin-clover .rpg-section-title b { color: #2d6a4f; }
+body.one-page #app.skin-clover #rpgSub button { color: #5b4a2f; background: #fff8e8; }
+body.one-page #app.skin-clover #rpgSub button.on { color: #fff !important; background: #2d9c6a !important; opacity: 1; }
+body.one-page #app.skin-clover #rpgUndo { text-decoration: none; }

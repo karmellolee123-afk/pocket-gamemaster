@@ -77,7 +77,7 @@ C.host = (game, seconds = 60, cut = 0, rules = C.table()) => {
 function transfer(t,s,amount,refund=false) {
   const {userId,ticket} = s;
   send({casinoPayout:{id:t.id,round:t.round,userId,ticket,amount,refund}},userId);
-  s.result = (refund?'Refund ':'Paid ') + C.cpText(amount);
+  s.result = refund ? 'Refund '+C.cpText(amount) : amount===0 ? 'Lost '+C.cpText(s.bet) : amount===s.bet ? 'Push · bet back' : 'Won '+C.cpText(amount-s.bet);
   t.log.push(s.name + ' · ' + s.result);
   if (!refund) C.onResult({game:t.game,bet:s.bet,net:amount-s.bet,what:s.status},s.name);
 }
@@ -415,7 +415,7 @@ C.sharedView = (t,dm) => {
     const pos = ' style="left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%"';
     if (!s) return '<div class="pt-seat empty"'+pos+'>'+(canJoin?'<button type="button" class="pt-sit" data-party-cas="sit">Sit here</button>':'<span>Open seat</span>')+'</div>';
     const turn = s.userId===t.turn && !done, you = s.userId===me();
-    const res = s.result||'', win = /^Paid/.test(res) && (parseInt(res.replace(/\D/g,''))||0)>0;
+    const res = s.result||'', win = /^(Won|Paid [1-9])/.test(res), lost = /^Lost|^Paid 0/.test(res);
     return '<div class="pt-seat'+(turn?' turn':'')+(you?' you':'')+(s.status==='Out'||s.status==='Bust'?' out':'')+'"'+pos+'>'+
       '<span class="pt-av">'+esc(initials(s.name))+'</span><b>'+esc(s.name)+(you?' <small>(you)</small>':'')+'</b>'+
       '<span class="pt-bet"><i></i>'+C.cpText(s.bet)+'</span>'+
@@ -423,7 +423,7 @@ C.sharedView = (t,dm) => {
       (s.cards&&s.cards.length ? '<div class="pt-cards">'+s.cards.map(c=>C.cardH(c)).join('')+'</div><small>'+C.handValue(s.cards)+'</small>' : '')+
       (liar ? '<span class="pt-dice">'+Array.from({length:s.remaining||0},()=>C.dieBack()).join('')+'</span>' : '')+
       (!picks && s.status && s.status!=='Playing' && s.status!=='Ready' ? '<span class="pt-tag">'+esc(s.status)+'</span>' : '')+
-      (res ? '<span class="pt-tag '+(/^Refund/.test(res)?'':win?'win':'lose')+'">'+esc(res)+'</span>' : '')+
+      (res ? '<span class="pt-tag '+(win?'win':lost?'lose':'')+'">'+esc(res)+'</span>' : '')+
       (turn && left ? '<span class="pt-timer"><i style="animation-duration:'+left+'s"></i></span>' : '')+
       (dm && turn && t.game==='bj' && !t.paused ? '<span class="pt-dmact">'+btnc('act-hit','Hit for them','sm',s.userId)+btnc('act-stand','Stand','sm',s.userId)+'</span>' : '')+
       (dm && !done ? btnc('remove','Kick','sm ghost pt-kick',s.userId) : '')+

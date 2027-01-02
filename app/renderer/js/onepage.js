@@ -29,8 +29,22 @@ OP.paint = () => {
   // the Campfire tab sits after the Field tab
   const f = nav.querySelector('[data-op-tab="field"]'), c = nav.querySelector('[data-op-tab="camp"]'); if (f && c && f.nextSibling !== c) f.after(c);
 };
+// "Tidy up" / "Customize layout" move up into the page title row instead of taking a row of their own
+let mq = false;
+OP.mirror = () => {
+  mq = false;
+  const acts = document.querySelector('#rpgMenu .rpg-context-actions'); if (!acts) return;
+  const bar = document.querySelector('#board .sb-bar');
+  const want = OP.on() && bar && document.body.classList.contains('sb-locked') ? [...bar.querySelectorAll('.sb-custom')] : [];
+  const have = [...acts.querySelectorAll('.op-mirror')];
+  if (have.length === want.length && have.every((h, i) => h.dataset.sb === want[i].dataset.sb)) return;
+  have.forEach((x) => x.remove());
+  for (const b of want.slice().reverse()) { const c = b.cloneNode(true); c.classList.add('op-mirror'); acts.insertBefore(c, acts.firstChild); }
+};
+const watchBoard = () => { const board = document.getElementById('board'); if (!board) return setTimeout(watchBoard, 300); new MutationObserver(() => { if (!mq) { mq = true; requestAnimationFrame(OP.mirror); } }).observe(board, { childList: true, subtree: true }); };
+watchBoard();
 // our two tabs go straight to their screen (before the menu's own group handler sees the click)
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-op-tab]'); if (!b || !window.RPGNav) return; e.preventDefault(); e.stopPropagation(); window.RPGNav.go(b.dataset.opRoute); }, true);
-const hook = () => { if (!UI.render || UI.__onepage) return; UI.__onepage = true; const old = UI.render; UI.render = function () { const r = old.apply(this, arguments); try { OP.paint(); } catch (e) { console.warn('onepage', e); } return r; }; };
+const hook = () => { if (!UI.render || UI.__onepage) return; UI.__onepage = true; const old = UI.render; UI.render = function () { const r = old.apply(this, arguments); try { OP.paint(); OP.mirror(); } catch (e) { console.warn('onepage', e); } return r; }; };
 hook(); setTimeout(() => { hook(); OP.paint(); }, 0);
 })();
