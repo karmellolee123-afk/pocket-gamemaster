@@ -113,6 +113,28 @@ const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7,
 const dieF = (n, small) => '<span class="cas-die' + (small ? ' sm' : '') + '" role="img" aria-label="' + n + '">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => '<i' + (PIPS[n] && PIPS[n].includes(i) ? ' class="on"' : '') + '></i>').join('') + '</span>';
 const dieBack = () => '<span class="cas-die back" title="Hidden">?</span>';
 C.cardH = cardH; C.dieF = dieF; C.dieBack = dieBack;
+// a real roulette wheel: 37 pockets in European order; it spins and the ball drops into the pocket that came up
+C.WHEEL_ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+C.wheelSvg = (n, spin) => {
+  const O = C.WHEEL_ORDER, step = 360 / 37, R = 100, r1 = 74, r2 = 58;
+  const pt = (a, rad) => [(110 + rad * Math.sin(a * Math.PI / 180)).toFixed(2), (110 - rad * Math.cos(a * Math.PI / 180)).toFixed(2)];
+  let segs = '';
+  O.forEach((num, i) => {
+    const a0 = i * step - step / 2, a1 = a0 + step, [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R), [x2, y2] = pt(a1, r1), [x3, y3] = pt(a0, r1);
+    const fill = num === 0 ? '#1f7a3a' : C.RED.has(num) ? '#b3261e' : '#161616';
+    const [tx, ty] = pt(i * step, 87);
+    segs += '<path d="M' + x0 + ' ' + y0 + ' A' + R + ' ' + R + ' 0 0 1 ' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + ' A' + r1 + ' ' + r1 + ' 0 0 0 ' + x3 + ' ' + y3 + 'Z" fill="' + fill + '" stroke="#d4aa50" stroke-width=".6"/>' +
+      '<text x="' + tx + '" y="' + ty + '" transform="rotate(' + (i * step).toFixed(2) + ' ' + tx + ' ' + ty + ')" text-anchor="middle" dominant-baseline="central" font-size="8" font-weight="700" fill="#fff">' + num + '</text>';
+  });
+  const idx = Math.max(0, O.indexOf(n)), end = -idx * step;
+  return '<div class="rw' + (spin ? ' spin' : '') + '" style="--rw-end:' + end.toFixed(2) + 'deg"><svg viewBox="0 0 220 220" role="img" aria-label="Roulette wheel, ' + n + ' came up">' +
+    '<circle cx="110" cy="110" r="108" fill="#5a3a1e" stroke="#c9a45c" stroke-width="3"/>' +
+    '<g class="rw-rot">' + segs + '<circle cx="110" cy="110" r="' + r1 + '" fill="#3b2614" stroke="#d4aa50" stroke-width="1.2"/><circle cx="110" cy="110" r="' + r2 + '" fill="#2a1b0e" stroke="#8a6a35"/>' +
+    [0, 1, 2, 3].map((k) => '<rect x="107" y="' + (110 - r2 + 4) + '" width="6" height="' + (r2 * 2 - 8) + '" rx="3" fill="#c9a45c" transform="rotate(' + (k * 45) + ' 110 110)"/>').join('') +
+    '<circle cx="110" cy="110" r="12" fill="#d4aa50" stroke="#fff3c4"/></g>' +
+    '<g class="rw-ball"><circle cx="110" cy="' + (110 - 80) + '" r="4.2" fill="#fafafa" stroke="#999" stroke-width=".5"/></g>' +
+    '<path d="M104 4 L116 4 L110 14 Z" fill="#f3d27a"/></svg></div>';
+};
 const FACE = ['', 'ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
 C.FACE = FACE;
 // plain step-by-step help shown above each game
@@ -142,7 +164,8 @@ C.html = () => {
   if (g.id === 'ou') body = (st.roll ? '<div class="cas-hand">' + dieF(st.roll[0]) + dieF(st.roll[1]) + '<b>' + (st.roll[0] + st.roll[1]) + '</b></div><p class="cas-out ' + (st.net > 0 ? 'win' : 'lose') + '">' + esc(st.msg) + '</p>' : '') + betRow() + '<div class="cas-choices"><button type="button" class="btn" data-cas="ou" data-v="under"><b>Under 7</b><small>2–6 · wins your bet</small></button><button type="button" class="btn" data-cas="ou" data-v="seven"><b>Exactly 7</b><small>wins 4× your bet</small></button><button type="button" class="btn" data-cas="ou" data-v="over"><b>Over 7</b><small>8–12 · wins your bet</small></button></div>';
   if (g.id === 'wheel') {
     const bets = [['red', 'Red', '1:1'], ['black', 'Black', '1:1'], ['odd', 'Odd', '1:1'], ['even', 'Even', '1:1'], ['low', '1–18', '1:1'], ['high', '19–36', '1:1'], ['d1', '1–12', '2:1'], ['d2', '13–24', '2:1'], ['d3', '25–36', '2:1']];
-    body = (st.n != null ? '<div class="cas-hand"><span class="cas-pocket ' + (st.n === 0 ? 'green' : C.RED.has(st.n) ? 'red' : 'black') + '">' + st.n + '</span></div><p class="cas-out ' + (st.net > 0 ? 'win' : 'lose') + '">' + esc(st.msg) + '</p>' : '') + betRow() + '<div class="cas-wbets">' + bets.map(([k, l, pay]) => '<button type="button" class="btn sm' + (k === 'red' ? ' w-red' : k === 'black' ? ' w-black' : '') + '" data-cas="wheel" data-v="' + k + '"><b>' + l + '</b><small>pays ' + pay + '</small></button>').join('') + '<span class="cas-num"><input class="in sm" type="number" min="0" max="36" id="casNum" placeholder="0–36" aria-label="One number"><button type="button" class="btn sm" data-cas="wheel-num"><b>That number</b><small>pays 35:1</small></button></span></div>';
+    const fresh = !!st.fresh; st.fresh = false;
+    body = (st.n != null ? '<div class="rw-wrap">' + C.wheelSvg(st.n, fresh) + '<div class="rw-side' + (fresh ? ' rw-late' : '') + '"><span class="cas-pocket ' + (st.n === 0 ? 'green' : C.RED.has(st.n) ? 'red' : 'black') + '">' + st.n + '</span><p class="cas-out ' + (st.net > 0 ? 'win' : 'lose') + '">' + esc(st.msg) + '</p></div></div>' : '<div class="rw-wrap">' + C.wheelSvg(0, false) + '<div class="rw-side"><p class="hint">Place a bet to spin.</p></div></div>') + betRow() + '<div class="cas-wbets">' + bets.map(([k, l, pay]) => '<button type="button" class="btn sm' + (k === 'red' ? ' w-red' : k === 'black' ? ' w-black' : '') + '" data-cas="wheel" data-v="' + k + '"><b>' + l + '</b><small>pays ' + pay + '</small></button>').join('') + '<span class="cas-num"><input class="in sm" type="number" min="0" max="36" id="casNum" placeholder="0–36" aria-label="One number"><button type="button" class="btn sm" data-cas="wheel-num"><b>That number</b><small>pays 35:1</small></button></span></div>';
   }
   if (g.id === 'liar') {
     if (!st.live && !st.done) body = betRow() + '<button type="button" class="btn primary" data-cas="liar-start">Roll the dice</button>';
@@ -193,7 +216,7 @@ C.act = (k, v) => {
   if (k === 'wheel' || k === 'wheel-num') {
     let pick = v; if (k === 'wheel-num') { const el = document.getElementById('casNum'); const n = Math.floor(num(el && el.value)); if (!el || el.value === '' || n < 0 || n > 36) return UI.toast({ text: 'Pick a number from 0 to 36', kind: 'warn' }); pick = String(n); }
     const bet = C.bet('wheel', readBet()); if (!bet) return draw();
-    const n = Math.floor(Math.random() * 37), back = C.wheelResult(pick, n); const net = C.settle('wheel', bet, back, n + ' came up on ' + pick); S.st = { n, net, msg: n + (n === 0 ? ' (green)' : C.RED.has(n) ? ' red' : ' black') + '. ' + (net > 0 ? 'You win ' : 'You lose ') + C.cpText(Math.abs(net)) + '.' }; return draw();
+    const n = Math.floor(Math.random() * 37), back = C.wheelResult(pick, n); const net = C.settle('wheel', bet, back, n + ' came up on ' + pick); S.st = { n, net, fresh: true, msg: n + (n === 0 ? ' (green)' : C.RED.has(n) ? ' red' : ' black') + '. ' + (net > 0 ? 'You win ' : 'You lose ') + C.cpText(Math.abs(net)) + '.' }; return draw();
   }
   if (k === 'liar-start') { const bet = C.bet('liar', readBet()); if (!bet) return draw(); S.st = { bet, mine: [r(6), r(6), r(6), r(6), r(6)].sort(), his: [r(6), r(6), r(6), r(6), r(6)], bid: null, live: true }; return draw(); }
   if (k === 'liar-bid') {

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.71
+- A real roulette wheel: 37 pockets in European order. It spins, the ball drops into the number that came up, and the result shows when it lands. In the solo Wheel and on the DM's live table. Motion off skips the spin.
+
 ## 0.3.70
 - Sub-tabs are a row under the main tabs on every page (no more left sidebar eating the screen).
 - "Tidy up" and "Customize layout" moved up into the page title row instead of taking their own line.

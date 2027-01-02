@@ -379,6 +379,7 @@ const SHARED_HOW = {
 const START = {bj:'Deal the cards',ou:'Roll the dice',wheel:'Spin the wheel',liar:'Roll everyone’s cups'};
 const btnc = (k,label,cls='',id='') => '<button type="button" class="btn '+cls+'" data-party-cas="'+k+'" data-seat="'+esc(id)+'">'+label+'</button>';
 const initials = n => String(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const seenSpin = new Map();
 function outcome(t) {
   for (let i=t.log.length-1;i>=0;i--) { const m=/^(Spin|Roll) · (\d+)/.exec(t.log[i]); if (m) return {kind:m[1],n:+m[2]}; }
   return null;
@@ -404,7 +405,10 @@ C.sharedView = (t,dm) => {
   dealer += '</div>';
   const out = outcome(t);
   let centre = '<div class="pt-centre"><div class="pt-pot"><span class="pt-chips"><i></i><i></i><i></i></span>Pot <b>'+C.cpText(t.pot)+'</b></div>';
-  if (out && (done || t.game==='wheel' || t.game==='ou') && !betting) centre += t.game==='wheel' ? '<div class="pt-out"><span class="cas-pocket '+(out.n===0?'green':C.RED.has(out.n)?'red':'black')+'">'+out.n+'</span><small>'+(out.n===0?'green':C.RED.has(out.n)?'red':'black')+'</small></div>' : '<div class="pt-out"><b class="pt-big">'+out.n+'</b><small>rolled</small></div>';
+  const spinKey = t.id+':'+t.round, freshSpin = t.game==='wheel' && out && !betting && seenSpin.get(dm?'dm':'me')!==spinKey;
+  if (freshSpin) seenSpin.set(dm?'dm':'me',spinKey);
+  if (t.game==='wheel' && !done && !out) centre += '<div class="pt-out">'+C.wheelSvg(0,false)+'</div>';
+  if (out && (done || t.game==='wheel' || t.game==='ou') && !betting) centre += t.game==='wheel' ? '<div class="pt-out pt-wheel">'+C.wheelSvg(out.n,freshSpin)+'<small class="'+(freshSpin?'rw-late':'')+'">'+out.n+' '+(out.n===0?'green':C.RED.has(out.n)?'red':'black')+'</small></div>' : '<div class="pt-out"><b class="pt-big">'+out.n+'</b><small>rolled</small></div>';
   if (t.bid && !done) centre += '<div class="pt-claim">Claim: at least <b>'+t.bid.q+' × '+C.dieF(t.bid.f,true)+'</b><small>of '+t.seats.reduce((a,s)=>a+s.remaining,0)+' dice</small></div>';
   centre += '<div class="pt-rules">'+esc(C.name(t.game))+' · '+(liar?'house cut '+t.cut+'%':esc(C.EDGES[t.edge].name))+' · bets '+C.cpText(t.min)+'–'+C.cpText(t.max)+'</div></div>';
   // seats around the rail
