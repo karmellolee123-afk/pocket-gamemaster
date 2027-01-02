@@ -939,3 +939,5 @@ body.one-page #app:is(.skin-riot, .skin-pilot, .skin-orbit) { grid-template-colu
 .pt-felt { min-height: 560px; margin-bottom: 1.6em; }
 .pt-seat { width: 112px; }
 .pt-centre { top: 40%; }
+/* one page: Campfire is a tab now, so the top-bar Campfire button goes */
+body.one-page #app>.topbar .tb-right>.tb-camp, body.one-page .tb-camp { display: none !important; }

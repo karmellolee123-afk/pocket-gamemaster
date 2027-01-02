@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.69
+- Removed the Campfire button from the top bar (Campfire is a tab now).
+
 ## 0.3.68
 - **Fixed:** tabs at the top squashed the Vault, Codex, Northern Saga, Clover and Arena looks into the left side. Every look is full width again. Side-rail looks (Persona, Frontier Pilot, Orbit) use the full width too.
 - **Esc menu removed** while tabs are at the top: no Menu button, and Esc no longer opens the full-screen menu (Esc still closes pop-ups).
