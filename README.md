@@ -14,7 +14,7 @@ That link always points at the newest module. Then turn on **Pocket Gamemaster L
 
 | Part | Folder | Version |
 |---|---|---|
-| Desktop app (full program) | `app/` | 0.3.67 |
+| Desktop app (full program) | `app/` | 0.3.68 |
 | Foundry module | `foundry-module/pocket-gamemaster/` | 1.8.21 |
 | Old-style update installer (`Install-Update.bat`) and notes | `patch/` | 0.3.34 |
 | Backup folders copied from the PC's install folder, unchanged | `pc-install-backups/` | |

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.68
+- **Fixed:** tabs at the top squashed the Vault, Codex, Northern Saga, Clover and Arena looks into the left side. Every look is full width again. Side-rail looks (Persona, Frontier Pilot, Orbit) use the full width too.
+- **Esc menu removed** while tabs are at the top: no Menu button, and Esc no longer opens the full-screen menu (Esc still closes pop-ups).
+- **Casino games are clearer:** "How to play" steps for each game, real dice with pips, your bet shown while you play, every bet button says what it pays, and Liar's Dice spells out the claim ("at least 3 fours among all 10 dice").
+- **Live casino table:** a green felt table with the dealer at the top, the pot and the result in the middle, and players in seats around the rail (chips, cards, whose turn it is, a turn timer). The DM deals, rolls or spins, can hit or stand for a slow player, kick, pause, skip and start the next hand, and sees his own face-down card.
+
 ## 0.3.67
 - **One page, tabs at the top.** Every screen (The Field, Campfire, Character, Abilities, Gear, Journal, Homebrew, Settings, DM) is now a tab across the top — no more jumping into a separate full-screen menu. Works in every look. Turn it off in Settings → Look ("Tabs at the top") if you want the old menu back.
 - **DM shop: add lots of items at once from the rulebook.** Session → Shop has a new "Add from the rulebook" card: search gear, weapons, armour and magic items, tick as many as you want, set stock for each, pick the shop, set a price % and restock days, then add them all in one click. Prices round up to coins the shop accepts. The 50-item shop limit still applies.

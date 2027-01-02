@@ -40,7 +40,7 @@
   document.addEventListener('keydown', (e) => {
     if (document.querySelector('dialog[open]') || !A.ch || e.ctrlKey || e.metaKey || e.altKey) return;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable);
-    if (e.key === 'Escape') { if (!escBusy && !typing) { e.preventDefault(); G.toggle(); } escBusy = false; return; }
+    if (e.key === 'Escape') { if (!escBusy && !typing && !document.body.classList.contains('one-page')) { e.preventDefault(); G.toggle(); } escBusy = false; return; }
     if (typing || document.querySelector('.modal-root.open') || !inMenu()) return;
     if (e.key === 'q' || e.key === 'Q') { e.preventDefault(); G.flip(-1); }
     else if (e.key === 'e' || e.key === 'E') { e.preventDefault(); G.flip(1); }

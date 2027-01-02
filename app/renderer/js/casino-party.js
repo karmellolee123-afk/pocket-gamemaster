@@ -225,6 +225,11 @@ C.control = (action,userId) => {
   else if (action==='start' && t.phase==='betting') {
     if (t.seats.length < (t.game==='liar'?2:1)) return warn('Waiting for players.');
     return deal(t);
+  } else if ((action==='act-hit' || action==='act-stand') && t.game==='bj' && t.phase==='playing' && t.turn===userId) {
+    const s = t.seats.find(x=>x.userId===userId);
+    if (!s) return;
+    t.log.push('Dealer '+(action==='act-hit'?'hits':'stands')+' for '+s.name);
+    return play(t,s,action==='act-hit'?'hit':'stand');
   } else if (action==='skip' && t.turn) {
     const s = t.seats.find(x=>x.userId===t.turn);
     return play(t,s,t.game==='bj'?'stand':'pass');
@@ -359,53 +364,110 @@ C.intent = async (move,value={}) => {
 C.hasStake = () => !!pending;
 const button = (k,label,id='') => '<button type="button" class="btn" data-party-cas="'+k+'" data-seat="'+esc(id)+'">'+label+'</button>';
 const field = (label,id,value,max,min=1) => '<label class="fld">'+label+'<input class="in sm" type="number" id="'+id+'" min="'+min+'" max="'+max+'" value="'+value+'" step="any"></label>';
-const select = (id,items,label=x=>x) => '<select class="in" id="'+id+'">'+items.map(x=>'<option value="'+x+'">'+esc(label(x))+'</option>').join('')+'</select>';
-const cards = hand => hand.map(c=>esc(c.k+c.s)).join(' ');
+const select = (id,items,label=x=>x,sel) => '<select class="in" id="'+id+'">'+items.map(x=>'<option value="'+x+'"'+(sel!=null&&String(x)===String(sel)?' selected':'')+'>'+esc(label(x))+'</option>').join('')+'</select>';
+const cards = hand => hand.map(c=>C.cardH(c)).join('');
+// plain words for picks and phases (the table stores short codes)
+const PICK = {under:'Under 7',seven:'Exactly 7',over:'Over 7',red:'Red',black:'Black',odd:'Odd',even:'Even',high:'19–36',low:'1–18',d1:'1–12',d2:'13–24',d3:'25–36'};
+const pickName = p => p==null||p==='' ? '' : PICK[p] || ('Number '+p);
+const PHASE = {betting:'Taking bets',playing:'Hand in play',settled:'Hand over'};
+const SHARED_HOW = {
+  bj:'Everyone plays their own hand against one dealer. On your turn: Hit for a card, Stand to stop. Beat the dealer without going over 21.',
+  ou:'Pick Under 7, Exactly 7 or Over 7 when you join. The DM rolls two dice once for the whole table.',
+  wheel:'Pick where your bet goes when you join. The DM spins once for the whole table.',
+  liar:'Everyone antes the same bet into one pot and gets hidden dice. On your turn, raise the claim (how many dice of one face are on the whole table) or call the last claim a lie. Losers of a challenge lose a die; the last player with dice takes the pot.'
+};
+const START = {bj:'Deal the cards',ou:'Roll the dice',wheel:'Spin the wheel',liar:'Roll everyone’s cups'};
+const btnc = (k,label,cls='',id='') => '<button type="button" class="btn '+cls+'" data-party-cas="'+k+'" data-seat="'+esc(id)+'">'+label+'</button>';
+const initials = n => String(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+function outcome(t) {
+  for (let i=t.log.length-1;i>=0;i--) { const m=/^(Spin|Roll) · (\d+)/.exec(t.log[i]); if (m) return {kind:m[1],n:+m[2]}; }
+  return null;
+}
 C.sharedView = (t,dm) => {
-  const retry = dm && failures.length ? button('retry','Retry payments') : '';
+  const retry = dm && failures.length ? btnc('retry','Retry payments') : '';
   if (!dm && !t) return '<p>Waiting for the DM to settle your bet.</p>'+button('sync','Check payment');
-  if (!t) return retry+'<h3>Party game</h3><div class="grid3">'+
-    select('partyGame',['bj','ou','wheel','liar'],C.name)+field('Seconds per turn','partyTime',60,600)+
-    field('Pot cut (%)','partyCut',0,10,0)+'</div>'+button('host','Open shared table');
-  const betting = t.phase==='betting', done=t.phase==='settled', liar=t.game==='liar';
-  let html='<h3>'+esc(C.name(t.game))+' · Round '+t.round+' · '+(t.paused?'Paused':t.phase)+'</h3>'+
-    '<p>Pot '+C.cpText(t.pot)+' · '+(liar?'House cut '+t.cut+'%':esc(C.EDGES[t.edge].name))+
-    (t.deadline?' · Turn ends '+new Date(t.deadline).toLocaleTimeString():'')+'</p>';
-  if (t.dealer.cards.length) html+='<p>Dealer · '+cards(t.dealer.cards)+(done?'':' 🂠')+'</p>';
-  html+='<ul class="cas-log">'+t.seats.map(s=>'<li><b>'+(s.userId===t.turn?'▶ ':'')+esc(s.name)+'</b> · '+
-    C.cpText(s.bet)+' · '+esc(s.status)+' '+cards(s.cards)+(liar?' · '+s.remaining+' dice':'')+' '+esc(s.result)+
-    (dm&&!done?button('remove','Remove',s.userId):'')+'</li>').join('')+'</ul>';
+  if (!t) return retry+'<div class="pt-open"><h3>Open a live table</h3><p class="hint">Like an online casino: everyone sits at one table through Foundry, you deal. Bets come out of each player’s purse and winnings go straight back.</p><div class="grid3">'+
+    '<label class="fld">Game'+select('partyGame',['bj','ou','wheel','liar'],C.name)+'</label>'+field('Seconds per turn','partyTime',60,600)+
+    field('House cut of the pot (%) — Liar’s Dice only','partyCut',0,10,0)+'</div>'+btnc('host','Open the table','primary')+'</div>';
+  const betting = t.phase==='betting', done=t.phase==='settled', liar=t.game==='liar', picks=!!choices[t.game];
+  const mine = t.seats.find(s=>s.userId===me()), turnSeat = t.seats.find(s=>s.userId===t.turn);
+  const canJoin = !dm && betting && !pending && !t.paused && t.seats.length<12 && !mine;
+  const step = t.paused ? 'Paused by the DM' : betting ? (dm ? (t.seats.length ? t.seats.length+' seated. Press “'+START[t.game]+'” when everyone is in.' : 'Waiting for players to sit down…') : mine ? 'You’re in! Waiting for the dealer.' : 'Take a seat: set your bet below and join.') :
+    done ? 'Hand over — winnings are paid.' : t.turn===me() ? 'Your turn!' : turnSeat ? esc(turnSeat.name)+'’s turn' : 'Dealing…';
+  const left = t.deadline && !done && !t.paused ? Math.max(0,Math.round((t.deadline-Date.now())/1000)) : 0;
+  // dealer + centre
+  let dealer = '<div class="pt-dealer"><span class="pt-av dealer">'+(dm?'You':'D')+'</span><b>Dealer</b>';
+  if (t.dealer.cards.length) {
+    dealer += '<div class="pt-cards">'+t.dealer.cards.map((c,i)=>!done && i===1 && dm ? '<span class="pt-peek" title="Only you can see this">'+C.cardH(c)+'</span>' : C.cardH(c)).join('')+(!done && !dm ? C.cardH(null,true) : '')+'</div>';
+    if (done || dm) dealer += '<small>'+C.handValue(t.dealer.cards)+(dm&&!done?' (hole card hidden from players)':'')+'</small>';
+  }
+  dealer += '</div>';
+  const out = outcome(t);
+  let centre = '<div class="pt-centre"><div class="pt-pot"><span class="pt-chips"><i></i><i></i><i></i></span>Pot <b>'+C.cpText(t.pot)+'</b></div>';
+  if (out && (done || t.game==='wheel' || t.game==='ou') && !betting) centre += t.game==='wheel' ? '<div class="pt-out"><span class="cas-pocket '+(out.n===0?'green':C.RED.has(out.n)?'red':'black')+'">'+out.n+'</span><small>'+(out.n===0?'green':C.RED.has(out.n)?'red':'black')+'</small></div>' : '<div class="pt-out"><b class="pt-big">'+out.n+'</b><small>rolled</small></div>';
+  if (t.bid && !done) centre += '<div class="pt-claim">Claim: at least <b>'+t.bid.q+' × '+C.dieF(t.bid.f,true)+'</b><small>of '+t.seats.reduce((a,s)=>a+s.remaining,0)+' dice</small></div>';
+  centre += '<div class="pt-rules">'+esc(C.name(t.game))+' · '+(liar?'house cut '+t.cut+'%':esc(C.EDGES[t.edge].name))+' · bets '+C.cpText(t.min)+'–'+C.cpText(t.max)+'</div></div>';
+  // seats around the rail
+  const n = Math.max(t.seats.length + (canJoin?1:0), 4), slots = [];
+  for (let i=0;i<n;i++) slots.push(t.seats[i] || null);
+  const seatHtml = slots.map((s,i)=>{
+    const ang = Math.PI*(0.92 - 0.84*(n===1?0.5:i/(n-1))), x = 50 + 41*Math.cos(ang), y = 47 + 30*Math.sin(ang);
+    const pos = ' style="left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%"';
+    if (!s) return '<div class="pt-seat empty"'+pos+'>'+(canJoin?'<button type="button" class="pt-sit" data-party-cas="sit">Sit here</button>':'<span>Open seat</span>')+'</div>';
+    const turn = s.userId===t.turn && !done, you = s.userId===me();
+    const res = s.result||'', win = /^Paid/.test(res) && (parseInt(res.replace(/\D/g,''))||0)>0;
+    return '<div class="pt-seat'+(turn?' turn':'')+(you?' you':'')+(s.status==='Out'||s.status==='Bust'?' out':'')+'"'+pos+'>'+
+      '<span class="pt-av">'+esc(initials(s.name))+'</span><b>'+esc(s.name)+(you?' <small>(you)</small>':'')+'</b>'+
+      '<span class="pt-bet"><i></i>'+C.cpText(s.bet)+'</span>'+
+      (picks ? '<span class="pt-pick">on '+esc(pickName(s.status))+'</span>' : '')+
+      (s.cards&&s.cards.length ? '<div class="pt-cards">'+s.cards.map(c=>C.cardH(c)).join('')+'</div><small>'+C.handValue(s.cards)+'</small>' : '')+
+      (liar ? '<span class="pt-dice">'+Array.from({length:s.remaining||0},()=>C.dieBack()).join('')+'</span>' : '')+
+      (!picks && s.status && s.status!=='Playing' && s.status!=='Ready' ? '<span class="pt-tag">'+esc(s.status)+'</span>' : '')+
+      (res ? '<span class="pt-tag '+(/^Refund/.test(res)?'':win?'win':'lose')+'">'+esc(res)+'</span>' : '')+
+      (turn && left ? '<span class="pt-timer"><i style="animation-duration:'+left+'s"></i></span>' : '')+
+      (dm && turn && t.game==='bj' && !t.paused ? '<span class="pt-dmact">'+btnc('act-hit','Hit for them','sm',s.userId)+btnc('act-stand','Stand','sm',s.userId)+'</span>' : '')+
+      (dm && !done ? btnc('remove','Kick','sm ghost pt-kick',s.userId) : '')+
+      '</div>';
+  }).join('');
+  let html = '<div class="ptable g-'+t.game+'"><div class="pt-head"><b>'+esc(C.name(t.game))+'</b><span>Hand '+t.round+'</span>'+(left?'<span>⏱ '+left+'s</span>':'')+'</div>'+
+    '<p class="pc-step'+(t.turn===me()&&!t.paused?' go':'')+'">'+step+'</p>'+
+    '<div class="pt-felt">'+dealer+centre+seatHtml+'</div>';
   if (dm) {
-    html+=retry+(done?button('next','Next'):button('pause',t.paused?'Resume':'Pause')+
-      (t.paused?'':betting?button('start','Start hand'):button('skip','Skip turn')))+button('close','Close')+button('retry','Resend table');
+    html += '<div class="pt-bar">'+retry+
+      (done ? btnc('next','Next hand','primary') : betting && !t.paused ? btnc('start',START[t.game],'primary') : '')+
+      (!done ? btnc('pause',t.paused?'Resume':'Pause') : '')+
+      (!done && !betting && !t.paused && t.turn ? btnc('skip','Skip '+esc((turnSeat||{}).name||'turn')) : '')+
+      btnc('close','Close table','ghost')+btnc('retry','Resend to players','ghost')+'</div>'+
+      '<p class="hint">Kick refunds that player’s bet. Closing mid-hand refunds everyone.</p>';
   } else {
-    html+='<p>Purse · '+C.cpText(C.purseCp(window.App.ch))+'</p>';
-    if (pending) html+=button('sync','Check seat or payment');
-    if (betting && !pending && !t.paused && t.seats.length<12 && !t.seats.some(s=>s.userId===me())) {
+    html += '<div class="pt-bar"><span>Your purse <b>'+C.cpText(C.purseCp(window.App.ch))+'</b></span>'+(pending?btnc('sync','Check my seat','ghost'):'')+'</div>';
+    if (pending) html += '<p class="hint">Your bet is with the dealer. If your seat doesn’t appear in a few seconds, press Check my seat.</p>';
+    if (canJoin) {
       const ante=liar && t.seats[0]?.bet;
-      html+='<p>'+C.cpText(t.min)+' – '+C.cpText(t.max)+'</p>'+
-        field('Bet (gp)','partyBet',(ante||t.min)/100,(ante||t.max)/100,(ante||t.min)/100)+
-        (choices[t.game]?select('partyPick',choices[t.game]):'')+button('join',"Join the DM's table");
+      html += '<div class="pc-join" id="ptJoin"><b>Join this hand</b>'+(ante?'<p class="hint">Everyone antes the same: '+C.cpText(ante)+'.</p>':'')+
+        '<div class="row35">'+field('Your bet (gp)','partyBet',(ante||t.min)/100,(ante||t.max)/100,(ante||t.min)/100)+
+        (picks?'<label class="fld">Bet on'+select('partyPick',choices[t.game],pickName)+'</label>':'')+btnc('join','Join the table','primary')+'</div></div>';
     }
-    if (liar && pending?.round===t.round && pending?.id===t.id) html+='<p>Your dice · '+pending.dice.join(' · ')+'</p>';
+    if (liar && pending?.round===t.round && pending?.id===t.id) html+='<div class="cas-hand"><small>Your dice</small>'+pending.dice.map(n=>C.dieF(n)).join('')+'<em>only you can see these</em></div>';
     if (t.turn===me() && !t.paused) {
-      html+='<b>Your turn</b> ';
+      html+='<div class="pc-turn"><b>Your turn</b>';
       if (liar) {
         const total=t.seats.reduce((a,s)=>a+s.remaining,0);
         const q = t.bid ? t.bid.q + (t.bid.f===6 ? 1 : 0) : 1;
         const f = t.bid ? t.bid.f%6+1 : 1;
-        html+=(q<=total ? field('Quantity','partyQ',q,total)+field('Face','partyF',f,6)+button('bid',t.bid?'Raise bid':'Bid') : '')+
-          (t.bid?button('call','Call liar'):'')+'<p>Raise the quantity or the face at the same quantity. A timeout costs one die.</p>';
-      } else html+=button('hit','Hit')+button('stand','Stand');
+        html+=(q<=total ? '<div class="row35">'+field('At least how many dice','partyQ',q,total)+'<label class="fld">Showing'+select('partyF',[1,2,3,4,5,6],x=>x+' ('+C.FACE[x]+')',f)+'</label>'+btnc('bid',t.bid?'Raise the claim':'Make a claim','primary')+'</div>' : '')+
+          (t.bid?btnc('call','Liar! Show the dice','danger'):'')+'<p class="hint">A higher claim = more dice, or the same number of a higher face. Run out of time and you lose a die.</p>';
+      } else html+='<div class="row35">'+btnc('hit','Hit (take a card)','primary')+btnc('stand','Stand (stop)')+'</div>';
+      html+='</div>';
     }
   }
-  if (t.bid && !done) html+='<p>Bid · '+t.bid.q+' × '+t.bid.f+'</p>';
-  return html+'<ul class="cas-log">'+t.log.slice(-8).reverse().map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>';
+  return html+(t.log.length?'<details class="pt-log"><summary>Table log</summary><ul class="cas-log">'+t.log.slice(-12).reverse().map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul></details>':'')+'</div>';
 };
 document.addEventListener('click',e=>{
   const b=e.target.closest?.('[data-party-cas]');
   if (!b) return;
   const k=b.dataset.partyCas;
+  if (k==='sit') { const f=byId('partyBet'); if (f) { f.focus(); f.select?.(); } return; }
   const val=id=>byId(id)?.value;
   if (k==='host') {
     if (!F.connected || !F.status.isGM) return warn('Link Foundry as the GM first.');

@@ -105,6 +105,33 @@ for(const game of ['ou','wheel']) test(game+' uses a single outcome and ignores 
   await wait(20);
   assert.equal(total(),balance);
 });
+test('the DM can hit or stand for the player whose turn it is, and the table view shows seats',async()=>{
+  const before=total();
+  const deck=D.deck;
+  D.deck=()=>Array.from({length:52},()=>({k:'8',s:'♠'}));
+  await join('bj');
+  D.control('start');
+  await wait(10);
+  assert.equal(D.dealing.turn,'a');
+  D.control('act-stand','b');
+  assert.equal(D.dealing.turn,'a','only the player on turn');
+  D.control('act-hit','a');
+  assert.equal(D.dealing.seats[0].status,'Bust');
+  assert.equal(D.dealing.turn,'b');
+  const html=D.sharedView(D.dealing,true);
+  assert.match(html,/pt-felt/);
+  assert.match(html,/Hit for them/);
+  assert.match(html,/only you can see|hole card hidden/i);
+  await wait(10);
+  assert.match(a.Casino35.html(),/pt-seat/);
+  D.control('act-stand','b');
+  await wait(10);
+  assert.equal(D.dealing.phase,'settled');
+  D.control('close');
+  await wait(20);
+  assert.ok(total()<=before);
+  D.deck=deck;
+});
 test('a missed refund can be collected once after the DM closes',async()=>{
   const before=coins(a);
   D.host('ou');

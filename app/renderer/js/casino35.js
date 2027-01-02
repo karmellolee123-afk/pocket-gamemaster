@@ -107,11 +107,26 @@ const skill = (name) => {
 /* ---------- the window ---------- */
 let S = { game: null, bet: 5 };
 const betRow = () => { const t = C.table(); return '<label class="cas-bet"><span>Bet (gp)</span><input class="in sm" type="number" min="' + t.min + '" max="' + t.max + '" step="0.1" id="casBet" value="' + esc(S.bet) + '"><small>' + C.cpText(C.toCp(t.min)) + ' – ' + C.cpText(C.toCp(t.max)) + '</small></label>'; };
-const cardH = (c, hide) => hide ? '<span class="cas-card back">🂠</span>' : '<span class="cas-card' + (/[♥♦]/.test(c.s) ? ' red' : '') + '">' + c.k + c.s + '</span>';
-const dieF = (n) => '<span class="cas-die">' + '⚀⚁⚂⚃⚄⚅'.charAt(n - 1) + '</span>';
+const cardH = (c, hide) => hide ? '<span class="cas-card back" title="Face down">?</span>' : '<span class="cas-card' + (/[♥♦]/.test(c.s) ? ' red' : '') + '">' + c.k + '<small>' + c.s + '</small></span>';
+// a real die face with pips (easier to read than the tiny ⚀ characters)
+const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+const dieF = (n, small) => '<span class="cas-die' + (small ? ' sm' : '') + '" role="img" aria-label="' + n + '">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => '<i' + (PIPS[n] && PIPS[n].includes(i) ? ' class="on"' : '') + '></i>').join('') + '</span>';
+const dieBack = () => '<span class="cas-die back" title="Hidden">?</span>';
+C.cardH = cardH; C.dieF = dieF; C.dieBack = dieBack;
+const FACE = ['', 'ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
+C.FACE = FACE;
+// plain step-by-step help shown above each game
+C.HOW = {
+  bj: ['Set your bet and press Deal.', 'Hit to take another card, Stand to stop. Go over 21 and you lose.', 'The dealer then draws to 17. Closer to 21 wins. Double = double your bet for exactly one more card.'],
+  ou: ['Set your bet.', 'Tap Under 7, Exactly 7 or Over 7. Two dice roll straight away.', 'Under/over pays your bet back plus the same again; exactly 7 pays 4 times your bet.'],
+  wheel: ['Set your bet.', 'Tap where to put it (a colour, odd/even, a half, a dozen, or type one number). The wheel spins straight away.', '0 is green: only a bet on the number 0 wins then.'],
+  liar: ['Set your bet and roll. You see your 5 dice; the dealer’s 5 stay hidden.', 'Take turns claiming how many dice of one face are on the WHOLE table (yours + his). Each claim must be higher: more dice, or the same number of a higher face.', 'If you think his claim is a lie, press Liar!. All dice are shown: if there are fewer than he claimed you win, otherwise he does. He can call you a liar too.'],
+  monte: ['Set your bet and watch the shuffle.', 'One of the three cards is the queen. Tap the card you think it is. Finding her pays 2 to 1.', 'He may cheat. Watch his hands (a Spot check) first; if you catch the switch you can call him out and get paid.'],
+};
 C.html = () => {
   const ch = App().ch, t = C.table(), ed = C.EDGES[t.edge] || C.EDGES.standard, games = C.GAMES.filter((g) => t.games.includes(g.id));
-  const head = '<div class="cas-head"><div><b>' + esc(t.name) + '</b><small>' + (t.open ? 'Opened by the DM' : 'No DM table open — playing on your own') + ' · ' + esc(ed.name) + (ed.f !== 1 ? ' (winnings ×' + ed.f + ')' : '') + '</small></div><div class="cas-purse">Purse <b>' + C.cpText(purseCp(ch)) + '</b>' + (ch.casino && ch.casino.hands ? '<small>Tonight ' + (ch.casino.net >= 0 ? '+' : '') + C.cpText(ch.casino.net) + ' over ' + ch.casino.hands + ' games</small>' : '') + '</div></div>';
+  const head = '<div class="cas-head"><div><b>' + esc(t.name) + '</b><small>' + (t.open ? 'Opened by the DM' : 'No DM table open — playing on your own') + ' · ' + esc(ed.name) + (ed.f !== 1 ? ' (winnings ×' + ed.f + ')' : '') + '</small></div><div class="cas-purse">Purse <b>' + C.cpText(purseCp(ch)) + '</b>' + (ch.casino && ch.casino.hands ? '<small>Overall ' + (ch.casino.net >= 0 ? '+' : '') + C.cpText(ch.casino.net) + ' over ' + ch.casino.hands + ' games</small>' : '') + '</div></div>';
+  const stake = (cp) => '<p class="cas-stake">Your bet on the table: <b>' + C.cpText(cp) + '</b></p>';
   if (!S.game && (C.live || C.hasStake())) return C.sharedView(C.live, false);
   if (!C.canPlay()) return head + '<p class="hint">The DM has closed the games. They’ll tell you when the table opens again.</p>';
   if (!S.game) return head + '<div class="cas-games">' + games.map((g) => '<button type="button" class="cas-game" data-cas-go="' + g.id + '">' + icon(g.icon) + '<span><b>' + esc(g.name) + '</b><small>' + esc(g.sub) + '</small></span></button>').join('') + '</div>' + (games.length ? '' : '<p class="hint">The DM hasn’t opened any games at this table.</p>');
@@ -120,32 +135,40 @@ C.html = () => {
   if (g.id === 'bj') {
     if (!st.live && !st.done) body = betRow() + '<button type="button" class="btn primary" data-cas="bj-deal">Deal</button>';
     else {
-      body = '<div class="cas-hand"><small>Dealer</small>' + st.d.map((c, i) => cardH(c, st.live && i === 1)).join('') + (st.live ? '' : '<b>' + C.handValue(st.d) + '</b>') + '</div><div class="cas-hand"><small>You</small>' + st.p.map((c) => cardH(c)).join('') + '<b>' + C.handValue(st.p) + '</b></div>';
-      body += st.live ? '<div class="row35"><button type="button" class="btn primary" data-cas="bj-hit">Hit</button><button type="button" class="btn" data-cas="bj-stand">Stand</button>' + (st.p.length === 2 && purseCp(ch) >= st.bet ? '<button type="button" class="btn" data-cas="bj-double">Double (+' + C.cpText(st.bet) + ')</button>' : '') + '</div>' : '<p class="cas-out ' + (st.net > 0 ? 'win' : st.net < 0 ? 'lose' : '') + '">' + esc(st.msg) + '</p>' + betRow() + '<button type="button" class="btn primary" data-cas="bj-deal">Deal again</button>';
+      body = '<div class="cas-hand"><small>Dealer</small>' + st.d.map((c, i) => cardH(c, st.live && i === 1)).join('') + (st.live ? '<em>one card face down</em>' : '<b>' + C.handValue(st.d) + '</b>') + '</div><div class="cas-hand"><small>You</small>' + st.p.map((c) => cardH(c)).join('') + '<b>' + C.handValue(st.p) + '</b></div>' + (st.live ? stake(st.bet) : '');
+      body += st.live ? '<div class="row35"><button type="button" class="btn primary" data-cas="bj-hit">Hit</button><button type="button" class="btn" data-cas="bj-stand">Stand</button>' + (st.p.length === 2 && purseCp(ch) >= st.bet ? '<button type="button" class="btn" data-cas="bj-double" title="Adds the same bet again; you get exactly one more card">Double (+' + C.cpText(st.bet) + ', one card)</button>' : '') + '</div>' : '<p class="cas-out ' + (st.net > 0 ? 'win' : st.net < 0 ? 'lose' : '') + '">' + esc(st.msg) + '</p>' + betRow() + '<button type="button" class="btn primary" data-cas="bj-deal">Deal again</button>';
     }
   }
-  if (g.id === 'ou') body = (st.roll ? '<div class="cas-hand">' + dieF(st.roll[0]) + dieF(st.roll[1]) + '<b>' + (st.roll[0] + st.roll[1]) + '</b></div><p class="cas-out ' + (st.net > 0 ? 'win' : 'lose') + '">' + esc(st.msg) + '</p>' : '') + betRow() + '<div class="row35"><button type="button" class="btn" data-cas="ou" data-v="under">Under 7 (1:1)</button><button type="button" class="btn" data-cas="ou" data-v="seven">Exactly 7 (4:1)</button><button type="button" class="btn" data-cas="ou" data-v="over">Over 7 (1:1)</button></div>';
+  if (g.id === 'ou') body = (st.roll ? '<div class="cas-hand">' + dieF(st.roll[0]) + dieF(st.roll[1]) + '<b>' + (st.roll[0] + st.roll[1]) + '</b></div><p class="cas-out ' + (st.net > 0 ? 'win' : 'lose') + '">' + esc(st.msg) + '</p>' : '') + betRow() + '<div class="cas-choices"><button type="button" class="btn" data-cas="ou" data-v="under"><b>Under 7</b><small>2–6 · wins your bet</small></button><button type="button" class="btn" data-cas="ou" data-v="seven"><b>Exactly 7</b><small>wins 4× your bet</small></button><button type="button" class="btn" data-cas="ou" data-v="over"><b>Over 7</b><small>8–12 · wins your bet</small></button></div>';
   if (g.id === 'wheel') {
-    const bets = [['red', 'Red'], ['black', 'Black'], ['odd', 'Odd'], ['even', 'Even'], ['low', '1–18'], ['high', '19–36'], ['d1', '1st 12'], ['d2', '2nd 12'], ['d3', '3rd 12']];
-    body = (st.n != null ? '<div class="cas-hand"><span class="cas-pocket ' + (st.n === 0 ? 'green' : C.RED.has(st.n) ? 'red' : 'black') + '">' + st.n + '</span></div><p class="cas-out ' + (st.net > 0 ? 'win' : 'lose') + '">' + esc(st.msg) + '</p>' : '') + betRow() + '<div class="cas-wbets">' + bets.map(([k, l]) => '<button type="button" class="btn sm' + (k === 'red' ? ' w-red' : k === 'black' ? ' w-black' : '') + '" data-cas="wheel" data-v="' + k + '">' + l + '</button>').join('') + '<span class="cas-num"><input class="in sm" type="number" min="0" max="36" id="casNum" placeholder="0–36"><button type="button" class="btn sm" data-cas="wheel-num">One number (35:1)</button></span></div>';
+    const bets = [['red', 'Red', '1:1'], ['black', 'Black', '1:1'], ['odd', 'Odd', '1:1'], ['even', 'Even', '1:1'], ['low', '1–18', '1:1'], ['high', '19–36', '1:1'], ['d1', '1–12', '2:1'], ['d2', '13–24', '2:1'], ['d3', '25–36', '2:1']];
+    body = (st.n != null ? '<div class="cas-hand"><span class="cas-pocket ' + (st.n === 0 ? 'green' : C.RED.has(st.n) ? 'red' : 'black') + '">' + st.n + '</span></div><p class="cas-out ' + (st.net > 0 ? 'win' : 'lose') + '">' + esc(st.msg) + '</p>' : '') + betRow() + '<div class="cas-wbets">' + bets.map(([k, l, pay]) => '<button type="button" class="btn sm' + (k === 'red' ? ' w-red' : k === 'black' ? ' w-black' : '') + '" data-cas="wheel" data-v="' + k + '"><b>' + l + '</b><small>pays ' + pay + '</small></button>').join('') + '<span class="cas-num"><input class="in sm" type="number" min="0" max="36" id="casNum" placeholder="0–36" aria-label="One number"><button type="button" class="btn sm" data-cas="wheel-num"><b>That number</b><small>pays 35:1</small></button></span></div>';
   }
   if (g.id === 'liar') {
     if (!st.live && !st.done) body = betRow() + '<button type="button" class="btn primary" data-cas="liar-start">Roll the dice</button>';
     else {
-      body = '<div class="cas-hand"><small>Your dice</small>' + st.mine.map(dieF).join('') + '</div><div class="cas-hand"><small>Dealer</small>' + (st.live ? st.his.map(() => '<span class="cas-die back">▣</span>').join('') : st.his.map(dieF).join('')) + '</div>';
-      body += '<p class="cas-bid">' + (st.bid ? (st.bidBy === 'dealer' ? 'Dealer bids: ' : 'Your bid: ') + '<b>' + st.bid.q + ' × ' + dieF(st.bid.f) + '</b> on the table' : 'You bid first.') + '</p>' + (st.read ? '<p class="hint">' + esc(st.read) + '</p>' : '');
-      if (st.live) body += '<div class="row35"><label class="cas-bet"><span>How many</span><input class="in sm" type="number" min="1" max="10" id="casQ" value="' + (st.bid ? st.bid.q + (st.bid.f === 6 ? 1 : 0) : 2) + '"></label><label class="cas-bet"><span>of face</span><select class="in sm" id="casF">' + [1, 2, 3, 4, 5, 6].map((f) => '<option value="' + f + '"' + (st.bid && f === (st.bid.f === 6 ? 1 : st.bid.f + 1) ? ' selected' : '') + '>' + f + '</option>').join('') + '</select></label><button type="button" class="btn primary" data-cas="liar-bid">Bid</button>' + (st.bid && st.bidBy === 'dealer' ? '<button type="button" class="btn" data-cas="liar-call">Liar!</button>' + (st.readUsed ? '' : '<button type="button" class="btn ghost" data-cas="liar-read">Sense Motive</button>') : '') + '</div>';
+      body = '<div class="cas-hand"><small>Your dice</small>' + st.mine.map((n) => dieF(n)).join('') + '</div><div class="cas-hand"><small>Dealer</small>' + (st.live ? st.his.map(dieBack).join('') + '<em>hidden</em>' : st.his.map((n) => dieF(n)).join('')) + '</div>' + (st.live ? stake(st.bet) : '');
+      const mineOf = (f) => C.count(st.mine, f);
+      body += '<div class="cas-bid">' + (st.bid ? '<span>' + (st.bidBy === 'dealer' ? 'The dealer claims' : 'You claimed') + ' there are at least</span><b>' + st.bid.q + ' × ' + dieF(st.bid.f, true) + ' ' + FACE[st.bid.f] + '</b><span>among all 10 dice.' + (st.live ? ' You hold ' + mineOf(st.bid.f) + ' of those yourself.' : '') + '</span>' : '<span>No claim yet — you go first.</span>') + '</div>' + (st.read ? '<p class="hint">' + esc(st.read) + '</p>' : '');
+      if (st.live) {
+        const nf = st.bid ? (st.bid.f === 6 ? 1 : st.bid.f + 1) : (st.mine.slice().sort((a, b) => mineOf(b) - mineOf(a))[0]);
+        body += '<div class="cas-claim"><span>' + (st.bid ? 'Raise the claim:' : 'Your claim:') + ' there are at least</span><input class="in sm" type="number" min="1" max="10" id="casQ" value="' + (st.bid ? st.bid.q + (st.bid.f === 6 ? 1 : 0) : Math.max(1, mineOf(nf))) + '" aria-label="How many dice"><span>dice showing</span><span class="cas-faces" role="radiogroup">' + [1, 2, 3, 4, 5, 6].map((f) => '<label title="' + FACE[f] + '"><input type="radio" name="casF" value="' + f + '"' + (f === nf ? ' checked' : '') + '>' + dieF(f, true) + '</label>').join('') + '</span></div>' +
+          '<div class="row35"><button type="button" class="btn primary" data-cas="liar-bid">Make this claim</button>' + (st.bid && st.bidBy === 'dealer' ? '<button type="button" class="btn danger" data-cas="liar-call" title="Show all dice: fewer than he claimed and you win">Liar! Show the dice</button>' + (st.readUsed ? '' : '<button type="button" class="btn ghost" data-cas="liar-read">Read his face (Sense Motive)</button>') : '') + '</div>' +
+          '<p class="hint">A higher claim means more dice, or the same number of a higher face.</p>';
+      }
       else body += '<p class="cas-out ' + (st.net > 0 ? 'win' : 'lose') + '">' + esc(st.msg) + '</p>' + betRow() + '<button type="button" class="btn primary" data-cas="liar-start">Play again</button>';
     }
   }
   if (g.id === 'monte') {
     if (!st.live && !st.done) body = betRow() + '<button type="button" class="btn primary" data-cas="monte-start">Watch the shuffle</button>';
     else {
-      body = '<div class="cas-hand">' + [0, 1, 2].map((i) => st.live ? '<button type="button" class="cas-card back pick" data-cas="monte-pick" data-v="' + i + '">🂠</button>' : '<span class="cas-card' + (i === st.queen ? ' red' : '') + '">' + (i === st.queen ? 'Q♥' : (i === st.pick ? 'J♠' : '7♣')) + '</span>').join('') + '</div>';
-      body += st.live ? '<p class="hint">Pick the queen.' + (st.watched ? ' ' + esc(st.watched) : '') + '</p>' + (st.watchedDone ? '' : '<button type="button" class="btn ghost" data-cas="monte-watch">Watch his hands (Spot)</button>') + (st.caught ? '<button type="button" class="btn" data-cas="monte-call">Call him out</button>' : '') : '<p class="cas-out ' + (st.net > 0 ? 'win' : st.net < 0 ? 'lose' : '') + '">' + esc(st.msg) + '</p>' + betRow() + '<button type="button" class="btn primary" data-cas="monte-start">Again</button>';
+      body = '<div class="cas-hand">' + [0, 1, 2].map((i) => st.live ? '<button type="button" class="cas-card back pick" data-cas="monte-pick" data-v="' + i + '" aria-label="Card ' + (i + 1) + '">' + (i + 1) + '</button>' : '<span class="cas-card' + (i === st.queen ? ' red' : '') + '">' + (i === st.queen ? 'Q♥' : (i === st.pick ? 'J♠' : '7♣')) + '</span>').join('') + '</div>';
+      body += st.live ? stake(st.bet) + '<p class="hint">Tap the card you think is the queen.' + (st.watched ? ' <b>' + esc(st.watched) + '</b>' : '') + '</p><div class="row35">' + (st.watchedDone ? '' : '<button type="button" class="btn ghost" data-cas="monte-watch">Watch his hands first (Spot)</button>') + (st.caught ? '<button type="button" class="btn" data-cas="monte-call">Call him out</button>' : '') + '</div>' : '<p class="cas-out ' + (st.net > 0 ? 'win' : st.net < 0 ? 'lose' : '') + '">' + esc(st.msg) + '</p>' + betRow() + '<button type="button" class="btn primary" data-cas="monte-start">Again</button>';
     }
   }
-  return head + '<div class="cas-play"><div class="cas-gh">' + icon(g.icon) + '<b>' + esc(g.name) + '</b><small>' + esc(g.sub) + '</small><span class="grow"></span><button type="button" class="btn sm ghost" data-cas="back">All games</button></div>' + body + '</div>';
+  const how = C.HOW[g.id] || [];
+  return head + '<div class="cas-play"><div class="cas-gh"><button type="button" class="btn sm ghost" data-cas="back">← All games</button>' + icon(g.icon) + '<b>' + esc(g.name) + '</b></div>' +
+    (how.length ? '<details class="cas-how"' + (st.live || st.done || st.roll || st.n != null ? '' : ' open') + '><summary>How to play</summary><ol>' + how.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ol></details>' : '') + body + '</div>';
 };
 let modal = null;
 C.open = () => { S = { game: null, bet: S.bet || 5 }; modal = UI.modal({ title: 'Games of chance', icon: 'rolling-dices', cls: 'cas-modal', body: '<div id="casBody">' + C.html() + '</div>', footer: '<span class="grow"></span><button type="button" class="btn ghost" data-close>Leave the table</button>' }); bind(); };
@@ -174,7 +197,8 @@ C.act = (k, v) => {
   }
   if (k === 'liar-start') { const bet = C.bet('liar', readBet()); if (!bet) return draw(); S.st = { bet, mine: [r(6), r(6), r(6), r(6), r(6)].sort(), his: [r(6), r(6), r(6), r(6), r(6)], bid: null, live: true }; return draw(); }
   if (k === 'liar-bid') {
-    const bid = { q: Math.floor(num(document.getElementById('casQ').value)), f: Math.floor(num(document.getElementById('casF').value)) };
+    const fEl = document.querySelector('[name="casF"]:checked') || document.getElementById('casF');
+    const bid = { q: Math.floor(num(document.getElementById('casQ').value)), f: Math.floor(num(fEl && fEl.value)) };
     if (!C.bidOk(bid, st.bid)) return UI.toast({ text: 'Bid higher', sub: 'More dice, or the same number of a higher face.', kind: 'warn' });
     st.bid = bid; st.bidBy = 'you'; st.read = '';
     const dl = C.liarDealer(st.his, bid);

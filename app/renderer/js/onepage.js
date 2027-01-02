@@ -10,6 +10,9 @@ OP.set = (v) => { try { localStorage.setItem('pgm-onepage', v ? '1' : '0'); } ca
 const EXTRA = [['battle', 'The Field', 'crossed-swords', 'field'], ['adventure', 'Campfire', 'campfire', 'camp']];
 OP.paint = () => {
   const on = OP.on(); document.body.classList.toggle('one-page', on);
+  // some looks have no grid slot for the tab bar (Vault, Codex, Saga, Clover): put it in the shortcut strip's row, which one-page hides
+  const app = document.getElementById('app'), menu = document.getElementById('rpgMenu');
+  if (app && menu) { menu.style.gridArea = ''; if (on && !/navigation/.test(getComputedStyle(app).gridTemplateAreas || '')) menu.style.gridArea = /shortcuts/.test(getComputedStyle(app).gridTemplateAreas || '') ? 'shortcuts' : ''; }
   const nav = document.getElementById('rpgNav'); if (!nav || !window.RPGNav) return;
   nav.querySelectorAll('[data-op-tab]').forEach((b) => { if (!on) b.remove(); });
   if (!on) return;
