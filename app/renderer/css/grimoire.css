@@ -983,3 +983,36 @@ body.one-page #app.skin-clover #rpgUndo { text-decoration: none; }
 .pt-wheel { gap: .2em; } .pt-out .rw { width: 170px; height: 170px; }
 @media (prefers-reduced-motion: reduce) { .rw.spin .rw-rot, .rw.spin .rw-ball, .rw-late { animation: none; } .rw.spin .rw-ball { transform: translateY(2px); } }
 body.no-motion .rw.spin .rw-rot, body.no-motion .rw.spin .rw-ball, body.no-motion .rw-late { animation: none; }
+/* 0.3.72: Journal on one page, hidden tabs, Best attack */
+.oj { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.oj-col { min-width: 0; }
+.oj-col .notes { max-width: none !important; }
+@media (max-width: 1200px) { .oj { grid-template-columns: 1fr; } }
+.oj-luck { margin-top: 16px; } .oj-luck summary { cursor: pointer; font-weight: 600; opacity: .85; }
+#rpgNav .op-hide { display: none !important; }
+.op-tabs-checks { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.ba-top { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin-bottom: 10px; }
+.ba-top .in.sm { width: 90px; } .ba-top select.in.sm { width: auto; }
+.ba-card { border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; display: grid; gap: 8px; }
+.ba-card header { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; } .ba-card header small { opacity: .7; }
+.ba-best { font-size: 1.02em; } .ba-dmg { color: var(--gold2, #f3d27a); font-size: 1.2em; } .ba-gain { color: #8fd18f; font-size: .9em; }
+.ba-swings { display: flex; flex-wrap: wrap; gap: 6px; }
+.ba-sw { display: inline-flex; flex-direction: column; align-items: center; min-width: 52px; padding: 4px 6px; border-radius: 6px; background: rgba(255,255,255,.06); }
+.ba-sw em { font-style: normal; font-size: .8em; opacity: .75; }
+.ba-t { border-collapse: collapse; font-size: .88em; margin-top: 6px; } .ba-t th, .ba-t td { padding: 3px 10px; text-align: right; border-bottom: 1px solid rgba(255,255,255,.07); }
+.ba-t tr.on td { color: var(--gold2, #f3d27a); font-weight: 700; }
+.ba-more summary { cursor: pointer; opacity: .8; font-size: .9em; }
+/* one-page Settings */
+.set-one { align-items: start; }
+.set-one .set-nav { position: sticky; top: 8px; align-self: start; }
+.set-one .set-pane { max-width: 900px; width: 100%; }
+.set-one .set-hidden-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.set-one .set-sec { padding-bottom: 18px; margin-bottom: 8px; border-bottom: 1px solid var(--line, rgba(255,255,255,.08)); scroll-margin-top: 12px; }
+.set-one .set-sec:last-child { border-bottom: 0; min-height: 60vh; }
+.set-one .set-sec > h2 { margin: 14px 0 10px; }
+.s36-tabs { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: flex-end; max-width: 460px; }
+body.one-page #app[data-rpg-page="settings"] #board .play-strip { display: none !important; }
+/* one page: no duplicate ways to the same place */
+body.one-page .topbar .kchip[data-kgo] { display: none !important; }
+body.one-page #board .notes .row [data-session-open="Field"] { display: none !important; }
+body.one-page .gm-fire-list [data-s35="levelup"], body.one-page .gm-fire-list [data-a="loadouts"] { display: none !important; }

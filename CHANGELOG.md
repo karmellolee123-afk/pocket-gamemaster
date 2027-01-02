@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.72
+- **Fewer tabs:** Journal is one page (Notes, Quests and People side by side, tonight's rolls underneath) plus the Compendium. Companions moved under Character. The Bestiary tab is gone (it's the Compendium's Monsters section). Old pages still open from the command bar and links.
+- **Hide tabs you never use:** Settings → Appearance → Tabs to show, per player.
+- **No duplicate ways to the same place:** the Bag/Sheet/Abilities/Journal/Quests/Camp chips in the top bar (the tabs do that; keyboard shortcuts still work), Level up and Loadouts on the Campfire (they're on Character and Gear), Combat tools on the Journal (it's on the Field), and the DM tool links in Settings (that's the Game Master tab).
+- **Settings on one page:** every section on one scrolling page, the list on the left jumps to it and follows your scrolling, search jumps to the right section. Colour-blind mode and tabs settings are proper switches in an Accessibility & tabs card. Connection & updates and Interface detail moved into their sections.
+- **Best attack** (Field, top right): hit chance on every swing, crit odds and expected damage against the target's AC (from Foundry, or type it), with concealment. Tries every Power Attack number and tells you the best one, one click to use it.
+
 ## 0.3.71
 - A real roulette wheel: 37 pockets in European order. It spins, the ball drops into the number that came up, and the result shows when it lands. In the solo Wheel and on the DM's live table. Motion off skips the spin.
 

@@ -31,7 +31,7 @@
       ['sheet:skills', 'Skills', 'juggler'],
       ['sheet:spells', 'Spells', 'spell-book'],
       ['body:bag', 'Inventory', 'swap-bag'],
-      ['quests', 'Quests', 'scroll-unfurled'],
+      ['journal', 'Journal', 'scroll-unfurled'],
       ['srd', 'Rules', 'quill-ink'],
       ['dm:encounter', 'Encounters', 'dragon-head'],
     ].filter(([route]) => available.has(route));

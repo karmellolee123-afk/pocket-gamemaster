@@ -40,9 +40,12 @@ test('a route link goes straight to Inventory, inside Gear with Equipped and Inv
   assert.deepEqual($$('#rpgSub button').map((b) => b.textContent), ['Equipped', 'Inventory']);
 });
 
-test('Journal lists the Bestiary', async () => {
+test('Journal is one page (notes, quests, people) plus the Compendium', async () => {
   $('[data-rpg-group="chronicle"]').click(); await wait(150);
-  assert.ok($$('#rpgSub [data-gm-codex="monsters"]').length === 1);
+  const subs = $$('#rpgSub button').map((b) => b.dataset.rpgRoute);
+  assert.deepEqual(subs, ['journal', 'srd']);
+  app.w.RPGNav.go('journal'); await wait(100);
+  assert.ok($('#board .oj-notes') && $('#board .oj-quests') && $('#board .oj-people'));
 });
 
 test('boxes only move after Customize layout, and Done puts them back', async () => {
