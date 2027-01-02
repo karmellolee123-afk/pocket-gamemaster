@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.67
+- **One page, tabs at the top.** Every screen (The Field, Campfire, Character, Abilities, Gear, Journal, Homebrew, Settings, DM) is now a tab across the top — no more jumping into a separate full-screen menu. Works in every look. Turn it off in Settings → Look ("Tabs at the top") if you want the old menu back.
+- **DM shop: add lots of items at once from the rulebook.** Session → Shop has a new "Add from the rulebook" card: search gear, weapons, armour and magic items, tick as many as you want, set stock for each, pick the shop, set a price % and restock days, then add them all in one click. Prices round up to coins the shop accepts. The 50-item shop limit still applies.
+
 ## 0.3.66
 
 The old animations are gone; only each layout's own moments play now.

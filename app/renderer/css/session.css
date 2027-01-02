@@ -245,3 +245,18 @@
 #session input[type='checkbox'] {
   accent-color: var(--accent);
 }
+
+/* DM shop: add many items from the rulebook at once */
+.srd-pick .srd-bar { display: flex; gap: 8px; margin: 6px 0; }
+.srd-pick .srd-bar input { flex: 1; min-width: 0; }
+.srd-pick .srd-results { max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; padding: 4px; }
+.srd-pick .srd-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 4px; cursor: pointer; }
+.srd-pick .srd-row:hover { background: rgba(255,255,255,.05); }
+.srd-pick .srd-row.on { background: color-mix(in srgb, var(--gold, #c9a45c) 18%, transparent); }
+.srd-pick .srd-row span { display: flex; flex-direction: column; min-width: 0; }
+.srd-pick .srd-row small { opacity: .7; }
+.srd-pick .srd-row em { font-style: normal; white-space: nowrap; opacity: .9; }
+.srd-pick .srd-sel { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 8px; padding: 3px 0; }
+.srd-pick .srd-sel input { width: 70px; }
+.srd-pick .srd-opts { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.srd-pick .srd-opts label { flex: 1 1 160px; }

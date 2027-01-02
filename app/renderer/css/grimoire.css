@@ -848,3 +848,13 @@ body.cb-safe #app .dock.dk2 .hotbar .slot.cant-pay .cost.short { background: #b8
 .cas-num{display:inline-flex;gap:.3em}.cas-num .in.sm{width:70px}
 .cas-out{font-weight:600}.cas-out.win{color:#8fd18f}.cas-out.lose{color:#f08a7a}
 .cas-log{list-style:none;padding:0;margin:0;display:grid;gap:.25em;font-size:.88em}.cas-log small{display:block;opacity:.6}.cas-log .win{color:#8fd18f}.cas-log .lose{color:#f08a7a}
+
+/* ---------- One page, tabs at the top (onepage.js) ---------- */
+body.one-page #app[data-mode="field"] > #rpgMenu,
+body.one-page #app > #rpgMenu { display: block !important; }
+body.one-page #app #rpgNav .gm-return,
+body.one-page #app #rpgNav .gm-key,
+body.one-page #app #interface-routes { display: none !important; }
+body.one-page #app #rpgNav { flex-wrap: nowrap; overflow-x: auto; }
+body.one-page #app #rpgNav [data-op-tab] { display: inline-flex; align-items: center; gap: 6px; }
+body.one-page #gmHints { display: none; }

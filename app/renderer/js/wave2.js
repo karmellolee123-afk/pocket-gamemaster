@@ -117,6 +117,12 @@
       row.querySelector('input').onchange = (ev) => W.setCb(ev.target.checked);
       pane.appendChild(row);
     }
+    if (pane && window.OnePage && !pane.querySelector('.op-row') && /look|appear|display|access/i.test((pane.querySelector('h2') || {}).textContent || '')) {
+      const row = document.createElement('label'); row.className = 'fld op-row';
+      row.innerHTML = '<span>Tabs at the top (one page)</span><input type="checkbox"' + (window.OnePage.on() ? ' checked' : '') + '><small class="hint">Every screen is a tab across the top. Turn off to use the full-screen Menu instead.</small>';
+      row.querySelector('input').onchange = (ev) => window.OnePage.set(ev.target.checked);
+      pane.appendChild(row);
+    }
   };
 
   /* ---------- session recap ---------- */

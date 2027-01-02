@@ -6,6 +6,7 @@
     E = window.Engine,
     A = window.App;
   const uid = () => E.uid('ledger') + E.uid('t');
+  const esc = (x) => window.UI.esc(String(x == null ? '' : x));
   const scope = () => JSON.stringify([F.status.url, F.status.world, F.status.userId34]);
   const key = () => 'party-v1-' + scope();
   const mine = () => F.status.userId34;
@@ -220,8 +221,63 @@
         field('cost','Price in gp · 0.01 gp = 1 cp','0','number')+field('qty','Stock',1,'number')+
         field('days','Restock interval in game days · 0 for manual',0,'number')+
         field('secret','Private discovery or enchantment')+field('dc','Hidden Appraise DC',15,'number')+
-        button('ware','Add item')):'')+'</div>'+shopCards;
+        button('ware','Add item')):'')+(merchants.length?T.srdPickCard(options(merchants.map(m=>m.name)),button):'')+'</div>'+shopCards;
   };
+  /* the DM picks many items at once from the rulebook (gear, weapons, armour, magic items) */
+  const SRD_KINDS={goods:'Gear',weapons:'Weapons',armor:'Armour',magicItems:'Magic items'};
+  T._sel = T._sel || new Map();
+  T._seen = T._seen || new Map();
+  const srdGp = x=>{ const raw=String(x.cost||x.price||''); if(/^\s*\+/.test(raw)||/bonus/i.test(raw))return null; const m=/([\d,.]+)\s*(pp|gp|sp|cp)/i.exec(raw); return m?Number(m[1].replace(/,/g,''))*({pp:10,gp:1,sp:.1,cp:.01})[m[2].toLowerCase()]:null; };
+  const rarityFor = (kind,gp)=>kind!=='magicItems'?'Common':gp<16000?'Uncommon':gp<50000?'Rare':gp<200000?'Very rare':'Legendary';
+  T.srdList = (q,cat)=>{
+    const S=window.SRD; if(!S)return [];
+    const words=String(q||'').toLowerCase().split(/\s+/).filter(Boolean), out=[];
+    for(const k of Object.keys(SRD_KINDS)){
+      if(cat&&cat!==k)continue;
+      for(const x of S.list(k)||[]){
+        const gp=srdGp(x); if(gp==null||gp<=0)continue;
+        const hay=(x.name+' '+(x.group||'')+' '+(x.kind||'')).toLowerCase();
+        if(words.every(w=>hay.includes(w)))out.push({id:k+':'+(x.id||x.name),kind:k,name:x.name,gp,group:x.group||SRD_KINDS[k],desc:String(x.text||x.desc||x.note||'').replace(/\s+/g,' ').slice(0,300)});
+      }
+    }
+    const q1=words.join(' '), rank=x=>{const n=x.name.toLowerCase();return (n===q1?0:n.startsWith(q1)?1:new RegExp('\\b'+q1.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(n)?2:3)+(/cursed|^[–-]/i.test(x.name+' '+x.group)&&!/curse/.test(q1)?4:0);};
+    const shown=out.sort((a,b)=>rank(a)-rank(b)||a.gp-b.gp||a.name.localeCompare(b.name)).slice(0,80);
+    for(const x of shown)T._seen.set(x.id,x);
+    return shown;
+  };
+  const gpText = gp=>gp>=1?(Math.round(gp*100)/100).toLocaleString()+' gp':gp>=.1?Math.round(gp*10)+' sp':Math.round(gp*100)+' cp';
+  T.srdRows = (q,cat)=>{
+    const list=T.srdList(q,cat);
+    if(!window.SRD)return '<p class="hint">The rulebook isn’t loaded.</p>';
+    if(!list.length)return '<p class="hint">Nothing matches.</p>';
+    return list.map(x=>{const on=T._sel.has(x.id);return '<label class="srd-row'+(on?' on':'')+'"><input type="checkbox" data-srd-pick="'+esc(x.id)+'"'+(on?' checked':'')+'><span><b>'+esc(x.name)+'</b><small>'+esc(x.group)+'</small></span><em>'+gpText(x.gp)+'</em></label>';}).join('');
+  };
+  T.srdSelHtml = ()=>{
+    if(!T._sel.size)return '<p class="hint">Tick items above. You can set how many of each here.</p>';
+    return [...T._sel.values()].map(x=>'<div class="srd-sel"><b>'+esc(x.name)+'</b><span>'+gpText(x.gp)+'</span><label>Stock <input type="number" min="1" max="10000" value="'+x.qty+'" data-srd-qty="'+esc(x.id)+'"></label><button type="button" class="mini-btn" data-srd-drop="'+esc(x.id)+'" aria-label="Remove">×</button></div>').join('');
+  };
+  T.srdPickCard = (shopOptions,button)=>{
+    const S=window.SRD; if(S)Promise.all(Object.keys(SRD_KINDS).map(k=>S.load(k).catch(()=>null))).then(()=>{const r=document.getElementById('srdResults');if(r&&r.dataset.loaded!=='1'){r.dataset.loaded='1';r.innerHTML=T.srdRows(document.getElementById('srdQ')?.value,document.getElementById('srdCat')?.value);}});
+    return '<section class="card srd-pick"><h3>Add from the rulebook</h3>'+
+      '<div class="srd-bar"><input id="srdQ" type="search" placeholder="Search: longsword, potion, cloak…" autocomplete="off"><select id="srdCat"><option value="">Everything</option>'+Object.entries(SRD_KINDS).map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join('')+'</select></div>'+
+      '<div id="srdResults" class="srd-results">'+T.srdRows('', '')+'</div>'+
+      '<h4>Picked (<span id="srdCount">'+T._sel.size+'</span>)</h4><div id="srdSel">'+T.srdSelHtml()+'</div>'+
+      '<div class="srd-opts"><label>Shop<select id="srdSeller">'+shopOptions+'</select></label><label>Price % of the book price<input id="srdRate" type="number" min="1" max="1000" value="100"></label><label>Restock every (game days, 0 = manual)<input id="srdDays" type="number" min="0" max="365" value="0"></label></div>'+
+      button('srd-add','Add picked items')+' '+button('srd-clear','Clear picks')+
+      '<small style="display:block;margin-top:6px">Prices round up to coins the shop accepts. Up to 50 items per world.</small></section>';
+  };
+  const srdRefresh=()=>{const c=document.getElementById('srdCount');if(c)c.textContent=T._sel.size;const s=document.getElementById('srdSel');if(s)s.innerHTML=T.srdSelHtml();};
+  document.addEventListener('input',e=>{
+    if(e.target.id==='srdQ'||e.target.id==='srdCat'){const r=document.getElementById('srdResults');if(r)r.innerHTML=T.srdRows(document.getElementById('srdQ')?.value,document.getElementById('srdCat')?.value);}
+    const q=e.target.dataset&&e.target.dataset.srdQty; if(q&&T._sel.has(q)){T._sel.get(q).qty=Math.max(1,Math.min(10000,Math.floor(Number(e.target.value)||1)));}
+  });
+  document.addEventListener('change',e=>{
+    const id=e.target.dataset&&e.target.dataset.srdPick; if(!id)return;
+    if(e.target.checked){const x=T._seen.get(id);if(x)T._sel.set(id,Object.assign({qty:1},x));}
+    else T._sel.delete(id);
+    e.target.closest('.srd-row')?.classList.toggle('on',e.target.checked); srdRefresh();
+  });
+  document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest('[data-srd-drop]');if(!d)return;T._sel.delete(d.dataset.srdDrop);const cb=document.querySelector('[data-srd-pick="'+CSS.escape(d.dataset.srdDrop)+'"]');if(cb){cb.checked=false;cb.closest('.srd-row')?.classList.remove('on');}srdRefresh();});
   T.updateQuotes = dialog=>{
     if(host()||!F.connected)return;
     const t=current();
@@ -690,6 +746,25 @@
         const shop=merchantFor(t,v);
         if(!shop)return;
         shop.open=!shop.open;
+      }
+      if (k === 'srd-clear') { T._sel.clear(); draw(); return; }
+      if (k === 'srd-add') {
+        const shop=merchantFor(t,val('srdSeller')); if(!shop)return warn('Choose a shop first.');
+        if(!T._sel.size)return warn('Tick some items first.');
+        const rate=Number(val('srdRate')||100), days=Number(val('srdDays')||0), time=window.WorldTime35.worldTime;
+        if(!(rate>0&&rate<=1000))return warn('Use a price of 1–1000% of the book price.');
+        if(!Number.isInteger(days)||days<0||days>365||(days&&!Number.isFinite(time)))return warn('Use 0–365 days. Scheduled stock needs Foundry world time.');
+        const unit=units[shop.coin]||1; let added=0; const left=[];
+        for(const x of T._sel.values()){
+          if(t.stock.length>=50){left.push(x.name);continue;}
+          let price=Math.round(x.gp*100*rate/100); price=Math.max(unit,Math.ceil(price/unit)*unit);
+          if(!validMoney(price))continue;
+          t.stock.push({id:uid(),merchant:shop.name,desc:x.desc.slice(0,500),rarity:rarityFor(x.kind,x.gp),secret:'',dc:15,name:Items35.numeric(x.name).slice(0,80),price,qty:x.qty,reserved:'',initial:x.qty,period:days*86400,due:time+days*86400});
+          added++;
+        }
+        T._sel.clear();
+        t.log.push('Added '+added+' item'+(added===1?'':'s')+' to '+shop.name+'’s shop.');
+        if(left.length)warn('Shop is full (50 items): '+left.length+' not added ('+left.slice(0,3).join(', ')+(left.length>3?'…':'')+').');
       }
       if (k === 'stock' || k==='ware') {
         if (k==='ware' && !/^\d*(?:\.\d{1,2})?$/.test(val('cost')))return warn('Use up to two decimal places in gp.');
