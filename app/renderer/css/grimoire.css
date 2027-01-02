@@ -1016,3 +1016,22 @@ body.one-page #app[data-rpg-page="settings"] #board .play-strip { display: none 
 body.one-page .topbar .kchip[data-kgo] { display: none !important; }
 body.one-page #board .notes .row [data-session-open="Field"] { display: none !important; }
 body.one-page .gm-fire-list [data-s35="levelup"], body.one-page .gm-fire-list [data-a="loadouts"] { display: none !important; }
+/* 0.3.73: turn system */
+.rpg-act-group .t36-n { font-weight: 700; margin-left: 2px; opacity: .9; font-size: .92em; }
+.rpg-act-group.t36-out .t36-n { opacity: .5; }
+.rpg-act-group.t36-locked { opacity: .45; }
+.rpg-act-group.t36-locked .apip { cursor: not-allowed; }
+.t36-warn { font-size: 12px; color: #f2b36b; padding: 2px 8px; border: 1px solid rgba(242,179,107,.4); border-radius: 999px; white-space: nowrap; }
+.t36-cond { padding: 6px 10px; border-left: 3px solid #f2b36b; background: rgba(242,179,107,.1); border-radius: 6px; }
+.t36-g { margin: 10px 0 6px; } .t36-g h4 { margin: 0 0 6px; } .t36-g h4 small { font-weight: 400; opacity: .7; }
+.t36-g.off { opacity: .55; }
+.t36-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+.t36-act { text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: rgba(255,255,255,.03); color: inherit; font: inherit; cursor: pointer; }
+.t36-act:hover:not([disabled]) { background: rgba(255,255,255,.08); }
+.t36-act[disabled] { cursor: not-allowed; }
+.t36-act.on { border-color: var(--gold2, #f3d27a); } .t36-act b em { font-style: normal; font-size: .75em; color: var(--gold2, #f3d27a); }
+.t36-act small { grid-column: 1 / -1; opacity: .7; font-size: .8em; line-height: 1.25; }
+.t36-prov { font-size: .72em; padding: 1px 7px; border-radius: 999px; align-self: start; white-space: nowrap; }
+.t36-prov.yes { background: rgba(214,69,69,.25); color: #ffb3b3; } .t36-prov.maybe { background: rgba(230,180,34,.2); color: #f3d27a; } .t36-prov.no { background: rgba(76,175,80,.18); color: #b9e6bb; }
+.t36-modal .modal-body { max-height: 72vh; overflow-y: auto; }
+.t36-lock { font-size: 11px; width: auto !important; min-width: 20px; background: none !important; border: 1px dashed rgba(255,255,255,.25) !important; border-radius: 6px; }

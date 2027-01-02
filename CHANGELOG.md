@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.73
+- **Action pills show what's left** (Std 1/1, Swift 2/2…). Click spends one, including linked actions (your table's full-round rule). Right-click, or click a spent one, for: get one back, +1 this round, −1 this round, or +1 every round (adds an "Extra … action" ability you can switch off).
+- **Conditions limit your actions by the rules:** dazed, stunned, paralyzed, helpless, unconscious, cowering or fascinated = no actions; staggered or disabled = one move or one standard, no full-round; nauseated = one move only. A warning shows under the pills and locked actions show a 🔒.
+- **Actions list** (⚔ Actions, next to Dice): every 3.5 combat action grouped by cost, marked safe / provokes / may provoke, greyed out when you can't afford it. Clicking spends the right action. Total defense, Fight defensively and Charge use your own abilities; trip, bull rush, disarm, sunder, grapple and feint open the guided maneuver check.
+
 ## 0.3.72
 - **Fewer tabs:** Journal is one page (Notes, Quests and People side by side, tonight's rolls underneath) plus the Compendium. Companions moved under Character. The Bestiary tab is gone (it's the Compendium's Monsters section). Old pages still open from the command bar and links.
 - **Hide tabs you never use:** Settings → Appearance → Tabs to show, per player.
